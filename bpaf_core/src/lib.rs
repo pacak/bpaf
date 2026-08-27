@@ -88,7 +88,7 @@ pub mod api {
             console_writer::Styled,
             ctx::{Ctx, RawCtx},
             error::ParseFailure,
-            traits::{BoxParser, Visited},
+            traits::{BoxParser, RcParser, Visited},
         };
     }
     pub mod helpers {
