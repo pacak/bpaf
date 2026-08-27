@@ -11,6 +11,7 @@ use crate::console_writer::MAX_WIDTH;
 use crate::console_writer::{INVALID as I, METAVAR as M, MONO_TICK as Q, TEXT as R, VALID as V};
 
 #[derive(Debug)]
+#[doc(hidden)]
 pub enum Problem {
     /// Parser inside of a `.parse()` had failed
     /// The original value is available for [`Leaf`] parsers
@@ -305,6 +306,7 @@ pub enum MissingCount {
 }
 
 #[derive(Debug)]
+#[doc(hidden)]
 pub struct Missing {
     count: MissingCount,
     item: MissingItem,
@@ -358,6 +360,7 @@ impl MissingItem {
 }
 
 #[derive(Debug)]
+#[doc(hidden)]
 pub enum Error {
     Missing(Missing),
     CompReply(CompReply),
@@ -376,6 +379,7 @@ impl Error {
 }
 
 #[derive(Debug, Clone)]
+#[doc(hidden)]
 pub enum MissingItem {
     Named {
         name: Name<'static>,
