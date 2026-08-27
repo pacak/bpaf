@@ -464,3 +464,11 @@ path = "examples/global/derive.rs"
 [[example]]
 name = "rc"
 path = "examples/rc/combo.rs"
+
+[[example]]
+name = "or_exit"
+path = "examples/or_exit/combo.rs"
+
+[[example]]
+name = "or_exit_derive"
+path = "examples/or_exit/derive.rs"
