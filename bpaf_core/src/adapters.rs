@@ -750,6 +750,10 @@ impl<T: 'static, P: Parser> Parser for ThenExit<T, P> {
     }
 }
 impl<T, P: Parser + Leaf> Leaf for ThenExit<T, P> {}
+
+/// Parser that turns a failure of the inner parser into a custom exit
+///
+/// Created with [`Parser::or_exit`]
 pub struct OrExit<P: Parser> {
     pub(crate) inner: P,
     pub(crate) exit: Box<dyn Fn(ParseFailure) -> Exit<P::Output>>,

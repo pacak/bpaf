@@ -560,6 +560,15 @@ pub trait Parser {
         }
     }
 
+    /// Replace a parsing failure with a custom exit
+    ///
+    /// When the inner parser fails, the closure receives [`ParseFailure`] and
+    /// returns an [`Exit`]. Use [`Exit::failure`] to print a custom error and
+    /// exit with code 1, or [`Exit::success`] to print a message to stdout and
+    /// exit with code 0. Successful parsing is not affected.
+    ///
+    #[doc = example_cd!("or_exit")]
+    #[doc = derive_ref!("or_exit")]
     fn or_exit(self, exit: impl Fn(ParseFailure) -> Exit<Self::Output> + 'static) -> OrExit<Self>
     where
         Self: Sized,
