@@ -209,11 +209,13 @@ impl<'p> RawCtx<'p> {
 }
 
 /// A newtype wrapper for sending a value out of a finishing task
+#[doc(hidden)]
 pub struct JoinHandle<T> {
     result: Rc<Cell<Option<Result<T, Error>>>>,
 }
 
 impl<T> JoinHandle<T> {
+    #[doc(hidden)]
     pub fn take(&self) -> Result<T, Error> {
         self.result
             .take()

@@ -1,5 +1,6 @@
-//! A context shared between [`Task`] and [`Executor`]. Ideally I want to pass it to tasks when I'm
-//! trying to run them, but async monad is very limited in Rust so shared state in [`Rc`] it is.
+//! A context shared between [`Task`] and [`Executor`](crate::Executor). Ideally I want to pass
+//! it to tasks when I'm trying to run them, but async monad is very limited in Rust so shared
+//! state in [`Rc`] it is.
 
 use std::{
     cell::{Cell, RefCell, RefMut},
@@ -8,9 +9,6 @@ use std::{
     hash::Hash,
     rc::Rc,
 };
-
-#[allow(unused)] // used by `rustdoc`,
-use crate::Executor;
 
 use crate::{
     Conflict, Id, KillReason, Lit, Name, PeckingOrder, Reason, TaskInfo, Visited, args::Args,
@@ -87,6 +85,7 @@ pub(crate) struct SharedCtx<'p> {
 }
 
 /// State shared between all the parsers, used via [`Ctx`] alias
+#[doc(hidden)]
 pub struct RawCtx<'p> {
     /// Early exit ranges
     ///
