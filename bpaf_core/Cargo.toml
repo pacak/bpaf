@@ -436,3 +436,11 @@ path = "examples/comp_help/combo.rs"
 [[example]]
 name = "comp_help_derive"
 path = "examples/comp_help/derive.rs"
+
+[[example]]
+name = "help_callback"
+path = "examples/help_callback/combo.rs"
+
+[[example]]
+name = "help_callback_derive"
+path = "examples/help_callback/derive.rs"
