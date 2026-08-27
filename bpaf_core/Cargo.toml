@@ -444,3 +444,11 @@ path = "examples/help_callback/combo.rs"
 [[example]]
 name = "help_callback_derive"
 path = "examples/help_callback/derive.rs"
+
+[[example]]
+name = "help_literal"
+path = "examples/help_literal/combo.rs"
+
+[[example]]
+name = "help_literal_derive"
+path = "examples/help_literal/derive.rs"
