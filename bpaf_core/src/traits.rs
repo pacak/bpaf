@@ -146,6 +146,14 @@ pub trait Parser {
     #[doc(hidden)]
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
 
+    /// Replace how this parser renders in the `--help` output with a static string
+    ///
+    /// The parser still uses the inner parser for parsing and usage, while the
+    /// `--help` output shows the supplied text in place of the generated help
+    /// entry.
+    ///
+    #[doc = example_cd!("help_literal")]
+    #[doc = derive_ref!("help_literal")]
     fn help_literal(self, text: &'static str) -> HelpLiteral<Self>
     where
         Self: Sized,

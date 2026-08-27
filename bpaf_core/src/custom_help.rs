@@ -51,7 +51,9 @@ pub const HEADER: &str = "\u{1B}[19m";
 pub const FOOTER: &str = "\u{1B}[20m";
 pub(crate) const SAME: &str = "\u{1B}[21m";
 
-/// Wraps a parser and replaces its help output with a static string.
+/// Parser that renders a help entry from a static string
+///
+/// Created with [`Parser::help_literal`].
 pub struct HelpLiteral<P> {
     pub(crate) inner: P,
     pub(crate) text: &'static str,
