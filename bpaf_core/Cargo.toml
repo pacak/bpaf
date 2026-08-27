@@ -460,3 +460,7 @@ path = "examples/global/combo.rs"
 [[example]]
 name = "global_derive"
 path = "examples/global/derive.rs"
+
+[[example]]
+name = "rc"
+path = "examples/rc/combo.rs"

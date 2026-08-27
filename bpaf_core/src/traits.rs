@@ -13,7 +13,7 @@ use crate::{
     error::ParseFailure,
     help::custom::{HelpCallback, HelpItems, HelpLiteral},
     info::Info,
-    macros::{derive_ref, example_cd},
+    macros::{derive_ref, example_c, example_cd},
     repeat::{Collect, Count, Last, Many, Many1},
     vault::Vault,
 };
@@ -180,7 +180,13 @@ pub trait Parser {
         }
     }
 
-    /// Convert the parser into a boxed, reference counted version
+    /// Convert the parser into a cloneable, reference counted version
+    ///
+    /// The resulting parser implements [`Clone`] and erases the concrete parser
+    /// type, so it can be reused in multiple places or selected at runtime
+    /// between parsers with different concrete types but the same output.
+    ///
+    #[doc = example_c!("rc")]
     fn into_rc(self) -> RcParser<Self::Output>
     where
         Self: Sized + 'static,
@@ -765,7 +771,9 @@ impl<T: 'static> Parser for RcParser<T> {
     }
 }
 
-/// Reference counted boxed [`Parser<Output = T>`](Parser) - it is cheap to clone
+/// Reference counted boxed [`Parser<Output = T>`](Parser)
+///
+/// Created with [`Parser::into_rc`]
 #[repr(transparent)]
 pub struct RcParser<T>(Rc<dyn DynParser<T>>);
 
