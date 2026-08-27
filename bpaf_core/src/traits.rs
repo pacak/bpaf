@@ -140,8 +140,10 @@ impl<P: Parser> Visited for P {
 /// [`OptionParser`] with [`Parser::to_options`].
 pub trait Parser {
     type Output: 'static;
+    #[doc(hidden)]
     fn eval<'p>(&'p self, ctx: Ctx<'p>) -> impl Future<Output = Result<Self::Output, Error>> + 'p;
 
+    #[doc(hidden)]
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
 
     fn help_literal(self, text: &'static str) -> HelpLiteral<Self>
