@@ -574,6 +574,12 @@ replace the help output with a static string, see [`Parser::help_literal`](crate
 use another parser when this one fails, see [`Parser::or_else`](crate::Parser::or_else)
 - `or_else(EXPR)`
 
+### `or_exit`
+
+
+replace a parsing failure with a custom exit, see [`Parser::or_exit`](crate::Parser::or_exit)
+- `or_exit(EXPR)`
+
 ### `and_also`
 
 
