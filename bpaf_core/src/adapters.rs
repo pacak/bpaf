@@ -731,6 +731,9 @@ where
 }
 impl<P: Leaf> Leaf for WithOffset<P> {}
 
+/// Parser that exits when the inner parser succeeds
+///
+/// Created with [`Parser::then_exit`]
 pub struct ThenExit<T, P: Parser> {
     pub(crate) inner: P,
     pub(crate) exit: Box<dyn Fn(P::Output) -> Exit<T>>,

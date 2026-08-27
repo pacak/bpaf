@@ -472,3 +472,11 @@ path = "examples/or_exit/combo.rs"
 [[example]]
 name = "or_exit_derive"
 path = "examples/or_exit/derive.rs"
+
+[[example]]
+name = "then_exit"
+path = "examples/then_exit/combo.rs"
+
+[[example]]
+name = "then_exit_derive"
+path = "examples/then_exit/derive.rs"

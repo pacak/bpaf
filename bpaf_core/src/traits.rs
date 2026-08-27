@@ -550,6 +550,15 @@ pub trait Parser {
         WithOffset { inner: self }
     }
 
+    /// Exit when the inner parser succeeds
+    ///
+    /// The closure receives the value produced by the inner parser and returns
+    /// an [`Exit`]. Use [`Exit::success`] to print a message to stdout and exit
+    /// with code 0, or [`Exit::failure`] to print an error to stderr and exit
+    /// with code 1. Parsing failures pass through unchanged.
+    ///
+    #[doc = example_cd!("then_exit")]
+    #[doc = derive_ref!("then_exit")]
     fn then_exit<T>(self, exit: impl Fn(Self::Output) -> Exit<T> + 'static) -> ThenExit<T, Self>
     where
         Self: Sized,
