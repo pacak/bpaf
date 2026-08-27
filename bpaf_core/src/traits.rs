@@ -153,6 +153,14 @@ pub trait Parser {
         HelpLiteral { inner: self, text }
     }
 
+    /// Replace the help output of this parser with text from a callback
+    ///
+    /// The callback receives [`HelpItems`] for the inner parser and returns the
+    /// help text to display in their place. The callback changes the `--help`
+    /// output only and doesn't affect parsing.
+    ///
+    #[doc = example_cd!("help_callback")]
+    #[doc = derive_ref!("help_callback")]
     fn help_callback<F>(self, map: F) -> HelpCallback<Self, F>
     where
         Self: Sized,
