@@ -605,6 +605,12 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         op: &[Arg::Bare(|| Post::KeepType(quote::quote!(.anchor_start())))],
     },
     Decl {
+        name: "global",
+        descr: "make the parser's items available in every subcommand, \
+            see [`Parser::global`](crate::Parser::global)",
+        op: &[Arg::Bare(|| Post::KeepType(quote::quote!(.global())))],
+    },
+    Decl {
         name: "boxed",
         descr: "box the parser to reduce the type size",
         op: &[Arg::Bare(|| Post::KeepType(quote::quote!(.into_box())))],

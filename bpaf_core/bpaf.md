@@ -587,6 +587,12 @@ run another parser alongside this one and discard its value, see [`Parser::and_a
 only accept this parser at the start of the command line, see [`Parser::anchor_start`](crate::Parser::anchor_start)
 - `anchor_start`
 
+### `global`
+
+
+make the parser's items available in every subcommand, see [`Parser::global`](crate::Parser::global)
+- `global`
+
 ### `boxed`
 
 

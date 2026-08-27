@@ -379,6 +379,18 @@ fn anchor_start_postpr() {
     assert_eq!(input.to_token_stream().to_string(), output.to_string());
 }
 
+#[test]
+fn global_postpr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(short, long, switch, global)]
+        verbose: bool
+    };
+    let output = quote! {
+        ::bpaf::short('v').long("verbose").switch().global()
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
 // skip catch for now
 // #[test]
 // fn many_catch() {
