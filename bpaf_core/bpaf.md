@@ -580,6 +580,13 @@ use another parser when this one fails, see [`Parser::or_else`](crate::Parser::o
 replace a parsing failure with a custom exit, see [`Parser::or_exit`](crate::Parser::or_exit)
 - `or_exit(EXPR)`
 
+### `then_exit`
+
+
+exit when the parser succeeds, see [`Parser::then_exit`](crate::Parser::then_exit)
+- `then_exit(EXPR)`
+- `then_exit::<TYPE>(EXPR)`
+
 ### `and_also`
 
 
