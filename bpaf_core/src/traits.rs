@@ -118,9 +118,12 @@ impl Name<'_> {
     }
 }
 
-/// This mostly exists to allow Executor and various helpers to depend on visits
-/// without having to expose them to all the parser details
+/// This mostly there to avoid monomorphization of the context for various
+/// parser and instead work with dynamic dispatch.
+///
+/// An implementation detail, pay no attention to the man behind the curtain
 pub trait Visited {
+    /// An equivalent of [`Parser::visit`]
     fn vi<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
 }
 
