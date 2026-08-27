@@ -167,6 +167,9 @@ fn arg<A: Parse>(stream: ParseStream) -> syn::Result<A> {
     parenthesized!(content in stream);
     let a = content.parse()?;
     content.parse::<Option<token::Comma>>()?;
+    if !content.is_empty() {
+        return Err(content.error("unexpected tokens after argument"));
+    }
     Ok(a)
 }
 

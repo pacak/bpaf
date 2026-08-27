@@ -564,6 +564,15 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         op: &[Arg::Ts(|f| Post::KeepType(quote::quote!(.or_else(#f()))))],
     },
     Decl {
+        name: "and_also",
+        descr: "run another parser alongside this one and discard its value, \
+            see [`Parser::and_also`](crate::Parser::and_also)",
+        op: &[
+            Arg::Ident(|f| Post::KeepType(quote::quote!(.and_also(#f())))),
+            Arg::Ts(|f| Post::KeepType(quote::quote!(.and_also(#f)))),
+        ],
+    },
+    Decl {
         name: "boxed",
         descr: "box the parser to reduce the type size",
         op: &[Arg::Bare(|| Post::KeepType(quote::quote!(.into_box())))],
