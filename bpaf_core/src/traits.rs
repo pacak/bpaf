@@ -139,7 +139,9 @@ impl<P: Parser> Visited for P {
 /// `impl Parser<Output = T>`. Convert a composed parser into a top level
 /// [`OptionParser`] with [`Parser::to_options`].
 pub trait Parser {
+    /// The type of value produced by the parser
     type Output: 'static;
+
     #[doc(hidden)]
     fn eval<'p>(&'p self, ctx: Ctx<'p>) -> impl Future<Output = Result<Self::Output, Error>> + 'p;
 
