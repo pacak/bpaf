@@ -583,10 +583,17 @@ pub trait Parser {
         }
     }
 
-    /// Override help description when used shell completion
+    /// Set a shorter help description for shell completions
     ///
-    /// Full help message might be too verbose for use in shell completion,
-    /// with this method you can override it for completion purposes only
+    /// The `--help` output keeps the original help message, while shell
+    /// completions display this description instead.
+    ///
+    /// The override applies to option name candidates and to the metavar
+    /// candidate shown before a value is entered. It does not apply to value
+    /// completions.
+    ///
+    #[doc = example_cd!("comp_help")]
+    #[doc = derive_ref!("comp_help")]
     fn comp_help(self, help: &'static str) -> CompHelp<Self>
     where
         Self: Sized,

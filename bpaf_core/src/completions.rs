@@ -1,12 +1,6 @@
 use crate::{Ctx, Error, Parser, error::CvKind};
 
-/// Wrapper that overrides completion help text for a parser.
-///
-/// Replaces help message for the item that is inside of it. This is useful when the item's help is
-/// too verbose for shell completions.
-///
-/// The replacement is applied when the item name or its metavar is displayed as a completion
-/// candidate.
+/// Parser that sets a shorter help description for shell completions
 ///
 /// Created with [`Parser::comp_help`].
 pub struct CompHelp<P> {
