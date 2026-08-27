@@ -343,6 +343,30 @@ fn or_else_postpr_unnamed() {
     assert_eq!(input.to_token_stream().to_string(), output.to_string());
 }
 
+#[test]
+fn and_also_postpr_ident() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("SPEED"), and_also(other_parser))]
+        speed: f64
+    };
+    let output = quote! {
+        ::bpaf::long("speed").argument("SPEED").and_also(other_parser())
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn and_also_postpr_expr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("SPEED"), and_also(other_parser()))]
+        speed: f64
+    };
+    let output = quote! {
+        ::bpaf::long("speed").argument("SPEED").and_also(other_parser())
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
 // skip catch for now
 // #[test]
 // fn many_catch() {

@@ -554,6 +554,13 @@ show the parser under a shared help message, see [`Parser::group_help`](crate::P
 use another parser when this one fails, see [`Parser::or_else`](crate::Parser::or_else)
 - `or_else(EXPR)`
 
+### `and_also`
+
+
+run another parser alongside this one and discard its value, see [`Parser::and_also`](crate::Parser::and_also)
+- `and_also(IDENT)`
+- `and_also(EXPR)`
+
 ### `boxed`
 
 
