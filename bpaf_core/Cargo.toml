@@ -452,3 +452,11 @@ path = "examples/help_literal/combo.rs"
 [[example]]
 name = "help_literal_derive"
 path = "examples/help_literal/derive.rs"
+
+[[example]]
+name = "global"
+path = "examples/global/combo.rs"
+
+[[example]]
+name = "global_derive"
+path = "examples/global/derive.rs"

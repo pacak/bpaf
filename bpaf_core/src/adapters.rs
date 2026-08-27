@@ -816,10 +816,9 @@ impl<P: Parser> Parser for AnchorStart<P> {
     }
 }
 
-/// Mark this parser and all its descendants as using the global trigger set.
+/// Parser that makes its items available in every subcommand
 ///
-/// Global triggers persist across all executor scopes (including forked
-/// contexts from subcommands) and are shared by all running executors.
+/// Created with [`Parser::global`]
 pub struct Global<P> {
     pub(crate) inner: P,
 }

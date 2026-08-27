@@ -619,11 +619,14 @@ pub trait Parser {
         CompHelp { inner: self, help }
     }
 
-    /// Mark this parser as global - its triggers are shared across all executor scopes.
+    /// Make this parser's items available in every subcommand
     ///
-    /// Global tasks' triggers are visible to every subcommand and nested executor,
-    /// and when a global task advances it notifies all sums, not just those within
-    /// the current executor scope.
+    /// Global parsers accept their items before or after a subcommand and
+    /// appear under a separate "Global options" section in the `--help` output,
+    /// including the help page of each subcommand.
+    ///
+    #[doc = example_cd!("global")]
+    #[doc = derive_ref!("global")]
     fn global(self) -> Global<Self>
     where
         Self: Sized,
