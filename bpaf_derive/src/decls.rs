@@ -558,6 +558,15 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         })],
     },
     Decl {
+        name: "comp_help",
+        descr: "set a shorter help description for shell completions, \
+            see [`Parser::comp_help`](crate::Parser::comp_help)",
+        op: &[
+            Arg::LitStr(|h| Post::KeepType(quote::quote!(.comp_help(#h)))),
+            Arg::Ts(|h| Post::KeepType(quote::quote!(.comp_help(#h)))),
+        ],
+    },
+    Decl {
         name: "or_else",
         descr: "use another parser when this one fails, \
             see [`Parser::or_else`](crate::Parser::or_else)",

@@ -1001,6 +1001,30 @@ fn hide_and_group_help() {
 }
 
 #[test]
+fn comp_help() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("FILE"), comp_help("output file"))]
+        output: String
+    };
+    let output = quote! {
+        ::bpaf::long("output").argument("FILE").comp_help("output file")
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn comp_help_expr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("FILE"), comp_help(OUTPUT_HELP))]
+        output: String
+    };
+    let output = quote! {
+        ::bpaf::long("output").argument("FILE").comp_help(OUTPUT_HELP)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn any_field_1() {
     let input: NamedField = parse_quote! {
         #[bpaf(any("ARG", Some))]

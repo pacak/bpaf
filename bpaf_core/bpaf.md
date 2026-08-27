@@ -548,6 +548,13 @@ alias for `group_help`, see [`Parser::group_help`](crate::Parser::group_help)
 show the parser under a shared help message, see [`Parser::group_help`](crate::Parser::group_help)
 - `group_help("string")`
 
+### `comp_help`
+
+
+set a shorter help description for shell completions, see [`Parser::comp_help`](crate::Parser::comp_help)
+- `comp_help("string")`
+- `comp_help(EXPR)`
+
 ### `or_else`
 
 
