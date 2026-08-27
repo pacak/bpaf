@@ -428,3 +428,11 @@ path = "examples/anchor_start/combo.rs"
 [[example]]
 name = "anchor_start_derive"
 path = "examples/anchor_start/derive.rs"
+
+[[example]]
+name = "comp_help"
+path = "examples/comp_help/combo.rs"
+
+[[example]]
+name = "comp_help_derive"
+path = "examples/comp_help/derive.rs"
