@@ -412,3 +412,11 @@ path = "examples/literal_nest/combo.rs"
 [[example]]
 name = "literal_nest_derive"
 path = "examples/literal_nest/derive.rs"
+
+[[example]]
+name = "and_also"
+path = "examples/and_also/combo.rs"
+
+[[example]]
+name = "and_also_derive"
+path = "examples/and_also/derive.rs"

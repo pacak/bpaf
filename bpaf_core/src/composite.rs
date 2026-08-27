@@ -2,15 +2,21 @@ use crate::{
     BoxParser, Ctx, Error, Parser, VisitGroup, Visitor, ctx::Scope, macros::example_cd, tasks::Kind,
 };
 
-/// A product of a primary parser `P` and one more secondary parsers
+/// A product of a primary parser `P` and one or more secondary parsers
 ///
-/// Primary parser produces results, secondary parsers only used for effects
+/// The primary parser produces the result, secondary parsers only need to
+/// succeed.
+///
+/// Created with [`Parser::and_also`]
 pub struct AndAlso<P> {
     pub(crate) inner: P,
     pub(crate) also: Vec<BoxParser<()>>,
 }
 
 impl<P> AndAlso<P> {
+    /// Add another parser to run alongside this one
+    ///
+    #[doc = example_cd!("and_also")]
     pub fn and_also(mut self, other: impl Parser<Output = ()> + 'static) -> Self {
         self.also.push(other.into_box());
         self

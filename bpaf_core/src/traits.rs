@@ -558,6 +558,13 @@ pub trait Parser {
         }
     }
 
+    /// Run another parser alongside this parser, discarding its result
+    ///
+    /// Both parsers see the same command line and must succeed. The result of
+    /// this (`self`) parser is kept, the `other` parser must produce `()`.
+    ///
+    #[doc = example_cd!("and_also")]
+    #[doc = derive_ref!("and_also")]
     fn and_also(self, other: impl Parser<Output = ()> + 'static) -> AndAlso<Self>
     where
         Self: Sized + 'static,
