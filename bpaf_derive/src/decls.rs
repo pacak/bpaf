@@ -596,6 +596,18 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         op: &[Arg::Ts(|f| Post::KeepType(quote::quote!(.or_exit(#f))))],
     },
     Decl {
+        name: "then_exit",
+        descr: "exit when the parser succeeds, \
+            see [`Parser::then_exit`](crate::Parser::then_exit)",
+        op: &[
+            Arg::Ts(|f| Post::ChangeTypeUnknown(quote::quote!(.then_exit(#f)))),
+            Arg::FishTs(|ty, f| Post::ChangeTypeKnown {
+                ts: quote::quote!(.then_exit::<#ty>(#f)),
+                ty,
+            }),
+        ],
+    },
+    Decl {
         name: "and_also",
         descr: "run another parser alongside this one and discard its value, \
             see [`Parser::and_also`](crate::Parser::and_also)",

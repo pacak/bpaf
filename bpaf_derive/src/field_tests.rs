@@ -368,6 +368,42 @@ fn or_exit_postpr_expr() {
 }
 
 #[test]
+fn then_exit_postpr_ident() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(req_flag(()), then_exit(on_success))]
+        flag: ()
+    };
+    let output = quote! {
+        ::bpaf::long("flag").req_flag(()).then_exit(on_success)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn then_exit_postpr_expr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(req_flag(()), then_exit(|_| Exit::success("done")))]
+        flag: ()
+    };
+    let output = quote! {
+        ::bpaf::long("flag").req_flag(()).then_exit(|_| Exit::success("done"))
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn then_exit_postpr_typed() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(req_flag(()), then_exit::<()>(|_| Exit::success("done")))]
+        flag: ()
+    };
+    let output = quote! {
+        ::bpaf::long("flag").req_flag(()).then_exit::<()>(|_| Exit::success("done"))
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn and_also_postpr_ident() {
     let input: NamedField = parse_quote! {
         #[bpaf(argument("SPEED"), and_also(other_parser))]
