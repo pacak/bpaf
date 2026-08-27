@@ -1025,6 +1025,32 @@ fn comp_help_expr() {
 }
 
 #[test]
+fn help_callback() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("FILE"), help_callback(render_help))]
+        output: String
+    };
+    let output = quote! {
+        ::bpaf::long("output").argument("FILE").help_callback(render_help)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn help_callback_closure() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("FILE"), help_callback(|items| format!("{items}")))]
+        output: String
+    };
+    let output = quote! {
+        ::bpaf::long("output")
+            .argument("FILE")
+            .help_callback(|items| format!("{items}"))
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn any_field_1() {
     let input: NamedField = parse_quote! {
         #[bpaf(any("ARG", Some))]

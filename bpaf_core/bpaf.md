@@ -555,6 +555,12 @@ set a shorter help description for shell completions, see [`Parser::comp_help`](
 - `comp_help("string")`
 - `comp_help(EXPR)`
 
+### `help_callback`
+
+
+replace the help output with text from a callback, see [`Parser::help_callback`](crate::Parser::help_callback)
+- `help_callback(EXPR)`
+
 ### `or_else`
 
 

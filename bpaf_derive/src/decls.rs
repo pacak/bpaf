@@ -567,6 +567,14 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         ],
     },
     Decl {
+        name: "help_callback",
+        descr: "replace the help output with text from a callback, \
+            see [`Parser::help_callback`](crate::Parser::help_callback)",
+        op: &[Arg::Ts(|f| {
+            Post::KeepType(quote::quote!(.help_callback(#f)))
+        })],
+    },
+    Decl {
         name: "or_else",
         descr: "use another parser when this one fails, \
             see [`Parser::or_else`](crate::Parser::or_else)",

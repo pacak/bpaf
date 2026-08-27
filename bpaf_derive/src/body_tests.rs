@@ -2763,6 +2763,27 @@ fn top_fallback_family() {
 }
 
 #[test]
+fn top_help_callback() {
+    let input = quote! {
+        #[bpaf(options, help_callback(render_help))]
+        struct Opt {}
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn opt() -> ::bpaf::OptionParser<Opt> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Opt {})
+                .help_callback(render_help)
+                .to_options()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
 fn top_map_without_turbofish_fails() {
     fail(quote! {
         #[bpaf(options, map(double))]
