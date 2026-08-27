@@ -344,6 +344,30 @@ fn or_else_postpr_unnamed() {
 }
 
 #[test]
+fn or_exit_postpr_ident() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("SPEED"), or_exit(on_failure))]
+        speed: f64
+    };
+    let output = quote! {
+        ::bpaf::long("speed").argument("SPEED").or_exit(on_failure)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn or_exit_postpr_expr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("SPEED"), or_exit(|e| Exit::failure(format!("bad: {e}"))))]
+        speed: f64
+    };
+    let output = quote! {
+        ::bpaf::long("speed").argument("SPEED").or_exit(|e| Exit::failure(format!("bad: {e}")))
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn and_also_postpr_ident() {
     let input: NamedField = parse_quote! {
         #[bpaf(argument("SPEED"), and_also(other_parser))]

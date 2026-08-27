@@ -590,6 +590,12 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         op: &[Arg::Ts(|f| Post::KeepType(quote::quote!(.or_else(#f()))))],
     },
     Decl {
+        name: "or_exit",
+        descr: "replace a parsing failure with a custom exit, \
+            see [`Parser::or_exit`](crate::Parser::or_exit)",
+        op: &[Arg::Ts(|f| Post::KeepType(quote::quote!(.or_exit(#f))))],
+    },
+    Decl {
         name: "and_also",
         descr: "run another parser alongside this one and discard its value, \
             see [`Parser::and_also`](crate::Parser::and_also)",
