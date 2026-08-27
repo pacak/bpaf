@@ -5,14 +5,33 @@ use crate::{
     traits::BoxParser,
 };
 
+/// Information about the option parser, exposed via [`Visitor`](crate::traits::Visitor)
+///
+/// This struct gives information about the parser, but doesn't let to set anything.
+#[non_exhaustive]
 pub struct Info {
+    /// Custom header, if any
     pub header: Option<&'static str>,
+
+    /// Custom description, if any
     pub descr: Option<&'static str>,
+
+    /// Custom footer, if any
     pub footer: Option<&'static str>,
+
+    /// Custom usage line, if any
     pub usage: Option<&'static str>,
+
+    /// Should parser print usage line if fails with no input?
     pub fallback_to_usage: bool,
+
+    /// Custom parser for help flags
     pub help: Option<BoxParser<help::Help>>,
+
+    /// Colorscheme to use for rendering help and error messages
     pub colorscheme: &'static Colorscheme,
+
+    /// Width to format help output and error message
     pub max_width: usize,
 }
 
