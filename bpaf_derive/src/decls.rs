@@ -575,6 +575,15 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         })],
     },
     Decl {
+        name: "help_literal",
+        descr: "replace the help output with a static string, \
+            see [`Parser::help_literal`](crate::Parser::help_literal)",
+        op: &[
+            Arg::LitStr(|h| Post::KeepType(quote::quote!(.help_literal(#h)))),
+            Arg::Ts(|h| Post::KeepType(quote::quote!(.help_literal(#h)))),
+        ],
+    },
+    Decl {
         name: "or_else",
         descr: "use another parser when this one fails, \
             see [`Parser::or_else`](crate::Parser::or_else)",

@@ -561,6 +561,13 @@ set a shorter help description for shell completions, see [`Parser::comp_help`](
 replace the help output with text from a callback, see [`Parser::help_callback`](crate::Parser::help_callback)
 - `help_callback(EXPR)`
 
+### `help_literal`
+
+
+replace the help output with a static string, see [`Parser::help_literal`](crate::Parser::help_literal)
+- `help_literal("string")`
+- `help_literal(EXPR)`
+
 ### `or_else`
 
 
