@@ -2784,6 +2784,27 @@ fn top_help_callback() {
 }
 
 #[test]
+fn top_help_literal() {
+    let input = quote! {
+        #[bpaf(options, help_literal("Custom help"))]
+        struct Opt {}
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn opt() -> ::bpaf::OptionParser<Opt> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Opt {})
+                .help_literal("Custom help")
+                .to_options()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
 fn top_map_without_turbofish_fails() {
     fail(quote! {
         #[bpaf(options, map(double))]

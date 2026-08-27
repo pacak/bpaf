@@ -1051,6 +1051,34 @@ fn help_callback_closure() {
 }
 
 #[test]
+fn help_literal() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("FILE"), help_literal("Custom help"))]
+        output: String
+    };
+    let output = quote! {
+        ::bpaf::long("output")
+            .argument("FILE")
+            .help_literal("Custom help")
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn help_literal_expr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("FILE"), help_literal(CUSTOM_HELP))]
+        output: String
+    };
+    let output = quote! {
+        ::bpaf::long("output")
+            .argument("FILE")
+            .help_literal(CUSTOM_HELP)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn any_field_1() {
     let input: NamedField = parse_quote! {
         #[bpaf(any("ARG", Some))]
