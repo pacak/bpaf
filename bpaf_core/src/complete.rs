@@ -530,12 +530,14 @@ impl<'p> crate::Executor<'p> {
 
 /// Shell completion provider
 ///
-/// `bpaf` invokes [`Self::invoke`] with the current input and renders the
+/// `bpaf` uses it with the current input and renders the
 /// returned pairs of a completion value and an optional help message.
 ///
 /// Implemented for static slices, vectors and closures. See the
 /// [complete](crate::complete) module for the full list.
 pub trait Completer<M>: 'static {
+    #[doc(hidden)]
+    /// Mostly an implementation detail
     fn invoke(&self, ctx: &Ctx, input: &str) -> Vec<(String, Option<String>)>;
 }
 

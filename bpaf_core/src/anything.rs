@@ -50,7 +50,10 @@ impl<T> Anything<T> {
 /// Implemented for closures of the shape `Fn(&str) -> Option<T>` and
 /// `Fn(&OsStr) -> Option<T>`. `bpaf` uses the first check that returns
 /// `Some` and produces its output.
+///
+/// This trait is an internal implementation detail
 pub trait AnyCheck<C, T> {
+    #[doc(hidden)]
     fn into_boxed(self, h: Rc<Cell<Option<T>>>) -> Rc<dyn Fn(&OsStr) -> bool>;
 }
 
