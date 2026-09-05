@@ -18,7 +18,7 @@ fn options() -> OptionParser<Options> {
         .help("Help for argument beta\n\nBeta counts other things.\n\nVery carelessly.");
     construct!(Options { alpha, beta })
         .to_options()
-        .help_parser(help::short_long)
+        .help_parser(help::short_long())
 }
 
 fn main() {

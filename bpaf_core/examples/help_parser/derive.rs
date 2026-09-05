@@ -2,7 +2,7 @@ use bpaf::*;
 
 #[derive(Debug, Clone, Bpaf)]
 #[allow(dead_code)]
-#[bpaf(options, help_parser(help::short_long))]
+#[bpaf(options, help_parser(help::short_long()))]
 struct Options {
     /// Help for argument alpha
     ///
