@@ -124,6 +124,24 @@ Available commands:
 }
 
 #[test]
+fn literal_unit_variant() {
+    #[derive(Bpaf, Debug, Clone, Eq, PartialEq)]
+    #[bpaf(options)]
+    enum Opt {
+        /// Show the status
+        #[bpaf(literal("status"), short('s'))]
+        Status,
+        #[bpaf(literal("stop"))]
+        Stop,
+    }
+
+    let parser = opt();
+    assert_eq!(parser.run_inner("status").unwrap(), Opt::Status);
+    assert_eq!(parser.run_inner("s").unwrap(), Opt::Status);
+    assert_eq!(parser.run_inner("stop").unwrap(), Opt::Stop);
+}
+
+#[test]
 fn pure_optional() {
     #[derive(Bpaf, Debug, Clone)]
     #[bpaf(options)]
@@ -146,4 +164,35 @@ fn fallback_to_str_works() {
 
     let r = opts().run_inner("").unwrap();
     assert_eq!(r.num, 42);
+}
+
+#[test]
+fn untyped_consumers_with_postprocessing() {
+    fn double(x: u32) -> u32 {
+        x * 2
+    }
+    fn parse_num(s: String) -> Result<u32, std::num::ParseIntError> {
+        s.parse()
+    }
+    fn to_string(x: u32) -> String {
+        x.to_string()
+    }
+
+    #[derive(Debug, Clone, Bpaf)]
+    #[bpaf(options)]
+    struct Opts {
+        #[bpaf(map(double))]
+        doubled: u32,
+        #[bpaf(parse(parse_num))]
+        parsed: u32,
+        #[bpaf(map::<String>(to_string))]
+        stringified: String,
+    }
+
+    let r = opts()
+        .run_inner("--doubled=3 --parsed 4 --stringified 5")
+        .unwrap();
+    assert_eq!(r.doubled, 6);
+    assert_eq!(r.parsed, 4);
+    assert_eq!(r.stringified, "5");
 }
