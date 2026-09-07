@@ -13,6 +13,8 @@ mod utils;
 #[cfg(test)]
 mod body_tests;
 #[cfg(test)]
+mod doc;
+#[cfg(test)]
 mod field_tests;
 
 mod help;
