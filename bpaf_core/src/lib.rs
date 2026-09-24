@@ -11,6 +11,10 @@ mod consumers;
 mod core_consumers;
 mod ctx;
 mod custom_help;
+#[cfg(feature = "extradocs")]
+pub mod derive_docs {
+    #![doc = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/bpaf.md"))]
+}
 pub mod document;
 mod error;
 pub mod help;
