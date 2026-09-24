@@ -3,7 +3,7 @@ use std::{marker::PhantomData, str::FromStr};
 use crate::{
     complete::{Completer, complete_value},
     error::MissingItem,
-    macros::example_cd,
+    macros::{derive_ref, example_cd},
     os_str::parse_os_str,
 };
 
@@ -78,6 +78,7 @@ impl<K> Named<K> {
 
 /// A builder for a flag or an option-argument that starts with a short name (`-v`)
 #[doc = example_cd!("named")]
+#[doc = derive_ref!("short")]
 pub fn short(name: char) -> Named<NoEnv> {
     Named {
         names: vec![Name::Short(name)],
@@ -89,6 +90,7 @@ pub fn short(name: char) -> Named<NoEnv> {
 
 /// A builder for a flag or an option-argument that starts with a long name (`--flag`)
 #[doc = example_cd!("named")]
+#[doc = derive_ref!("long")]
 pub fn long<N>(name: N) -> Named<NoEnv>
 where
     N: Into<Cow<'static, str>>,
@@ -106,6 +108,7 @@ where
 /// Unlike a parser created with [`short`] or [`long`], the result can't be used as
 /// a [`Named::nest`] trigger.
 #[doc = example_cd!("named")]
+#[doc = derive_ref!("env")]
 pub fn env(name: &'static str) -> Named<HasEnv> {
     Named {
         names: Vec::new(),
@@ -118,6 +121,7 @@ pub fn env(name: &'static str) -> Named<HasEnv> {
 impl<K> Named<K> {
     /// Add a short name (`-f`) to a flag or an option-argument
     #[doc = example_cd!("named")]
+    #[doc = derive_ref!("short")]
     pub fn short(mut self, name: char) -> Self {
         self.names.push(Name::Short(name));
         self
@@ -125,6 +129,7 @@ impl<K> Named<K> {
 
     /// Add a long name (`--flag`) to a flag or an option-argument
     #[doc = example_cd!("named")]
+    #[doc = derive_ref!("long")]
     pub fn long(mut self, name: impl Into<Cow<'static, str>>) -> Self {
         self.names.push(Name::Long(name.into()));
         self
@@ -135,6 +140,7 @@ impl<K> Named<K> {
     /// The parser can't be used as a [`Named::nest`] trigger later, see
     /// [`env()`] for details.
     #[doc = example_cd!("named")]
+    #[doc = derive_ref!("env")]
     pub fn env(mut self, name: &'static str) -> Named<HasEnv> {
         self.env.push(name);
         self.recast()
@@ -156,6 +162,7 @@ impl<K> Named<K> {
     /// [help](crate::api::help) module for the formatting rules.
     ///
     #[doc = example_cd!("named")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -164,6 +171,7 @@ impl<K> Named<K> {
     /// Create a boolean flag that is `true` when the named item is present
     ///
     #[doc = example_cd!("switch")]
+    #[doc = derive_ref!("switch")]
     pub fn switch(self) -> Flag<bool> {
         Flag {
             present: true,
@@ -174,6 +182,7 @@ impl<K> Named<K> {
     /// Map the presence or absence of a named item to one of two values
     ///
     #[doc = example_cd!("flag")]
+    #[doc = derive_ref!("flag")]
     pub fn flag<T>(self, present: T, absent: T) -> Flag<T> {
         Flag {
             present,
@@ -185,6 +194,7 @@ impl<K> Named<K> {
     /// Create a flag with no absent value
     ///
     #[doc = example_cd!("req_flag")]
+    #[doc = derive_ref!("req_flag")]
     pub fn req_flag<T>(self, present: T) -> Flag<T> {
         Flag {
             present,
@@ -202,6 +212,7 @@ impl<K> Named<K> {
     /// tries the environment variables added with [`Named::env`].
     ///
     #[doc = example_cd!("argument")]
+    #[doc = derive_ref!("argument")]
     pub fn argument<T>(self, metavar: &'static str) -> Argument<BasicArgument<T>> {
         Argument(BasicArgument {
             named: self.recast(),
@@ -330,6 +341,7 @@ impl<T> Keyword<T> {
     /// `bpaf` displays the message in the `--help` output.
     ///
     #[doc = example_cd!("literal")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.named.help = Some(help);
         self
@@ -386,6 +398,7 @@ impl Literal {
     /// to attach a help message after finalization instead.
     ///
     #[doc = example_cd!("literal")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -521,6 +534,7 @@ impl<T> Flag<T> {
     /// Add a help message for this flag to display in the `--help` output
     ///
     #[doc = example_cd!("flag")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.named.help = Some(help);
         self
@@ -533,6 +547,8 @@ impl<T: Clone> Flag<T> {
     /// Use it on one of the [`Named::req_flag`] alternatives.
     ///
     #[doc = example_cd!("flag")]
+    /// Change this flag to be the default one when used to select between a group of flags
+    #[doc = derive_ref!("default")]
     pub fn default(mut self) -> Self {
         self.absent = Some(self.present.clone());
         self
@@ -551,6 +567,7 @@ impl<I: ArgumentLike> Argument<I> {
     /// as a separate item.
     ///
     #[doc = example_cd!("argument_modifiers")]
+    #[doc = derive_ref!("adjacent")]
     pub fn adjacent(self) -> Self {
         Argument(self.0.adjacent())
     }
@@ -562,6 +579,7 @@ impl<I: ArgumentLike> Argument<I> {
     /// [`FromStr`].
     ///
     #[doc = example_cd!("argument_modifiers")]
+    #[doc = derive_ref!("negative_lit")]
     pub fn negative_lit(self) -> Argument<NegArgument<I>>
     where
         I::Output: FromStr + 'static,
@@ -575,6 +593,7 @@ impl<I: ArgumentLike> Argument<I> {
     /// The handler returns a value or a custom error message.
     ///
     #[doc = example_cd!("argument_modifiers")]
+    #[doc = derive_ref!("on_missing_value")]
     pub fn on_missing_value<F: Fn() -> Result<I::Output, String>>(
         self,
         handler: F,
@@ -587,6 +606,7 @@ impl<P: Parser> Argument<P> {
     /// Add a shell completion function for the values produced by this parser
     ///
     #[doc = example_cd!("complete")]
+    #[doc = derive_ref!("complete")]
     pub fn complete<C, F: Completer<C>>(self, c: F) -> WithComplete<Argument<P>, F, C> {
         WithComplete {
             inner: self,
@@ -742,6 +762,7 @@ impl<T> Argument<BasicArgument<T>> {
     /// Add a help message for this argument to display in the `--help` output
     ///
     #[doc = example_cd!("argument")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.0.named.help = Some(help);
         self
@@ -752,6 +773,7 @@ impl<T: 'static> Positional<T> {
     /// Add a shell completion function for the values produced by this parser
     ///
     #[doc = example_cd!("complete")]
+    #[doc = derive_ref!("complete")]
     pub fn complete<C, F: Completer<C>>(self, completer: F) -> WithComplete<Positional<T>, F, C>
     where
         Self: Sized,
@@ -771,6 +793,7 @@ impl<T> Positional<T> {
     /// `bpaf` displays the message in the `--help` output.
     ///
     #[doc = example_cd!("positional")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -898,6 +921,7 @@ pub struct Positional<T> {
 /// Parse a positional item - an operand on the command line
 ///
 #[doc = example_cd!("positional")]
+#[doc = derive_ref!("positional")]
 pub fn positional<T: 'static>(metavar: &'static str) -> Positional<T> {
     Positional {
         metavar: Metavar(metavar),
@@ -911,6 +935,7 @@ impl<T: 'static> Positional<T> {
     /// Make the parser only accept operands separated by a `--` marker
     ///
     #[doc = example_cd!("strict")]
+    #[doc = derive_ref!("strict")]
     pub fn strict(mut self) -> Self {
         self.mode = DDash::Strict;
         self
@@ -922,6 +947,7 @@ impl<T: 'static> Positional<T> {
     /// strict and non-strict positionals never conflict with each other.
     ///
     #[doc = example_cd!("non_strict")]
+    #[doc = derive_ref!("non_strict")]
     pub fn non_strict(mut self) -> Self {
         self.mode = DDash::NonStrict;
         self
@@ -930,6 +956,7 @@ impl<T: 'static> Positional<T> {
     /// Switch the parser into POSIX mode - after the first operand named items are rejected
     ///
     #[doc = example_cd!("posix")]
+    #[doc = derive_ref!("posix")]
     pub fn posix(self) -> PosixPos<T> {
         PosixPos { pos: self }
     }
@@ -1021,6 +1048,7 @@ impl<T: 'static> PosixPos<T> {
     /// which point the POSIX restriction has no effect.**
     ///
     #[doc = example_cd!("strict")]
+    #[doc = derive_ref!("strict")]
     pub fn strict(self) -> Self {
         let pos = self.pos.strict();
         PosixPos { pos }
@@ -1030,6 +1058,7 @@ impl<T: 'static> PosixPos<T> {
 /// Make a parser that produces a fixed value
 ///
 #[doc = example_cd!("pure")]
+#[doc = derive_ref!("pure")]
 pub fn pure<T: Clone + 'static>(value: T) -> Pure<T> {
     Pure { value }
 }
@@ -1064,6 +1093,7 @@ impl<T: 'static + Clone> Parser for Pure<T> {
 /// Make a parser that produces a value from a closure call
 ///
 #[doc = example_cd!("pure_with")]
+#[doc = derive_ref!("pure_with")]
 pub fn pure_with<T, F, E>(act: F) -> PureWith<F>
 where
     F: Fn() -> Result<T, E>,

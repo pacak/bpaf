@@ -5,7 +5,7 @@ use crate::{
     complete::Completer,
     consumers::WithComplete,
     error::Error,
-    macros::example_cd,
+    macros::{derive_ref, example_cd},
     os_str::parse_os_str,
     traits::{Item, Leaf, Visitor},
 };
@@ -26,6 +26,7 @@ impl<T> Anything<T> {
     /// `bpaf` displays the message in the `--help` output.
     ///
     #[doc = example_cd!("any")]
+    #[doc = derive_ref!("help")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -34,6 +35,7 @@ impl<T> Anything<T> {
     /// Add a shell completion function for the values produced by this parser
     ///
     #[doc = example_cd!("complete")]
+    #[doc = derive_ref!("complete")]
     pub fn complete<C, F: Completer<C>>(self, completer: F) -> WithComplete<Anything<T>, F, C> {
         WithComplete {
             inner: self,
@@ -85,6 +87,7 @@ where
 
 /// Parse a single arbitrary item from a command line
 #[doc = example_cd!("any")]
+#[doc = derive_ref!("any")]
 pub fn any<K, T: 'static>(meta: &'static str, check: impl AnyCheck<K, T>) -> Anything<T> {
     let join = Rc::new(Cell::new(None));
     Anything {
@@ -126,6 +129,7 @@ impl<T> Leaf for Anything<T> {}
 
 /// Parse a single arbitrary item as a value using [`FromStr`]
 #[doc = example_cd!("any_from_str")]
+#[doc = derive_ref!("any_from_str")]
 pub fn any_from_str<T: FromStr + 'static>(meta: &'static str) -> Anything<T>
 where
     <T as FromStr>::Err: std::error::Error,

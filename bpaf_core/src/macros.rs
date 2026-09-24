@@ -422,6 +422,35 @@ macro_rules! example_cd {
     };
 }
 
+/// A link from a combinatoric API item to the matching `Bpaf` derive annotation
+///
+/// The single argument form links to the annotation itself, the second form
+/// also links to the section of the annotation reference it belongs to.
+#[cfg(feature = "extradocs")]
+macro_rules! derive_ref {
+    ($name:literal) => {
+        concat!(
+            "\n\nSee the derive macro's [`",
+            $name,
+            "`](crate::derive_docs#",
+            $name,
+            ") annotation."
+        )
+    };
+}
+
+#[cfg(not(feature = "extradocs"))]
+#[allow(unused_macros)]
+macro_rules! derive_ref {
+    ($dummy:literal) => {
+        ""
+    };
+    ($dummy:literal, $section:literal) => {
+        ""
+    };
+}
+
+pub(crate) use derive_ref;
 #[allow(unused_imports)]
 pub(crate) use {example_c, example_cd, example_d};
 #[cfg(feature = "extradocs")]
