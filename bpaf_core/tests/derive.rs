@@ -196,3 +196,88 @@ fn untyped_consumers_with_postprocessing() {
     assert_eq!(r.parsed, 4);
     assert_eq!(r.stringified, "5");
 }
+
+#[test]
+fn boxed_annotation() {
+    #[derive(Debug, Clone, Bpaf)]
+    #[bpaf(boxed)]
+    #[allow(dead_code)]
+    struct Opts {
+        a: String,
+        b: String,
+    }
+
+    let parser = opts().to_options();
+    let r = parser.run_inner("-a x -b y").unwrap();
+    assert_eq!(r.a, "x");
+    assert_eq!(r.b, "y");
+}
+
+#[test]
+fn non_strict_positional_annotation() {
+    #[derive(Debug, Clone, Bpaf)]
+    #[bpaf(options)]
+    #[allow(dead_code)]
+    struct Opts {
+        #[bpaf(positional("ARG"), non_strict)]
+        arg: String,
+    }
+
+    let parser = opts();
+    assert_eq!(parser.run_inner("x").unwrap().arg, "x");
+
+    let err = parser.run_inner("-- x").unwrap_err().unwrap_stderr();
+    assert_eq!(err, "expected 'x' (ARG) to be on the left side of '--'\n");
+}
+
+#[test]
+fn strict_and_posix_positional_annotations() {
+    #[derive(Debug, Clone, Bpaf)]
+    #[bpaf(options)]
+    #[allow(dead_code)]
+    struct Strict {
+        #[bpaf(positional("ARG"), strict)]
+        arg: String,
+    }
+
+    assert_eq!(strict().run_inner("-- x").unwrap().arg, "x");
+
+    #[derive(Debug, Clone, Bpaf)]
+    #[bpaf(options)]
+    #[allow(dead_code)]
+    struct Posix {
+        #[bpaf(positional("ARG"), posix)]
+        arg: String,
+    }
+
+    assert_eq!(posix().run_inner("x").unwrap().arg, "x");
+}
+
+#[test]
+fn help_parser_annotation() {
+    #[derive(Debug, Clone, Bpaf)]
+    #[bpaf(options, help_parser(help::short_long()))]
+    #[allow(dead_code)]
+    struct Opts {
+        verbose: bool,
+    }
+
+    let help = opts().run_inner("--help").unwrap_err().unwrap_stdout();
+    assert!(help.contains("Usage: app"), "{help:?}");
+}
+
+#[test]
+fn default_req_flag_annotation() {
+    #[derive(Debug, Clone, Bpaf, PartialEq)]
+    #[bpaf(options)]
+    #[allow(dead_code)]
+    enum Mode {
+        #[bpaf(short('a'), default)]
+        A,
+        #[bpaf(short('b'))]
+        B,
+    }
+
+    assert_eq!(mode().run_inner("").unwrap(), Mode::A);
+    assert_eq!(mode().run_inner("-b").unwrap(), Mode::B);
+}
