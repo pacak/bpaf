@@ -1,5 +1,7 @@
 use crate::{
-    Parser, Visited, console_writer::Styled, construct, literal, long, positional, pure, short,
+    Parser, Visited,
+    console_writer::{MAX_WIDTH, Styled},
+    construct, literal, long, positional, pure, short,
     visitors::usage::Usage,
 };
 
@@ -13,7 +15,7 @@ fn usage(visited: &impl Visited) -> String {
         raw: out,
         tab: usize::MAX,
     }
-    .mono();
+    .mono(MAX_WIDTH);
 
     s.pop();
     s

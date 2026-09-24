@@ -6,6 +6,8 @@ use crate::{
     console_writer::Styled,
 };
 
+use crate::console_writer::MAX_WIDTH;
+
 const I: &str = crate::console_writer::Style::Invalid.ansi(); // invalid
 const V: &str = crate::console_writer::Style::Valid.ansi(); // valid
 const R: &str = crate::console_writer::Style::Text.ansi(); // reset
@@ -444,7 +446,7 @@ impl std::fmt::Display for MissingItem {
 impl std::fmt::Display for ParseFailure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ParseFailure::Stdout(m) | ParseFailure::Stderr(m) => f.write_str(&m.mono()),
+            ParseFailure::Stdout(m) | ParseFailure::Stderr(m) => f.write_str(&m.mono(MAX_WIDTH)),
             ParseFailure::Console(c) => write!(f, "{c:?}"),
         }
     }
@@ -487,11 +489,11 @@ impl ParseFailure {
     #[track_caller]
     pub fn unwrap_stdout(self) -> String {
         match self {
-            ParseFailure::Stdout(s) => s.mono(),
+            ParseFailure::Stdout(s) => s.mono(MAX_WIDTH),
             ParseFailure::Console(c) => c,
             ParseFailure::Stderr(e) => unwrap_failed(
                 "called `ParseFailure::unwrap_stdout()` on Stderr",
-                &e.mono(),
+                &e.mono(MAX_WIDTH),
             ),
         }
     }
@@ -499,10 +501,10 @@ impl ParseFailure {
     #[track_caller]
     pub fn unwrap_stderr(self) -> String {
         match self {
-            ParseFailure::Stderr(s) => s.mono(),
+            ParseFailure::Stderr(s) => s.mono(MAX_WIDTH),
             ParseFailure::Stdout(e) => unwrap_failed(
                 "called `ParseFailure::unwrap_stderr()` on Stdout",
-                &e.mono(),
+                &e.mono(MAX_WIDTH),
             ),
             ParseFailure::Console(_) => {
                 unwrap_failed("called `ParseFailure::unwrap_stderr()` on Console", "")

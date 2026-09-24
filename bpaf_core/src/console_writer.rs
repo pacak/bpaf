@@ -24,19 +24,19 @@ impl From<String> for Styled {
 
 impl Styled {
     #[inline]
-    pub fn mono(&self) -> String {
-        apply_style(&self.raw, self.tab, None)
+    pub fn mono(&self, max_width: usize) -> String {
+        apply_style(&self.raw, self.tab, None, max_width)
     }
     #[inline]
-    pub fn apply(&self, scheme: &Colorscheme) -> String {
-        apply_style(&self.raw, self.tab, Some(scheme))
+    pub fn apply(&self, scheme: &Colorscheme, max_width: usize) -> String {
+        apply_style(&self.raw, self.tab, Some(scheme), max_width)
     }
 
-    pub(crate) fn with_cs(&self, colorscheme: Option<&Colorscheme>) -> String {
+    pub(crate) fn with_cs(&self, colorscheme: Option<&Colorscheme>, max_width: usize) -> String {
         if let Some(cs) = colorscheme {
-            self.apply(cs)
+            self.apply(cs, max_width)
         } else {
-            self.mono()
+            self.mono(max_width)
         }
     }
 }
@@ -46,7 +46,7 @@ impl Styled {
 /// - lines that start with 2 or more spaces are not wrapped
 /// - all line breaks are preserved
 #[inline(never)]
-fn apply_style(input: &str, tab: usize, scheme: Option<&Colorscheme>) -> String {
+fn apply_style(input: &str, tab: usize, scheme: Option<&Colorscheme>, max_width: usize) -> String {
     let mut out = String::new();
     for line in input.lines() {
         let mut cursor = 0;
@@ -58,7 +58,7 @@ fn apply_style(input: &str, tab: usize, scheme: Option<&Colorscheme>) -> String 
                     out.push_str("  ");
                 }
                 for (ix, word) in help.split_ascii_whitespace().enumerate() {
-                    write_styled(tab, MAX_WIDTH, word, scheme, &mut cursor, &mut out, ix > 0);
+                    write_styled(tab, max_width, word, scheme, &mut cursor, &mut out, ix > 0);
                 }
             }
 
@@ -68,7 +68,7 @@ fn apply_style(input: &str, tab: usize, scheme: Option<&Colorscheme>) -> String 
                     write_styled(0, usize::MAX, line, scheme, &mut cursor, &mut out, false);
                 } else {
                     for (ix, word) in line.split_ascii_whitespace().enumerate() {
-                        write_styled(0, MAX_WIDTH, word, scheme, &mut cursor, &mut out, ix > 0);
+                        write_styled(0, max_width, word, scheme, &mut cursor, &mut out, ix > 0);
                     }
                 }
             }
@@ -257,16 +257,16 @@ pub(crate) fn char_width(s: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Colorscheme, Style, apply_style};
+    use super::{Colorscheme, MAX_WIDTH, Style, apply_style};
     #[test]
     fn render_simple() {
-        let r = apply_style("a\tb", 10, None);
+        let r = apply_style("a\tb", 10, None, MAX_WIDTH);
         assert_eq!(r, "a         b\n");
 
-        let r = apply_style("a\n\tb", 6, None);
+        let r = apply_style("a\n\tb", 6, None, MAX_WIDTH);
         assert_eq!(r, "a\n      b\n");
 
-        let r = apply_style("a b c d", 3, None);
+        let r = apply_style("a b c d", 3, None, MAX_WIDTH);
         assert_eq!(r, "a b c d\n");
     }
 
@@ -278,7 +278,7 @@ mod tests {
             E = Style::Emphasis.ansi(),
             T = Style::Text.ansi()
         );
-        let r = apply_style(&input, 0, Some(&Colorscheme::DULL));
+        let r = apply_style(&input, 0, Some(&Colorscheme::DULL), MAX_WIDTH);
 
         let mut lines = r.lines();
         let first = lines.next().unwrap();
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn code_stays_with_word_when_word_fits() {
         let input = format!("{}foo{}", Style::Emphasis.ansi(), Style::Text.ansi());
-        let r = apply_style(&input, 0, Some(&Colorscheme::DULL));
+        let r = apply_style(&input, 0, Some(&Colorscheme::DULL), MAX_WIDTH);
 
         let expected = format!(
             "{E}foo{T}\n",

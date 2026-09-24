@@ -13,6 +13,7 @@ pub struct Info {
     pub fallback_to_usage: bool,
     pub help: Option<BoxParser<help::Help>>,
     pub colorscheme: &'static Colorscheme,
+    pub max_width: usize,
 }
 
 impl Default for Info {
@@ -25,6 +26,7 @@ impl Default for Info {
             fallback_to_usage: false,
             help: None,
             colorscheme: &Colorscheme::BRIGHT,
+            max_width: crate::console_writer::MAX_WIDTH,
         }
     }
 }
@@ -60,6 +62,12 @@ impl<T> OptionParser<T> {
 
     pub fn colorscheme(mut self, colorscheme: &'static Colorscheme) -> Self {
         self.info.colorscheme = colorscheme;
+        self
+    }
+
+    /// Set the width of the help/error message
+    pub fn max_width(mut self, width: usize) -> Self {
+        self.info.max_width = width;
         self
     }
 }

@@ -155,8 +155,8 @@ impl<T: 'static> OptionParser<T> {
                     cs = None;
                 }
                 let text = match &e {
-                    ParseFailure::Stdout(raw) => &raw.with_cs(cs),
-                    ParseFailure::Stderr(raw) => &raw.with_cs(cs),
+                    ParseFailure::Stdout(raw) => &raw.with_cs(cs, self.info.max_width),
+                    ParseFailure::Stderr(raw) => &raw.with_cs(cs, self.info.max_width),
                     ParseFailure::Console(o) => o,
                 };
                 print!("{text}");
