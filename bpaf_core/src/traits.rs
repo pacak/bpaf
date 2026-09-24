@@ -13,7 +13,7 @@ use crate::{
     error::ParseFailure,
     help::custom::{HelpCallback, HelpItems, HelpLiteral},
     info::Info,
-    macros::example_cd,
+    macros::{derive_ref, example_cd},
     repeat::{Collect, Count, Last, Many, Many1},
     vault::Vault,
 };
@@ -176,6 +176,7 @@ pub trait Parser {
     /// same output but have different parser types can be selected at runtime.
     ///
     #[doc = example_cd!("boxed")]
+    #[doc = derive_ref!("boxed")]
     fn into_box(self) -> BoxParser<Self::Output>
     where
         Self: Sized + 'static,
@@ -189,6 +190,7 @@ pub trait Parser {
     /// Use [`Parser::parse`] for a fallible transformation.
     ///
     #[doc = example_cd!("map")]
+    #[doc = derive_ref!("map")]
     fn map<F, R>(self, map: F) -> Map<Self, F, R>
     where
         Self: Sized,
@@ -208,6 +210,7 @@ pub trait Parser {
     /// [`Parser::guard`] for validation with a fixed message.
     ///
     #[doc = example_cd!("parse")]
+    #[doc = derive_ref!("parse")]
     fn parse<F, R, E>(self, f: F) -> Parse<Self, F, E, R>
     where
         Self: Sized,
@@ -238,6 +241,7 @@ pub trait Parser {
     /// pass through.
     ///
     #[doc = example_cd!("optional")]
+    #[doc = derive_ref!("optional")]
     fn optional(self) -> Optional<Self>
     where
         Self: Sized + 'static,
@@ -263,6 +267,7 @@ pub trait Parser {
     /// [`Parser::some`] to require at least one value.
     ///
     #[doc = example_cd!("many")]
+    #[doc = derive_ref!("many")]
     fn many(self) -> Many<Self::Output>
     where
         Self: Sized + 'static,
@@ -278,6 +283,7 @@ pub trait Parser {
     /// into `C`. Use [`Parser::many`] to collect values into a [`Vec`].
     ///
     #[doc = example_cd!("collect")]
+    #[doc = derive_ref!("collect")]
     fn collect<C>(self) -> Collect<C, Self::Output>
     where
         Self: Sized + 'static,
@@ -297,6 +303,7 @@ pub trait Parser {
     /// item. Use [`Parser::many`] for zero or more values.
     ///
     #[doc = example_cd!("some")]
+    #[doc = derive_ref!("some")]
     fn some(self, message: &'static str) -> Many1<Self::Output>
     where
         Self: Sized + 'static,
@@ -313,6 +320,7 @@ pub trait Parser {
     /// parser doesn't find any items.
     ///
     #[doc = example_cd!("count")]
+    #[doc = derive_ref!("count")]
     fn count(self) -> Count<Self::Output>
     where
         Self: Sized + 'static,
@@ -329,6 +337,7 @@ pub trait Parser {
     /// missing item.
     ///
     #[doc = example_cd!("last")]
+    #[doc = derive_ref!("last")]
     fn last(self) -> Last<Self::Output>
     where
         Self: Sized + 'static,
@@ -361,6 +370,7 @@ pub trait Parser {
     /// on the value.
     ///
     #[doc = example_cd!("guard")]
+    #[doc = derive_ref!("guard")]
     fn guard<F>(self, check: F, message: &'static str) -> Guard<Self, F>
     where
         Self: Sized,
@@ -379,6 +389,7 @@ pub trait Parser {
     /// the item from the usage line only.
     ///
     #[doc = example_cd!("hide")]
+    #[doc = derive_ref!("hide")]
     fn hide(self) -> Hide<Self>
     where
         Self: Sized,
@@ -394,6 +405,7 @@ pub trait Parser {
     /// `bpaf` still lists the item under "Available options".
     ///
     #[doc = example_cd!("hide")]
+    #[doc = derive_ref!("hide_usage")]
     fn hide_usage(self) -> Hide<Self>
     where
         Self: Sized,
@@ -410,6 +422,7 @@ pub trait Parser {
     /// empty string removes the parser from the usage line.
     ///
     #[doc = example_cd!("custom_usage")]
+    #[doc = derive_ref!("custom_usage")]
     fn custom_usage(self, usage: &'static str) -> CustomUsage<Self>
     where
         Self: Sized,
@@ -424,6 +437,7 @@ pub trait Parser {
     /// to show the fallback value in the `--help` output.
     ///
     #[doc = example_cd!("fallback")]
+    #[doc = derive_ref!("fallback")]
     fn fallback(self, value: Self::Output) -> Fallback<Self::Output, Self>
     where
         Self: Sized,
@@ -444,6 +458,7 @@ pub trait Parser {
     /// the fallback value in the `--help` output.
     ///
     #[doc = example_cd!("fallback_str")]
+    #[doc = derive_ref!("fallback_str")]
     fn fallback_str(self, value: &'static str) -> FallbackStr<Self>
     where
         Self: Sized,
@@ -462,6 +477,7 @@ pub trait Parser {
     /// caused by invalid input.
     ///
     #[doc = example_cd!("fallback_with")]
+    #[doc = derive_ref!("fallback_with")]
     fn fallback_with<F, E>(self, fallback: F) -> FallbackWith<Self, F, E>
     where
         Self: Sized,
@@ -481,6 +497,7 @@ pub trait Parser {
     /// the default section.
     ///
     #[doc = example_cd!("group_help")]
+    #[doc = derive_ref!("group_help")]
     fn group_help(self, help: &'static str) -> Group<Self>
     where
         Self: Sized,
@@ -528,6 +545,7 @@ pub trait Parser {
     /// wins. Use `construct!([a, b, c])` to combine more alternatives.
     ///
     #[doc = example_cd!("or_else")]
+    #[doc = derive_ref!("or_else")]
     fn or_else(
         self,
         other: impl Parser<Output = Self::Output> + 'static,

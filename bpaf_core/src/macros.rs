@@ -422,7 +422,82 @@ macro_rules! example_cd {
     };
 }
 
+/// A link from a combinatoric API item to the matching `Bpaf` derive annotation
+///
+/// The single argument form links to the annotation itself, the second form
+/// also links to the section of the annotation reference it belongs to.
+#[cfg(feature = "extradocs")]
+macro_rules! derive_ref {
+    ($name:literal) => {
+        concat!(
+            "\n\nSee the derive macro's [`",
+            $name,
+            "`](crate::derive_docs#",
+            $name,
+            ") annotation."
+        )
+    };
+    ($name:literal, "Consumers") => {
+        concat!(
+            "\n\nSee the derive macro's [`",
+            $name,
+            "`](crate::derive_docs#",
+            $name,
+            ") annotation in [Consumers](crate::derive_docs#consumers)."
+        )
+    };
+    ($name:literal, "Repetition") => {
+        concat!(
+            "\n\nSee the derive macro's [`",
+            $name,
+            "`](crate::derive_docs#",
+            $name,
+            ") annotation in [Repetition](crate::derive_docs#repetition)."
+        )
+    };
+    ($name:literal, "Postprocessing") => {
+        concat!(
+            "\n\nSee the derive macro's [`",
+            $name,
+            "`](crate::derive_docs#",
+            $name,
+            ") annotation in [Postprocessing](crate::derive_docs#postprocessing)."
+        )
+    };
+    ($name:literal, "Option parser") => {
+        concat!(
+            "\n\nSee the derive macro's [`",
+            $name,
+            "`](crate::derive_docs#",
+            $name,
+            ") annotation in [Option parser](crate::derive_docs#option-parser)."
+        )
+    };
+}
+
+#[cfg(not(feature = "extradocs"))]
+#[allow(unused_macros)]
+macro_rules! derive_ref {
+    ($dummy:literal) => {
+        ""
+    };
+    ($dummy:literal, $section:literal) => {
+        ""
+    };
+}
+
+pub(crate) use derive_ref;
 #[allow(unused_imports)]
 pub(crate) use {example_c, example_cd, example_d};
 #[cfg(feature = "extradocs")]
 pub(crate) use {example_combo, example_derive, example_encase, example_output, example_readme};
+
+#[cfg(all(test, feature = "extradocs"))]
+mod tests {
+    #[test]
+    fn derive_ref_forms() {
+        assert!(derive_ref!("map").contains("derive_docs#map"));
+        assert!(derive_ref!("map", "Postprocessing").contains("derive_docs#postprocessing"));
+        assert!(derive_ref!("map", "Postprocessing").contains("derive_docs#map"));
+    }
+}
