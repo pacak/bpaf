@@ -18,7 +18,8 @@ pub(crate) struct Tasks<'a>(Vec<Option<Task<'a>>>);
 
 impl<'a> Tasks<'a> {
     pub(crate) fn new() -> Self {
-        Self(Vec::new())
+        // enough for small-ish parsers
+        Self(Vec::with_capacity(16))
     }
 
     pub(crate) fn insert(&mut self, id: Id, task: Task<'a>) -> Option<Task<'a>> {
