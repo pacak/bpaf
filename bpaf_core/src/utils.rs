@@ -1,3 +1,41 @@
+use std::hash::{BuildHasherDefault, Hasher};
+
+/// A faster, non-cryptographic hasher
+#[derive(Default)]
+pub(crate) struct FxHasher {
+    hash: usize,
+}
+
+const FX_ROTATE: u32 = 5;
+const FX_SEED: usize = 0x51_7c_c1_b7_27_22_0a_95;
+
+impl FxHasher {
+    #[inline]
+    fn add_to_hash(&mut self, i: usize) {
+        self.hash = (self.hash.rotate_left(FX_ROTATE) ^ i).wrapping_mul(FX_SEED);
+    }
+}
+
+impl Hasher for FxHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.hash as u64
+    }
+
+    fn write(&mut self, mut bytes: &[u8]) {
+        const USIZE: usize = size_of::<usize>();
+        while let Some((chunk, rest)) = bytes.split_first_chunk::<USIZE>() {
+            self.add_to_hash(usize::from_ne_bytes(*chunk));
+            bytes = rest;
+        }
+        for b in bytes {
+            self.add_to_hash(*b as usize);
+        }
+    }
+}
+
+pub(crate) type FxBuildHasher = BuildHasherDefault<FxHasher>;
+
 /// A small vector that can hold 1 item without heap allocation
 ///
 /// TODO - benchmark?

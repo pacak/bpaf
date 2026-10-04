@@ -14,7 +14,7 @@ use crate::Executor;
 
 use crate::{
     Conflict, Id, KillReason, Lit, Name, PeckingOrder, Reason, TaskInfo, Visited, args::Args,
-    help::Help, tasks::Tasks, traits::BoxParser,
+    help::Help, tasks::Tasks, traits::BoxParser, utils::FxBuildHasher,
 };
 
 type DynamicOsStrCheck = Rc<dyn Fn(&OsStr) -> bool>;
@@ -24,15 +24,15 @@ type DynamicOsStrCheck = Rc<dyn Fn(&OsStr) -> bool>;
 #[derive(Default)]
 pub(crate) struct Triggers {
     // `-f`, `--foo`
-    pub(crate) flags: HashMap<Name<'static>, PeckingOrder>,
+    pub(crate) flags: HashMap<Name<'static>, PeckingOrder, FxBuildHasher>,
     // `-f=bar` `--foo=bar`, `-fbar`
-    pub(crate) args: HashMap<Name<'static>, PeckingOrder>,
+    pub(crate) args: HashMap<Name<'static>, PeckingOrder, FxBuildHasher>,
     // `foo`
     pub(crate) pos: PeckingOrder,
     // `-1`
     pub(crate) checks: BTreeMap<Id, DynamicOsStrCheck>,
     // `a`, `alpha`
-    pub(crate) literal: HashMap<Lit<'static>, PeckingOrder>,
+    pub(crate) literal: HashMap<Lit<'static>, PeckingOrder, FxBuildHasher>,
 }
 
 /// State shared between forked contexts
@@ -154,7 +154,7 @@ impl<'p> RawCtx<'p> {
     pub(crate) fn add_named_trigger<K: Eq + Hash + Clone>(
         &self,
         names: &[K],
-        getmap: impl FnOnce(&mut Triggers) -> &mut HashMap<K, PeckingOrder>,
+        getmap: impl FnOnce(&mut Triggers) -> &mut HashMap<K, PeckingOrder, FxBuildHasher>,
     ) {
         let cur = self.shared.current_task.borrow();
         let mut t = self.task_triggers();
@@ -170,7 +170,7 @@ impl<'p> RawCtx<'p> {
         &self,
         names: &[K],
 
-        getmap: impl FnOnce(&mut Triggers) -> &mut HashMap<K, PeckingOrder>,
+        getmap: impl FnOnce(&mut Triggers) -> &mut HashMap<K, PeckingOrder, FxBuildHasher>,
     ) {
         use std::collections::hash_map::Entry;
 
