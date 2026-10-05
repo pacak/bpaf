@@ -10,6 +10,7 @@ use crate::{
     Arg, CReq, Conflict, Error, Id, KillReason, Lit, Literal, Metavar, Name, Named, Op, Problem,
     RawCtx, Reason, Scope, arg,
     complete::CompReply,
+    consumers::DDash,
     error::{CV, CvKind},
     lex_os_arg, r#yield,
 };
@@ -70,7 +71,7 @@ impl<'p> RawCtx<'p> {
         &self,
         help: Option<&'static str>,
         meta: Metavar,
-        strict: bool,
+        mode: DDash,
     ) -> Result<Option<&'p OsStr>, Error> {
         {
             let cur = *self.shared.current_task.borrow();
@@ -98,16 +99,24 @@ impl<'p> RawCtx<'p> {
             | Reason::ChildProgress(_)) => unreachable!("non-leaf wakeup: {r:?}"),
             Reason::Complete(shell, creqs) => match creqs.as_slice() {
                 [CReq::Value { value }] => {
-                    let prefix_value = if strict && !self.strict_pos.get() {
-                        if value.is_empty() {
-                            "--".to_owned()
-                        } else {
+                    let prefix_value = match (mode, self.strict_pos.get()) {
+                        (DDash::Strict, false) => {
+                            if value.is_empty() {
+                                "--".to_owned()
+                            } else {
+                                return Err(Error::CompReply(CompReply::default()));
+                            }
+                        }
+                        (DDash::NonStrict, true) => {
                             return Err(Error::CompReply(CompReply::default()));
                         }
-                    } else if value.is_empty() {
-                        meta.to_string()
-                    } else {
-                        (*value).to_owned()
+                        _ => {
+                            if value.is_empty() {
+                                meta.to_string()
+                            } else {
+                                (*value).to_owned()
+                            }
+                        }
                     };
                     let cv = CV {
                         prefix_len: 0,

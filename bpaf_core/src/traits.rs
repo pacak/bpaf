@@ -477,6 +477,7 @@ pub enum Item<'a, 't> {
         meta: Metavar,
         help: Option<&'a str>,
         /// Is the item "strict positional" that needs to be to the right of `--`?
+        // Should this expose `DDash` instead? How do I even render it in usage?
         strict: bool,
     },
     Command {

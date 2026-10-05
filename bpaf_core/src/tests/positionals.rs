@@ -253,16 +253,29 @@ fn strict_posix_in_strict_mode_after_ddash() {
     assert_eq!(r, 42);
 }
 
-// #[test]
-// fn non_strictly_positional() {
-//     let parser = positional::<String>("A").non_strict().to_options();
-//
-//     let r = parser.run_inner(&["a"]).unwrap();
-//     assert_eq!(r, "a");
-//
-//     let r = parser.run_inner(&["--", "a"]).unwrap_err().unwrap_stderr();
-//     assert_eq!(r, "expected 'A' to be on the left side of '--'");
-//
-//     let r = parser.run_inner(&["--"]).unwrap_err().unwrap_stderr();
-//     assert_eq!(r, "expected 'A', pass '--help' for usage information");
-// }
+#[test]
+fn non_strictly_positional() {
+    let parser = positional::<String>("A").non_strict().to_options();
+
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    assert_eq!(
+        r,
+        "Usage: app A
+
+Available positional items:
+    A
+
+Available options:
+    -h, --help  Prints help information
+"
+    );
+
+    let r = parser.run_inner("a").unwrap();
+    assert_eq!(r, "a");
+
+    let r = parser.run_inner("-- a").unwrap_err().unwrap_stderr();
+    assert_eq!(r, "expected 'a' (A) to be on the left side of '--'\n");
+
+    let r = parser.run_inner("--").unwrap_err().unwrap_stderr();
+    assert_eq!(r, "expected 'A'\n");
+}

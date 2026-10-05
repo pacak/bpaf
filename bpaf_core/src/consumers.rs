@@ -704,13 +704,24 @@ where
     }
 }
 
+/// How a positional parser treats the `--` separator
+#[derive(Copy, Clone, PartialEq, Eq)]
+pub(crate) enum DDash {
+    /// Accept operands on both sides of `--`, default behavior
+    Unrestricted,
+    /// Accept operands only to the right of `--`, `Positional::strict()`
+    Strict,
+    /// Accept operands only to the left of `--`, `Positional::non_strict()`
+    NonStrict,
+}
+
 /// A parser for positional items - parses operands using [`FromStr`]
 ///
 #[doc = example_cd!("positional")]
 pub struct Positional<T> {
     pub(crate) metavar: Metavar,
     pub(crate) help: Option<&'static str>,
-    pub(crate) strict: bool,
+    pub(crate) mode: DDash,
     ctx: PhantomData<T>,
 }
 
@@ -722,7 +733,7 @@ pub fn positional<T: 'static>(metavar: &'static str) -> Positional<T> {
         metavar: Metavar(metavar),
         ctx: PhantomData,
         help: None,
-        strict: false,
+        mode: DDash::Unrestricted,
     }
 }
 
@@ -731,7 +742,16 @@ impl<T: 'static> Positional<T> {
     ///
     #[doc = example_cd!("strict")]
     pub fn strict(mut self) -> Self {
-        self.strict = true;
+        self.mode = DDash::Strict;
+        self
+    }
+
+    /// Make the parser only accept operands to the left of the `--` marker
+    ///
+    /// Essentially the inverse of [`Positional::strict`], can be used to ensure
+    /// strict and non-strict positionals never conflict with each other
+    pub fn non_strict(mut self) -> Self {
+        self.mode = DDash::NonStrict;
         self
     }
 
@@ -754,21 +774,29 @@ where
 {
     type Output = T;
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
-        let res = ctx.parse_pos(self.help, self.metavar, self.strict).await?;
+        let res = ctx.parse_pos(self.help, self.metavar, self.mode).await?;
 
         let Some(os) = res else {
             let item = MissingItem::Pos { meta: self.metavar };
             return Err(Error::missing(item));
         };
-        if self.strict && !ctx.strict_pos.get() {
-            let cursor = ctx.cursor().get();
-            let problem = Problem::NotStrict {
-                metavar: self.metavar,
-                string: os.to_string_lossy().into_owned(),
-            };
-            Err(Error::Problem(cursor, problem))
-        } else {
-            parse_os_str(os).map_err(|p| problem_at_pos(&ctx, p))
+        let cursor = ctx.cursor().get();
+        match self.mode {
+            DDash::Strict if !ctx.strict_pos.get() => {
+                let problem = Problem::NotStrict {
+                    metavar: self.metavar,
+                    string: os.to_string_lossy().into_owned(),
+                };
+                Err(Error::Problem(cursor, problem))
+            }
+            DDash::NonStrict if ctx.strict_pos.get() => {
+                let problem = Problem::NonStrictAfterDDash {
+                    metavar: self.metavar,
+                    string: os.to_string_lossy().into_owned(),
+                };
+                Err(Error::Problem(cursor, problem))
+            }
+            _ => parse_os_str(os).map_err(|p| Error::Problem(cursor, p)),
         }
     }
 
@@ -776,7 +804,7 @@ where
         let item = Item::Positional {
             meta: self.metavar,
             help: self.help,
-            strict: self.strict,
+            strict: self.mode == DDash::Strict,
         };
         visitor.item(item);
     }

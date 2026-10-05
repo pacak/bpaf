@@ -1387,24 +1387,24 @@ fn should_be_able_to_suggest_double_dash() {
     assert_eq!(r, "--\n");
 }
 
-// #[test]
-// fn non_strict_and_double_dash() {
-//     let a = short('a').switch();
-//     let b = positional::<String>("B").non_strict();
-//     let parser = construct!(a, b).to_options();
-//
-//     let r = parser.run_inner(("", "")).unwrap_err().unwrap_stdout();
-//
-//     assert_eq!(
-//         r,
-//         "\
-// -a\t-a\t\t
-// \tB\t\t\n\n"
-//     );
-//
-//     let r = parser.run_inner(("--", "")).unwrap_err().unwrap_stdout();
-//     assert_eq!(r, "\n");
-// }
+#[test]
+fn non_strict_and_double_dash() {
+    let a = short('a').switch();
+    let b = positional::<String>("B").non_strict();
+    let parser = construct!(a, b).to_options();
+
+    let r = parser.run_inner(("", "")).unwrap_err().unwrap_stdout();
+    let expected = "\
+-a
+B
+--help\tPrints help information
+";
+    assert_eq!(r, expected);
+
+    // `--` is not suggested for a non-strict positional
+    let r = parser.run_inner(("--", "")).unwrap_err().unwrap_stdout();
+    assert_eq!(r, "");
+}
 
 #[test]
 fn suggest_double_dash_automatically_for_strictly_positional_simple() {

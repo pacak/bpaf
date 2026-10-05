@@ -82,6 +82,8 @@ pub enum Problem {
     /// a positional value that was marked as a strict one is located either before `--` or `--` is
     /// not present at all
     NotStrict { metavar: Metavar, string: String },
+    /// a positional value that was marked as a non-strict one is located to the right of `--`
+    NonStrictAfterDDash { metavar: Metavar, string: String },
     /// a named value was marked as adjacent only, but was entered as two separate items
     NotAdjacent { name: String, value: String },
     /// parser failed with a missing item, executor find something it can't consume
@@ -191,6 +193,12 @@ impl std::fmt::Display for Problem {
                 write!(
                     f,
                     "expected {Q}{I}{string}{R}{Q} ({M}{metavar}{R}) to follow {Q}{V}--{R}{Q}"
+                )
+            }
+            Problem::NonStrictAfterDDash { metavar, string } => {
+                write!(
+                    f,
+                    "expected {Q}{I}{string}{R}{Q} ({M}{metavar}{R}) to be on the left side of {Q}{V}--{R}{Q}"
                 )
             }
             Problem::NotAdjacent { name, value } => {
