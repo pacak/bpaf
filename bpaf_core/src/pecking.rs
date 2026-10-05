@@ -26,7 +26,7 @@
 //! - `(A * B) + (C * D)` - Run `A` and `C`
 
 use crate::{Id, Kind, Parent};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
 pub(crate) struct PeckingOrder(Pecking);
@@ -95,14 +95,14 @@ impl PeckingOrder {
 
 #[derive(Debug, Default)]
 pub(crate) struct Mixer {
-    candidates: VecDeque<Id>,
-    seen: BTreeSet<Id>,
+    candidates: Vec<Id>,
+    seen: Vec<Id>,
     out: Vec<Id>,
 }
 
 impl Mixer {
     pub(crate) fn push(&mut self, id: Id) {
-        self.candidates.push_back(id);
+        self.candidates.push(id);
     }
 
     pub(crate) fn is_empty(&self) -> bool {
@@ -112,12 +112,12 @@ impl Mixer {
     pub(crate) fn push_peck(&mut self, order: &PeckingOrder) {
         match &order.0 {
             Pecking::Empty => {}
-            Pecking::Single { id, .. } => self.candidates.push_back(*id),
+            Pecking::Single { id, .. } => self.candidates.push(*id),
             Pecking::Set { set } => {
                 let mut prev = Parent(0);
                 for (id, (parent, kind)) in set.iter() {
                     if *parent != prev || *kind != Kind::Prod {
-                        self.candidates.push_back(*id);
+                        self.candidates.push(*id);
                         prev = *parent;
                     }
                 }
@@ -127,19 +127,20 @@ impl Mixer {
 
     /// Goes though all the candidates and returns those that should be executed
     pub(crate) fn for_wake(&mut self, tasks: &crate::Tasks) -> std::vec::Drain<'_, Id> {
-        self.candidates.make_contiguous().sort();
-        'outer: while let Some(mut id) = self.candidates.pop_front() {
-            let candidate = id;
+        self.candidates.sort_unstable();
+        'outer: for &candidate in &self.candidates {
+            let mut id = candidate;
             'inner: while id != Id(0) {
                 let task = &tasks[id];
                 id = task.info.parent_id.as_id();
-                if !self.seen.insert(id) {
-                    // false - seen already
-                    if task.info.parent_kind == crate::Kind::Prod {
-                        continue 'outer;
-                    } else {
-                        break 'inner;
-                    }
+                if !self.seen.contains(&id) {
+                    self.seen.push(id);
+                } else if task.info.parent_kind == crate::Kind::Prod {
+                    // seen already and from a product - this candidate can't advance
+                    continue 'outer;
+                } else {
+                    // seen already, but sum branches are allowed to continue
+                    break 'inner;
                 }
             }
             self.out.push(candidate);
