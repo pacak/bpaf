@@ -364,3 +364,11 @@ path = "examples/colorscheme/combo.rs"
 [[example]]
 name = "colorscheme_derive"
 path = "examples/colorscheme/derive.rs"
+
+[[example]]
+name = "command"
+path = "examples/command/combo.rs"
+
+[[example]]
+name = "command_derive"
+path = "examples/command/derive.rs"

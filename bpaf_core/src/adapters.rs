@@ -185,6 +185,13 @@ impl<T: 'static> OptionParser<T> {
         }
     }
 
+    /// Turn the parser into a subcommand
+    ///
+    /// The subcommand appears in the parent help output under "Available
+    /// commands" and gets its own help page. Use [`Command::help`],
+    /// [`Command::short`] and [`Command::long`] to customize it.
+    ///
+    #[doc = example_cd!("command")]
     pub fn command(self, name: impl Into<Cow<'static, str>>) -> Command<T> {
         let name = Lit(Name::Long(name.into()));
         Command {
@@ -300,12 +307,18 @@ impl<T: 'static> Command<T> {
         self
     }
 
+    /// Add a long alias (`--alias`) to the command
+    ///
+    #[doc = example_cd!("command")]
     pub fn long(mut self, name: impl Into<Cow<'static, str>>) -> Self {
         let lit = Lit(Name::Long(name.into()));
         self.names.names.push(lit);
         self
     }
 
+    /// Add a short alias (`-a`) to the command
+    ///
+    #[doc = example_cd!("command")]
     pub fn short(mut self, name: char) -> Self {
         let lit = Lit(Name::Short(name));
         self.names.names.push(lit);
@@ -352,6 +365,9 @@ impl<T: 'static> Parser for Command<T> {
 
 impl<T> Leaf for Command<T> {}
 
+/// Subcommand parser
+///
+/// Created with [`OptionParser::command`]
 pub struct Command<T> {
     names: Literal,
     inner: OptionParser<T>,
@@ -359,6 +375,9 @@ pub struct Command<T> {
 }
 
 impl<T> Command<T> {
+    /// Set the text shown for this command in the parent command list
+    ///
+    #[doc = example_cd!("command")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.names.help = Some(help);
         self
