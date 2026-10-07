@@ -192,6 +192,9 @@ async fn parse_many<'p, T: 'static>(
     Ok(res)
 }
 
+/// Parser that runs the inner parser one or more times
+///
+/// Created with [`Parser::some`]
 pub struct Many1<T> {
     pub(crate) inner: BoxParser<T>,
     pub(crate) message: &'static str,

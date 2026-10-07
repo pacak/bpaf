@@ -270,6 +270,13 @@ pub trait Parser {
         }
     }
 
+    /// Parse the inner parser one or more times
+    ///
+    /// The parser collects the values into a [`Vec`]. When the inner parser
+    /// doesn't find any items, `bpaf` reports the supplied message as a missing
+    /// item. Use [`Parser::many`] for zero or more values.
+    ///
+    #[doc = example_cd!("some")]
     fn some(self, message: &'static str) -> Many1<Self::Output>
     where
         Self: Sized + 'static,

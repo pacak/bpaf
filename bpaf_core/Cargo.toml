@@ -252,3 +252,11 @@ path = "examples/many/combo.rs"
 [[example]]
 name = "many_derive"
 path = "examples/many/derive.rs"
+
+[[example]]
+name = "some"
+path = "examples/some/combo.rs"
+
+[[example]]
+name = "some_derive"
+path = "examples/some/derive.rs"
