@@ -172,3 +172,11 @@ path = "examples/complete/combo.rs"
 [[example]]
 name = "complete_derive"
 path = "examples/complete/derive.rs"
+
+[[example]]
+name = "non_strict"
+path = "examples/non_strict/combo.rs"
+
+[[example]]
+name = "non_strict_derive"
+path = "examples/non_strict/derive.rs"

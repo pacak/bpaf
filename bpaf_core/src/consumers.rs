@@ -709,6 +709,11 @@ impl<T: 'static> Positional<T> {
 impl<T> Leaf for Positional<T> {}
 
 impl<T> Positional<T> {
+    /// Add a help message for this positional item
+    ///
+    /// `bpaf` displays the message in the `--help` output.
+    ///
+    #[doc = example_cd!("positional")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -856,8 +861,10 @@ impl<T: 'static> Positional<T> {
 
     /// Make the parser only accept operands to the left of the `--` marker
     ///
-    /// Essentially the inverse of [`Positional::strict`], can be used to ensure
-    /// strict and non-strict positionals never conflict with each other
+    /// Essentially the inverse of [`Positional::strict`]. Can be used to ensure
+    /// strict and non-strict positionals never conflict with each other.
+    ///
+    #[doc = example_cd!("non_strict")]
     pub fn non_strict(mut self) -> Self {
         self.mode = DDash::NonStrict;
         self
@@ -922,6 +929,11 @@ where
 // The POSIX Utility Syntax Guidelines
 // In Chapter 12: Utility Conventions, specifically Guideline 9, the standard states:
 //     Guideline 9: All options should precede operands on the command line.
+/// Parser for a [`positional`] item with a POSIX restriction
+///
+/// Once this parser succeeds - `bpaf` treats any remaining items as positional
+///
+/// Created with [`Positional::posix`]
 pub struct PosixPos<T> {
     pos: Positional<T>,
 }
@@ -944,16 +956,12 @@ where
     }
 }
 
-/// Parser for a [`positional`] item with a POSIX restriction
-///
-/// Once this parser succeeds - bpaf will treat any remaining items as positional
-///
-#[doc = example_cd!("posix")]
 impl<T: 'static> PosixPos<T> {
-    /// Mark POSIX [`positional`] parser as strict
+    /// Mark a POSIX [`positional`] parser as strict
     ///
-    /// **Not really needed, just there for completeness: `strict` requires for positional to be
-    /// after the `--` separator, at this point POSIX restriction won't have any effect.**
+    /// **The POSIX restriction makes this method redundant:
+    /// [`Positional::strict`] requires operands after the `--` separator, at
+    /// which point the POSIX restriction has no effect.**
     ///
     #[doc = example_cd!("strict")]
     pub fn strict(self) -> Self {
