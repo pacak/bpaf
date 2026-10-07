@@ -14,6 +14,7 @@ use crate::{
     Ctx, Error, Id, KillReason, Lit, Name, ParseFailure, Reason, Triggers,
     arg::{Adjacency, Arg},
     error::{CV, CvKind},
+    macros::example_cd,
     pecking::PeckingOrder,
 };
 
@@ -527,12 +528,24 @@ impl<'p> crate::Executor<'p> {
     }
 }
 
+/// Shell completion provider
+///
+/// `bpaf` invokes [`Self::invoke`] with the current input and renders the
+/// returned pairs of a completion value and an optional help message.
+///
+/// Implemented for static slices, vectors and closures. See the
+/// [complete](crate::complete) module for the full list.
 pub trait Completer<M>: 'static {
     fn invoke(&self, ctx: &Ctx, input: &str) -> Vec<(String, Option<String>)>;
 }
 
-/// Generic completer
-#[allow(dead_code)]
+/// Marker type for completers implemented as a plain closure
+///
+/// [`Completer<Generic>`] is implemented for
+/// `Fn(&str) -> Vec<(String, Option<String>)>`.
+///
+/// This is an implementation detail to allow to have `Completer` instances
+/// for several different closure shapes
 pub enum Generic {}
 impl<F> Completer<Generic> for F
 where
@@ -579,6 +592,13 @@ impl Completer<()> for Vec<(String, String)> {
     }
 }
 
+/// File system completions
+///
+/// Suggests file and directory names for the current input. Use [`Self::prefix`]
+/// and [`Self::suffix`] to filter file names by a mask, directories are always
+/// suggested.
+///
+/// See the [complete][crate::complete] module for usage examples.
 #[derive(Default)]
 pub struct Fs {
     suffix: Option<&'static str>,
@@ -586,11 +606,17 @@ pub struct Fs {
 }
 
 impl Fs {
+    /// Only suggest files whose name ends with this mask
+    ///
+    #[doc = example_cd!("complete")]
     pub fn suffix(mut self, mask: &'static str) -> Self {
         self.suffix = Some(mask);
         self
     }
 
+    /// Only suggest files whose name starts with this mask
+    ///
+    #[doc = example_cd!("complete")]
     pub fn prefix(mut self, mask: &'static str) -> Self {
         self.prefix = Some(mask);
         self

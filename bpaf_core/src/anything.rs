@@ -27,6 +27,8 @@ impl<T> Anything<T> {
     }
 
     /// Add a shell completion function for the values produced by this parser
+    ///
+    #[doc = example_cd!("complete")]
     pub fn complete<C, F: Completer<C>>(self, completer: F) -> WithComplete<Anything<T>, F, C> {
         WithComplete {
             inner: self,

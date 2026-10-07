@@ -164,3 +164,11 @@ path = "examples/argument_modifiers/combo.rs"
 [[example]]
 name = "argument_modifiers_derive"
 path = "examples/argument_modifiers/derive.rs"
+
+[[example]]
+name = "complete"
+path = "examples/complete/combo.rs"
+
+[[example]]
+name = "complete_derive"
+path = "examples/complete/derive.rs"

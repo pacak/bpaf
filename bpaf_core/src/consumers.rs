@@ -527,6 +527,9 @@ impl<I: ArgumentLike> Argument<I> {
 }
 
 impl<P: Parser> Argument<P> {
+    /// Add a shell completion function for the values produced by this parser
+    ///
+    #[doc = example_cd!("complete")]
     pub fn complete<C, F: Completer<C>>(self, c: F) -> WithComplete<Argument<P>, F, C> {
         WithComplete {
             inner: self,
@@ -688,8 +691,10 @@ impl<T> Argument<BasicArgument<T>> {
     }
 }
 
-/// # complete for positional
 impl<T: 'static> Positional<T> {
+    /// Add a shell completion function for the values produced by this parser
+    ///
+    #[doc = example_cd!("complete")]
     pub fn complete<C, F: Completer<C>>(self, completer: F) -> WithComplete<Positional<T>, F, C>
     where
         Self: Sized,
@@ -710,6 +715,10 @@ impl<T> Positional<T> {
     }
 }
 
+/// Parser wrapped with a shell completion function
+///
+/// Created with [`Argument::complete`], [`Positional::complete`] or
+/// [`Anything::complete`](crate::api::primitives::Anything::complete)
 pub struct WithComplete<P, F, C> {
     pub(crate) inner: P,
     pub(crate) ctr: F,
