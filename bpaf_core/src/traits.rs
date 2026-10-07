@@ -384,6 +384,13 @@ pub trait Parser {
         }
     }
 
+    /// Call a closure to produce a value when this parser fails to find its item
+    ///
+    /// The closure returns a `Result`. `bpaf` reports an error from the closure
+    /// as a parsing error. The fallback covers a missing item, but not errors
+    /// caused by invalid input.
+    ///
+    #[doc = example_cd!("fallback_with")]
     fn fallback_with<F, E>(self, fallback: F) -> FallbackWith<Self, F, E>
     where
         Self: Sized,

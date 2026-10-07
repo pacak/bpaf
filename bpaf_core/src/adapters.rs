@@ -584,6 +584,10 @@ impl<P> FallbackStr<P> {
     }
 }
 
+/// Parser that calls a closure to produce a value when the inner parser fails
+/// to find its item
+///
+/// Created with [`Parser::fallback_with`]
 pub struct FallbackWith<P, F, E> {
     pub(crate) inner: P,
     pub(crate) fallback: F,
