@@ -28,10 +28,18 @@ pub mod custom {
     pub use crate::custom_help::*;
 }
 
+/// How much of the help to print
+///
+/// Make a parser that produces this type and use it with
+/// [`OptionParser::help_parser`](crate::OptionParser::help_parser) produce this type:
+/// - [`Help::Brief`] prints the short version of the help.
+/// - [`Help::Full`] prints the full version with long descriptions.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Default)]
 pub enum Help {
+    /// Print the short version of the help
     #[default]
     Brief,
+    /// Print the full version of the help, including long descriptions
     Full,
 }
 
