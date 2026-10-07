@@ -332,3 +332,11 @@ path = "examples/help_text/combo.rs"
 [[example]]
 name = "help_text_derive"
 path = "examples/help_text/derive.rs"
+
+[[example]]
+name = "version"
+path = "examples/version/combo.rs"
+
+[[example]]
+name = "version_derive"
+path = "examples/version/derive.rs"

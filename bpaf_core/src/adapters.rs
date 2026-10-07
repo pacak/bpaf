@@ -227,6 +227,13 @@ impl<T: 'static> OptionParser<T> {
         self
     }
 
+    /// Add a `--version` flag that prints the supplied version and exits
+    ///
+    /// The flag also has a hidden `-V` alias. The derive API enables the same
+    /// flag with the `version` annotation, with no argument it uses
+    /// `env!("CARGO_PKG_VERSION")`.
+    ///
+    #[doc = example_cd!("version")]
     pub fn version(mut self, text: &'static str) -> Self {
         let parser = crate::short('V')
             .long("version")
