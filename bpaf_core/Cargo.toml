@@ -372,3 +372,11 @@ path = "examples/command/combo.rs"
 [[example]]
 name = "command_derive"
 path = "examples/command/derive.rs"
+
+[[example]]
+name = "cargo_helper"
+path = "examples/cargo_helper/combo.rs"
+
+[[example]]
+name = "cargo_helper_derive"
+path = "examples/cargo_helper/derive.rs"
