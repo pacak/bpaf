@@ -180,3 +180,11 @@ path = "examples/non_strict/combo.rs"
 [[example]]
 name = "non_strict_derive"
 path = "examples/non_strict/derive.rs"
+
+[[example]]
+name = "to_options"
+path = "examples/to_options/combo.rs"
+
+[[example]]
+name = "to_options_derive"
+path = "examples/to_options/derive.rs"

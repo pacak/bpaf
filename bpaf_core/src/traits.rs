@@ -13,6 +13,7 @@ use crate::{
     error::ParseFailure,
     help::custom::{HelpCallback, HelpItems, HelpLiteral},
     info::Info,
+    macros::example_cd,
     repeat::{Collect, Count, Last, Many, Many1},
     vault::Vault,
 };
@@ -270,6 +271,12 @@ pub trait Parser {
         }
     }
 
+    /// Convert a composed parser into a top level [`OptionParser`]
+    ///
+    /// `OptionParser` handles `--help`, prints errors and exit codes, and
+    /// exposes methods to customize the help output.
+    ///
+    #[doc = example_cd!("to_options")]
     fn to_options(self) -> OptionParser<Self::Output>
     where
         Self: Sized + 'static,

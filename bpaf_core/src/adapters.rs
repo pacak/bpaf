@@ -6,6 +6,7 @@ use crate::{
     complete::handle_subparser_complete,
     error::MissingItem,
     info::*,
+    macros::example_cd,
     traits::{BoxParser, Leaf, VisitGroup},
 };
 use std::{borrow::Cow, marker::PhantomData};
@@ -129,6 +130,8 @@ impl<P: Leaf> Optional<P> {
 /// A top level parser with associated description
 ///
 /// Created with [`Parser::to_options`]
+///
+#[doc = example_cd!("to_options")]
 pub struct OptionParser<T> {
     pub(crate) inner: BoxParser<T>,
     pub(crate) info: Info,
