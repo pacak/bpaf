@@ -212,3 +212,11 @@ path = "examples/guard/combo.rs"
 [[example]]
 name = "guard_derive"
 path = "examples/guard/derive.rs"
+
+[[example]]
+name = "fallback"
+path = "examples/fallback/combo.rs"
+
+[[example]]
+name = "fallback_derive"
+path = "examples/fallback/derive.rs"

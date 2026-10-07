@@ -346,6 +346,13 @@ pub trait Parser {
         CustomUsage { inner: self, usage }
     }
 
+    /// Provide a value when this parser fails to find its item
+    ///
+    /// The fallback covers a missing item, but not errors caused by invalid
+    /// input. Attach `display_fallback`, `debug_fallback` or `format_fallback`
+    /// to show the fallback value in the `--help` output.
+    ///
+    #[doc = example_cd!("fallback")]
     fn fallback(self, value: Self::Output) -> Fallback<Self::Output, Self>
     where
         Self: Sized,

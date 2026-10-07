@@ -448,6 +448,10 @@ impl<P: Parser> Parser for CustomUsage<P> {
 }
 
 impl<P: Leaf> Leaf for CustomUsage<P> {}
+/// Parser that produces a fallback value when the inner parser fails to find
+/// its item
+///
+/// Created with [`Parser::fallback`]
 pub struct Fallback<T: 'static, P> {
     pub(crate) inner: P,
     pub(crate) value: T,
@@ -478,6 +482,9 @@ impl<T: 'static + Clone, P: Parser<Output = T>> Parser for Fallback<T, P> {
 }
 
 impl<T: 'static + std::fmt::Debug, P> Fallback<T, P> {
+    /// Show the fallback value in the `--help` output using its [`Debug`] instance
+    ///
+    #[doc = example_cd!("fallback")]
     pub fn debug_fallback(mut self) -> Self {
         self.pprint = Some(|value| format!("\t[default: {:?}]", value));
         self
@@ -485,6 +492,9 @@ impl<T: 'static + std::fmt::Debug, P> Fallback<T, P> {
 }
 
 impl<T: 'static + std::fmt::Display, P> Fallback<T, P> {
+    /// Show the fallback value in the `--help` output using its [`Display`] instance
+    ///
+    #[doc = example_cd!("fallback")]
     pub fn display_fallback(mut self) -> Self {
         self.pprint = Some(|value| format!("\t[default: {}]", value));
         self
@@ -492,8 +502,11 @@ impl<T: 'static + std::fmt::Display, P> Fallback<T, P> {
 }
 
 impl<T, P> Fallback<T, P> {
-    /// Show a fallback value in a help using custom format
-    /// `.format_fallback(|v| format!("{v}"))`
+    /// Show the fallback value in the `--help` output using a custom format
+    ///
+    /// For example `.format_fallback(|v| format!("{v}"))`.
+    ///
+    #[doc = example_cd!("fallback")]
     pub fn format_fallback(mut self, format: fn(&T) -> String) -> Self {
         self.pprint = Some(format);
         self
