@@ -85,6 +85,10 @@ impl<T: 'static> Parser for Last<T> {
     }
 }
 
+/// Parser that collects values produced by the inner parser into a
+/// `FromIterator` type
+///
+/// Created with [`Parser::collect`]
 pub struct Collect<C, T> {
     pub(crate) inner: BoxParser<T>,
     pub(crate) ctx: PhantomData<C>,

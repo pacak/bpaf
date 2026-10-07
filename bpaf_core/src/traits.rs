@@ -258,6 +258,12 @@ pub trait Parser {
         }
     }
 
+    /// Collect values produced by the inner parser into a `FromIterator` type
+    ///
+    /// The parser runs the inner parser repeatedly and collects all the values
+    /// into `C`. Use [`Parser::many`] to collect values into a [`Vec`].
+    ///
+    #[doc = example_cd!("collect")]
     fn collect<C>(self) -> Collect<C, Self::Output>
     where
         Self: Sized + 'static,
