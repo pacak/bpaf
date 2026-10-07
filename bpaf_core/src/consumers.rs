@@ -1160,6 +1160,11 @@ impl<T> Exit<T> {
     }
 }
 
+/// Parser that always fails with a custom error message
+///
+/// Created with [`fail`], useful for custom error messages or things like
+/// custom `--version` flags, designed to be used with [`Parser::or_exit`] and
+/// [`Parser::then_exit`]
 pub struct Fail<T> {
     ctx: PhantomData<T>,
     msg: &'static str,

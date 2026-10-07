@@ -21,6 +21,11 @@ pub struct Anything<T> {
 }
 
 impl<T> Anything<T> {
+    /// Add a help message for this parser
+    ///
+    /// `bpaf` displays the message in the `--help` output.
+    ///
+    #[doc = example_cd!("any")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -38,6 +43,11 @@ impl<T> Anything<T> {
     }
 }
 
+/// Check function for [`any`]
+///
+/// Implemented for closures of the shape `Fn(&str) -> Option<T>` and
+/// `Fn(&OsStr) -> Option<T>`. `bpaf` uses the first check that returns
+/// `Some` and produces its output.
 pub trait AnyCheck<C, T> {
     fn into_boxed(self, h: Rc<Cell<Option<T>>>) -> Rc<dyn Fn(&OsStr) -> bool>;
 }
