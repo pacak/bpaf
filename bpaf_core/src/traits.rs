@@ -217,6 +217,13 @@ pub trait Parser {
         Vault { inner: self, op: f }
     }
 
+    /// Make the value produced by this parser optional
+    ///
+    /// The parser produces `Some` when the inner parser finds its item and
+    /// `None` when the item is absent. Errors caused by invalid input still
+    /// pass through.
+    ///
+    #[doc = example_cd!("optional")]
     fn optional(self) -> Optional<Self>
     where
         Self: Sized + 'static,

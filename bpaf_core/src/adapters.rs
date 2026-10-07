@@ -82,6 +82,9 @@ pub(crate) async fn optional<'p, T: 'static>(
     }
 }
 
+/// Parser that makes the value of the inner parser optional
+///
+/// Created with [`Parser::optional`]
 pub struct Optional<P> {
     pub(crate) inner: P,
     pub(crate) catch: bool,

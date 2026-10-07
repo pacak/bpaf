@@ -236,3 +236,11 @@ path = "examples/fallback_with/combo.rs"
 [[example]]
 name = "fallback_with_derive"
 path = "examples/fallback_with/derive.rs"
+
+[[example]]
+name = "optional"
+path = "examples/optional/combo.rs"
+
+[[example]]
+name = "optional_derive"
+path = "examples/optional/derive.rs"
