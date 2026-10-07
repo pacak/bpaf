@@ -162,6 +162,11 @@ pub trait Parser {
     }
 
     /// Convert the parser into a boxed version
+    ///
+    /// Boxing erases the concrete parser type, so branches that produce the
+    /// same output but have different parser types can be selected at runtime.
+    ///
+    #[doc = example_cd!("boxed")]
     fn into_box(self) -> BoxParser<Self::Output>
     where
         Self: Sized + 'static,
@@ -700,6 +705,8 @@ impl<T> Clone for RcParser<T> {
 }
 
 /// Heap allocated boxed [`Parser<Output = T>`](Parser)
+///
+/// Created with [`Parser::into_box`]
 #[repr(transparent)]
 pub struct BoxParser<T>(Box<dyn DynParser<T>>);
 

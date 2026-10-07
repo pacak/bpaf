@@ -316,3 +316,11 @@ path = "examples/or_else/combo.rs"
 [[example]]
 name = "or_else_derive"
 path = "examples/or_else/derive.rs"
+
+[[example]]
+name = "boxed"
+path = "examples/boxed/combo.rs"
+
+[[example]]
+name = "boxed_derive"
+path = "examples/boxed/derive.rs"
