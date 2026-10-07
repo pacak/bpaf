@@ -356,3 +356,11 @@ path = "examples/max_width/combo.rs"
 [[example]]
 name = "max_width_derive"
 path = "examples/max_width/derive.rs"
+
+[[example]]
+name = "colorscheme"
+path = "examples/colorscheme/combo.rs"
+
+[[example]]
+name = "colorscheme_derive"
+path = "examples/colorscheme/derive.rs"

@@ -133,14 +133,27 @@ fn write_styled(
     }
 }
 
+/// Colors used by the help and error messages
+///
+/// Each field contains an ANSI escape sequence for the corresponding
+/// [`Style`]. Use [`Self::DULL`] or [`Self::BRIGHT`] for the built-in schemes.
+///
+/// Use it with [`OptionParser::colorcheme`](crate::OptionParser::colorscheme).
 #[derive(Copy, Clone)]
 pub struct Colorscheme {
+    /// Reset to the default style
     pub text: &'static str,
+    /// Words that need emphasis, things like "Usage" and "Available options"
     pub emphasis: &'static str,
+    /// Items the user types literally, command names and flag names
     pub literal: &'static str,
+    /// Placeholders the user replaces with a value
     pub metavar: &'static str,
+    /// Section headers
     pub header: &'static str,
+    /// Valid input supplied by the user
     pub valid: &'static str,
+    /// Invalid input supplied by the user
     pub invalid: &'static str,
     // TODO - custom1, custom2?
 }
@@ -168,6 +181,7 @@ impl std::fmt::Debug for Colorscheme {
 }
 
 impl Colorscheme {
+    /// Underline and bold decorations
     pub const DULL: Self = Self {
         emphasis: "\x1b[4m\x1b[1m", // underline + bold
         literal: "\x1b[4m",         // bold
@@ -177,6 +191,7 @@ impl Colorscheme {
         valid: "\x1b[32m",          // green
         text: "\x1b[0m",            // reset
     };
+    /// Bright colors
     pub const BRIGHT: Self = Self {
         emphasis: "\x1b[1m\x1b[33m", // bold yellow
         literal: "\x1b[1m\x1b[32m",  // bold green
@@ -223,6 +238,7 @@ impl TryFrom<u32> for Style {
     }
 }
 
+/// A category of output that has its own color in a [`Colorscheme`]
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum Style {
     /// Plain text, no decorations

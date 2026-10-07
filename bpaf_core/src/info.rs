@@ -60,6 +60,13 @@ impl<T> OptionParser<T> {
         self
     }
 
+    /// Set the color scheme used by the help and error messages
+    ///
+    /// `bpaf` applies colors only when it writes to a terminal. Use
+    /// [`Colorscheme::DULL`] or [`Colorscheme::BRIGHT`] for the built-in
+    /// schemes or create a custom [`Colorscheme`].
+    ///
+    #[doc = example_cd!("colorscheme")]
     pub fn colorscheme(mut self, colorscheme: &'static Colorscheme) -> Self {
         self.info.colorscheme = colorscheme;
         self
