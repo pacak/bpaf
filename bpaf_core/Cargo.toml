@@ -188,3 +188,11 @@ path = "examples/to_options/combo.rs"
 [[example]]
 name = "to_options_derive"
 path = "examples/to_options/derive.rs"
+
+[[example]]
+name = "map"
+path = "examples/map/combo.rs"
+
+[[example]]
+name = "map_derive"
+path = "examples/map/derive.rs"

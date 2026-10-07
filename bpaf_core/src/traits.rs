@@ -169,6 +169,12 @@ pub trait Parser {
         BoxParser(Box::new(self))
     }
 
+    /// Apply a pure transformation to the value produced by this parser
+    ///
+    /// The transformation can't fail and doesn't change the `--help` output.
+    /// Use [`Parser::parse`] for a fallible transformation.
+    ///
+    #[doc = example_cd!("map")]
     fn map<F, R>(self, map: F) -> Map<Self, F, R>
     where
         Self: Sized,

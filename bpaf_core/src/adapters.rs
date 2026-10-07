@@ -11,6 +11,9 @@ use crate::{
 };
 use std::{borrow::Cow, marker::PhantomData};
 
+/// Parser that applies a transformation to the value of the inner parser
+///
+/// Created with [`Parser::map`]
 pub struct Map<P, F, R> {
     pub(crate) inner: P,
     pub(crate) map: F,
