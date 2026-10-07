@@ -372,6 +372,9 @@ where
     }
 }
 
+/// Parser that validates the value of the inner parser
+///
+/// Created with [`Parser::guard`]
 pub struct Guard<P, F> {
     pub(crate) inner: P,
     pub(crate) check: F,

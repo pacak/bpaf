@@ -300,6 +300,13 @@ pub trait Parser {
         }
     }
 
+    /// Validate the value produced by this parser with a predicate
+    ///
+    /// When the predicate returns `false`, `bpaf` reports the supplied message
+    /// as a parsing error. Use [`Parser::parse`] when the error message depends
+    /// on the value.
+    ///
+    #[doc = example_cd!("guard")]
     fn guard<F>(self, check: F, message: &'static str) -> Guard<Self, F>
     where
         Self: Sized,

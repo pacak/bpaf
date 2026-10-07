@@ -204,3 +204,11 @@ path = "examples/parse/combo.rs"
 [[example]]
 name = "parse_derive"
 path = "examples/parse/derive.rs"
+
+[[example]]
+name = "guard"
+path = "examples/guard/combo.rs"
+
+[[example]]
+name = "guard_derive"
+path = "examples/guard/derive.rs"
