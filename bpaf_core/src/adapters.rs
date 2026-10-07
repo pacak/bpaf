@@ -632,6 +632,9 @@ where
     }
 }
 
+/// Parser that groups the help output of the inner parser under a title
+///
+/// Created with [`Parser::group_help`]
 pub struct Group<P> {
     pub(crate) inner: P,
     pub(crate) title: &'static str,

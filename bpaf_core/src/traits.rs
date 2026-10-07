@@ -461,6 +461,12 @@ pub trait Parser {
         }
     }
 
+    /// Render the inner parser in a titled section of the help output
+    ///
+    /// The items of the inner parser move under the supplied title instead of
+    /// the default section.
+    ///
+    #[doc = example_cd!("group_help")]
     fn group_help(self, help: &'static str) -> Group<Self>
     where
         Self: Sized,

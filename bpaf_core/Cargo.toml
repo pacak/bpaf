@@ -300,3 +300,11 @@ path = "examples/custom_usage/combo.rs"
 [[example]]
 name = "custom_usage_derive"
 path = "examples/custom_usage/derive.rs"
+
+[[example]]
+name = "group_help"
+path = "examples/group_help/combo.rs"
+
+[[example]]
+name = "group_help_derive"
+path = "examples/group_help/derive.rs"
