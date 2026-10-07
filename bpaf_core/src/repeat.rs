@@ -6,6 +6,9 @@ use crate::{
     *,
 };
 
+/// Parser that counts how many times the inner parser succeeds
+///
+/// Created with [`Parser::count`]
 pub struct Count<T> {
     pub(crate) inner: BoxParser<T>,
 }

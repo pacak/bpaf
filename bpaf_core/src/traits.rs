@@ -287,6 +287,12 @@ pub trait Parser {
         }
     }
 
+    /// Count how many times the inner parser succeeds
+    ///
+    /// The parser produces a `usize` and succeeds with zero when the inner
+    /// parser doesn't find any items.
+    ///
+    #[doc = example_cd!("count")]
     fn count(self) -> Count<Self::Output>
     where
         Self: Sized + 'static,
