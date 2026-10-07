@@ -156,3 +156,11 @@ path = "examples/nest/combo.rs"
 [[example]]
 name = "nest_derive"
 path = "examples/nest/derive.rs"
+
+[[example]]
+name = "argument_modifiers"
+path = "examples/argument_modifiers/combo.rs"
+
+[[example]]
+name = "argument_modifiers_derive"
+path = "examples/argument_modifiers/derive.rs"

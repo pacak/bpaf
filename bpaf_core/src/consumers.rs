@@ -488,10 +488,23 @@ impl<T: Clone> Flag<T> {
 pub struct Argument<I>(I);
 
 impl<I: ArgumentLike> Argument<I> {
+    /// Require the value to be attached to the name with `=`
+    ///
+    /// Without this modifier `bpaf` also accepts a value that follows the name
+    /// as a separate item.
+    ///
+    #[doc = example_cd!("argument_modifiers")]
     pub fn adjacent(self) -> Self {
         Argument(self.0.adjacent())
     }
 
+    /// Accept values that start with `-`
+    ///
+    /// Without this modifier `bpaf` treats such items as names and reports a
+    /// missing value. This method requires the target type to implement
+    /// [`FromStr`].
+    ///
+    #[doc = example_cd!("argument_modifiers")]
     pub fn negative_lit(self) -> Argument<NegArgument<I>>
     where
         I::Output: FromStr + 'static,
@@ -500,6 +513,11 @@ impl<I: ArgumentLike> Argument<I> {
         Argument(self.0.negative_lit())
     }
 
+    /// Run a handler when the name is present but the value is missing
+    ///
+    /// The handler returns a value or a custom error message.
+    ///
+    #[doc = example_cd!("argument_modifiers")]
     pub fn on_missing_value<F: Fn() -> Result<I::Output, String>>(
         self,
         handler: F,
@@ -542,6 +560,9 @@ pub struct BasicArgument<T> {
     adjacent: bool,
 }
 
+/// Parser for a named argument with a custom missing value handler
+///
+/// Created with [`Argument::on_missing_value`]
 pub struct OnMissingValue<P, F> {
     arg: P,
     handler: F,
@@ -615,6 +636,9 @@ where
     }
 }
 
+/// Parser for a named argument that accepts values starting with `-`
+///
+/// Created with [`Argument::negative_lit`]
 pub struct NegArgument<P> {
     inner: P,
 }
@@ -719,12 +743,21 @@ impl<P: Leaf, F, C> Leaf for WithComplete<P, F, C> {}
 ///
 /// _Pay no attention to man behind the curtain._
 pub trait ArgumentLike: Parser + Sized {
+    /// Require the value to be attached to the name with `=`
+    ///
+    #[doc = example_cd!("argument_modifiers")]
     fn adjacent(self) -> Self;
 
+    /// Accept values that start with `-`
+    ///
+    #[doc = example_cd!("argument_modifiers")]
     fn negative_lit(self) -> NegArgument<Self> {
         NegArgument { inner: self }
     }
 
+    /// Run a handler when the name is present but the value is missing
+    ///
+    #[doc = example_cd!("argument_modifiers")]
     fn on_missing_value<F: Fn() -> Result<Self::Output, String>>(
         self,
         handler: F,
