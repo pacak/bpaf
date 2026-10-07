@@ -242,6 +242,13 @@ pub trait Parser {
         crate::adapters::AnchorStart { inner: self }
     }
 
+    /// Parse the inner parser zero or more times
+    ///
+    /// The parser collects the values into a [`Vec`] and succeeds with an empty
+    /// vector when the inner parser doesn't find its item. Use
+    /// [`Parser::some`] to require at least one value.
+    ///
+    #[doc = example_cd!("many")]
     fn many(self) -> Many<Self::Output>
     where
         Self: Sized + 'static,

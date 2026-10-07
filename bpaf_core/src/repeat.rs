@@ -127,6 +127,9 @@ impl<C, T> Collect<C, T> {
     }
 }
 
+/// Parser that runs the inner parser zero or more times
+///
+/// Created with [`Parser::many`]
 pub struct Many<T> {
     pub(crate) inner: BoxParser<T>,
 }
