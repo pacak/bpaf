@@ -245,11 +245,20 @@ impl<T: 'static> OptionParser<T> {
         self
     }
 
+    /// Replace the generated usage line with the supplied text
+    ///
+    #[doc = example_cd!("usage")]
     pub fn usage(mut self, text: &'static str) -> Self {
         self.info.usage = Some(text);
         self
     }
 
+    /// Print the help message when the parser finds no arguments at all and
+    /// fails with a missing item
+    ///
+    /// Without this method the parser reports the missing item as an error.
+    ///
+    #[doc = example_cd!("usage")]
     pub fn fallback_to_usage(mut self) -> Self {
         self.info.fallback_to_usage = true;
         self

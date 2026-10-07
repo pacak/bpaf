@@ -340,3 +340,11 @@ path = "examples/version/combo.rs"
 [[example]]
 name = "version_derive"
 path = "examples/version/derive.rs"
+
+[[example]]
+name = "usage"
+path = "examples/usage/combo.rs"
+
+[[example]]
+name = "usage_derive"
+path = "examples/usage/derive.rs"
