@@ -302,6 +302,13 @@ pub trait Parser {
         }
     }
 
+    /// Keep only the last value produced by the inner parser
+    ///
+    /// The parser runs the inner parser repeatedly and produces the last value
+    /// it finds. When the inner parser doesn't find any items, `bpaf` reports a
+    /// missing item.
+    ///
+    #[doc = example_cd!("last")]
     fn last(self) -> Last<Self::Output>
     where
         Self: Sized + 'static,

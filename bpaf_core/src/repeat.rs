@@ -46,6 +46,9 @@ impl<T: 'static> Parser for Count<T> {
     }
 }
 
+/// Parser that keeps only the last value produced by the inner parser
+///
+/// Created with [`Parser::last`]
 pub struct Last<T> {
     pub(crate) inner: BoxParser<T>,
 }
