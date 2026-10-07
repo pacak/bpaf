@@ -121,6 +121,12 @@ impl Named {
         self
     }
 
+    /// Add a help message for this flag or option-argument
+    ///
+    /// `bpaf` displays the message in the `--help` output. See the
+    /// [help](crate::api::help) module for the formatting rules.
+    ///
+    #[doc = example_cd!("named")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
