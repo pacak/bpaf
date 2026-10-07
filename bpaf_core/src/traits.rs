@@ -390,6 +390,12 @@ pub trait Parser {
         }
     }
 
+    /// Replace how this parser renders in the usage line
+    ///
+    /// The parser still accepts the same items, only the usage line changes. An
+    /// empty string removes the parser from the usage line.
+    ///
+    #[doc = example_cd!("custom_usage")]
     fn custom_usage(self, usage: &'static str) -> CustomUsage<Self>
     where
         Self: Sized,

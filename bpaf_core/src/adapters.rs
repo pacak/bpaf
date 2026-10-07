@@ -431,6 +431,8 @@ impl<P: Parser> Parser for Hide<P> {
 impl<P: Leaf> Leaf for Hide<P> {}
 
 /// Replace how this parser renders in the "Usage" line
+///
+/// Created with [`Parser::custom_usage`]
 pub struct CustomUsage<P> {
     pub(crate) inner: P,
     pub(crate) usage: &'static str,
