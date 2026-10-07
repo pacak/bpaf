@@ -324,3 +324,11 @@ path = "examples/boxed/combo.rs"
 [[example]]
 name = "boxed_derive"
 path = "examples/boxed/derive.rs"
+
+[[example]]
+name = "help_text"
+path = "examples/help_text/combo.rs"
+
+[[example]]
+name = "help_text_derive"
+path = "examples/help_text/derive.rs"

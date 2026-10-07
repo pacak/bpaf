@@ -197,15 +197,31 @@ impl<T: 'static> OptionParser<T> {
         }
     }
 
+    /// Set the text shown between the usage line and the options list
+    ///
+    /// The text can contain multiple lines and blank lines.
+    ///
+    #[doc = example_cd!("help_text")]
     pub fn header(mut self, text: &'static str) -> Self {
         self.info.header = Some(text);
         self
     }
+
+    /// Set the description of the program shown before the usage line
+    ///
+    /// The text can contain multiple lines and blank lines.
+    ///
+    #[doc = example_cd!("help_text")]
     pub fn descr(mut self, text: &'static str) -> Self {
         self.info.descr = Some(text);
         self
     }
 
+    /// Set the text shown after the options list
+    ///
+    /// The text can contain multiple lines and blank lines.
+    ///
+    #[doc = example_cd!("help_text")]
     pub fn footer(mut self, text: &'static str) -> Self {
         self.info.footer = Some(text);
         self
