@@ -407,6 +407,9 @@ impl<P: Parser, F: Fn(&P::Output) -> bool> Parser for Guard<P, F> {
     }
 }
 
+/// Parser that hides the inner parser from parts of the help output
+///
+/// Created with [`Parser::hide`] or [`Parser::hide_usage`]
 pub struct Hide<P> {
     pub(crate) inner: P,
     pub(crate) only_usage: bool,

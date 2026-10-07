@@ -284,3 +284,11 @@ path = "examples/collect/combo.rs"
 [[example]]
 name = "collect_derive"
 path = "examples/collect/derive.rs"
+
+[[example]]
+name = "hide"
+path = "examples/hide/combo.rs"
+
+[[example]]
+name = "hide_derive"
+path = "examples/hide/derive.rs"

@@ -359,6 +359,12 @@ pub trait Parser {
         }
     }
 
+    /// Hide this parser and its items from the `--help` output and the usage line
+    ///
+    /// The parser still parses its items. Use [`Parser::hide_usage`] to hide
+    /// the item from the usage line only.
+    ///
+    #[doc = example_cd!("hide")]
     fn hide(self) -> Hide<Self>
     where
         Self: Sized,
@@ -369,6 +375,11 @@ pub trait Parser {
         }
     }
 
+    /// Hide this parser and its items from the usage line
+    ///
+    /// `bpaf` still lists the item under "Available options".
+    ///
+    #[doc = example_cd!("hide")]
     fn hide_usage(self) -> Hide<Self>
     where
         Self: Sized,
