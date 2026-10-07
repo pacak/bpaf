@@ -513,6 +513,10 @@ impl<T, P> Fallback<T, P> {
     }
 }
 
+/// Parser that produces a fallback value parsed from a string when the inner
+/// parser fails to find its item
+///
+/// Created with [`Parser::fallback_str`]
 pub struct FallbackStr<P> {
     pub(crate) inner: P,
     pub(crate) fallback: &'static str,
@@ -555,16 +559,25 @@ where
 }
 
 impl<P> FallbackStr<P> {
+    /// Show the fallback value in the `--help` output using its [`Display`] instance
+    ///
+    #[doc = example_cd!("fallback_str")]
     pub fn display_fallback(mut self) -> Self {
         self.pprint = Some(|value| format!("\t[default: {}]", value));
         self
     }
 
+    /// Show the fallback value in the `--help` output using its [`Debug`] instance
+    ///
+    #[doc = example_cd!("fallback_str")]
     pub fn debug_fallback(mut self) -> Self {
         self.pprint = Some(|value| format!("\t[default: {:?}]", value));
         self
     }
 
+    /// Show the fallback value in the `--help` output using a custom format
+    ///
+    #[doc = example_cd!("fallback_str")]
     pub fn format_fallback(mut self, format: fn(&str) -> String) -> Self {
         self.pprint = Some(format);
         self

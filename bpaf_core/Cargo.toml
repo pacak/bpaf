@@ -220,3 +220,11 @@ path = "examples/fallback/combo.rs"
 [[example]]
 name = "fallback_derive"
 path = "examples/fallback/derive.rs"
+
+[[example]]
+name = "fallback_str"
+path = "examples/fallback_str/combo.rs"
+
+[[example]]
+name = "fallback_str_derive"
+path = "examples/fallback_str/derive.rs"

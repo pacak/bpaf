@@ -364,6 +364,15 @@ pub trait Parser {
         }
     }
 
+    /// Provide a fallback value as a string parsed with [`FromStr`](std::str::FromStr)
+    ///
+    /// The parser parses the fallback with the target type's
+    /// [`FromStr`](std::str::FromStr) instance when the inner parser fails to
+    /// find its item. The fallback doesn't cover errors caused by invalid input.
+    /// Attach `display_fallback`, `debug_fallback` or `format_fallback` to show
+    /// the fallback value in the `--help` output.
+    ///
+    #[doc = example_cd!("fallback_str")]
     fn fallback_str(self, value: &'static str) -> FallbackStr<Self>
     where
         Self: Sized,
