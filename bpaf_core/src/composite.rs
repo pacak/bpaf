@@ -1,4 +1,6 @@
-use crate::{BoxParser, Ctx, Error, Parser, VisitGroup, Visitor, ctx::Scope, tasks::Kind};
+use crate::{
+    BoxParser, Ctx, Error, Parser, VisitGroup, Visitor, ctx::Scope, macros::example_cd, tasks::Kind,
+};
 
 /// A product of a primary parser `P` and one more secondary parsers
 ///
@@ -57,13 +59,14 @@ impl<P: Parser> Parser for AndAlso<P> {
 /// consumes more input wins. If this is equal - one that goes earlier wins.
 ///
 /// You can create it with [`construct!`](crate::construct)
-///
-/// TODO - a few dummy examples
 pub struct Sum<T> {
     pub items: Vec<BoxParser<T>>,
 }
 
 impl<T: 'static> Sum<T> {
+    /// Add another alternative to the sum
+    ///
+    #[doc = example_cd!("or_else")]
     pub fn or_else(&mut self, other: impl Parser<Output = T> + 'static) {
         self.items.push(other.into_box());
     }

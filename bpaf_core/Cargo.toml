@@ -308,3 +308,11 @@ path = "examples/group_help/combo.rs"
 [[example]]
 name = "group_help_derive"
 path = "examples/group_help/derive.rs"
+
+[[example]]
+name = "or_else"
+path = "examples/or_else/combo.rs"
+
+[[example]]
+name = "or_else_derive"
+path = "examples/or_else/derive.rs"

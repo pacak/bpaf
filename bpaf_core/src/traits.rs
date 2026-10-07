@@ -507,6 +507,13 @@ pub trait Parser {
         }
     }
 
+    /// Combine this parser with an alternative that produces the same type
+    ///
+    /// `bpaf` tries both parsers. When both succeed, the parser that consumes
+    /// more input wins; if they consume the same amount, the leftmost parser
+    /// wins. Use `construct!([a, b, c])` to combine more alternatives.
+    ///
+    #[doc = example_cd!("or_else")]
     fn or_else(
         self,
         other: impl Parser<Output = Self::Output> + 'static,
