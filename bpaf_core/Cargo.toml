@@ -196,3 +196,11 @@ path = "examples/map/combo.rs"
 [[example]]
 name = "map_derive"
 path = "examples/map/derive.rs"
+
+[[example]]
+name = "parse"
+path = "examples/parse/combo.rs"
+
+[[example]]
+name = "parse_derive"
+path = "examples/parse/derive.rs"

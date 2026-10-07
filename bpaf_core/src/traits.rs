@@ -187,6 +187,13 @@ pub trait Parser {
             map,
         }
     }
+    /// Apply a fallible transformation to the value produced by this parser
+    ///
+    /// If the transformation returns an error, `bpaf` reports it as a parsing
+    /// error. Use [`Parser::map`] for an infallible transformation and
+    /// [`Parser::guard`] for validation with a fixed message.
+    ///
+    #[doc = example_cd!("parse")]
     fn parse<F, R, E>(self, f: F) -> Parse<Self, F, E, R>
     where
         Self: Sized,

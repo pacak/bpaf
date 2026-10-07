@@ -330,6 +330,9 @@ impl<T> Command<T> {
     }
 }
 
+/// Parser that applies a fallible transformation to the value of the inner parser
+///
+/// Created with [`Parser::parse`]
 pub struct Parse<P, F, E, R> {
     pub(crate) ctx: PhantomData<(F, E, R)>,
     pub(crate) inner: P,
