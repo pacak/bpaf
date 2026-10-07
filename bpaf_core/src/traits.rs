@@ -129,6 +129,15 @@ impl<P: Parser> Visited for P {
     }
 }
 
+/// Trait implemented by all parsers
+///
+/// `bpaf` composes parsers built from consumers such as [`Named::argument`] or
+/// [`positional`](crate::Positional). All the parsers implement this
+/// trait, this includes parsers transformed by methods of this trait.
+///
+/// Individual parser types are rarely named, most values can be kept as
+/// `impl Parser<Output = T>`. Convert a composed parser into a top level
+/// [`OptionParser`] with [`Parser::to_options`].
 pub trait Parser {
     type Output: 'static;
     fn eval<'p>(&'p self, ctx: Ctx<'p>) -> impl Future<Output = Result<Self::Output, Error>> + 'p;
