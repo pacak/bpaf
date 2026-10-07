@@ -348,3 +348,11 @@ path = "examples/usage/combo.rs"
 [[example]]
 name = "usage_derive"
 path = "examples/usage/derive.rs"
+
+[[example]]
+name = "max_width"
+path = "examples/max_width/combo.rs"
+
+[[example]]
+name = "max_width_derive"
+path = "examples/max_width/derive.rs"

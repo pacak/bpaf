@@ -65,7 +65,11 @@ impl<T> OptionParser<T> {
         self
     }
 
-    /// Set the width of the help/error message
+    /// Set the maximum width of the generated help and error messages
+    ///
+    /// By default `bpaf` uses the terminal width.
+    ///
+    #[doc = example_cd!("max_width")]
     pub fn max_width(mut self, width: usize) -> Self {
         self.info.max_width = width;
         self
