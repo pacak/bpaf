@@ -1,5 +1,6 @@
 Add names using [`Self::short()`](Literal::short) and
-[`Self::long()`](Literal::long) methods.
+[`Self::long()`](Literal::long) methods and a help message using
+[`Self::help()`](Literal::help).
 
 Parser can have many short and long names. `bpaf` shows first short and first
 long names in the `--help` output; remaining names act as hidden aliases.
@@ -18,6 +19,9 @@ Specify all the names then convert the builder into a [`Parser`] using one of:
   consuming the matching `literal`. Allows creating a
   [`command`](OptionParser::command)-like parser that doesn't have a separate
   help page and allows chaining by default.
+
+The `flag` parsers implement [`Keyword`] with an additional
+[`help`](Keyword::help) method to attach a help message after finalization.
 
 Note: `literal` parsers have the same [precedence](crate::api::precedence) as
 [`positional`](crate::positional) parsers and share similar triggers, so to

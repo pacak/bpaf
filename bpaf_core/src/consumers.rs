@@ -268,6 +268,11 @@ pub struct Keyword<T> {
 }
 
 impl<T> Keyword<T> {
+    /// Add a help message for this literal parser
+    ///
+    /// `bpaf` displays the message in the `--help` output.
+    ///
+    #[doc = example_cd!("literal")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.named.help = Some(help);
         self
@@ -318,6 +323,12 @@ impl Literal {
         self
     }
 
+    /// Add a help message for this literal parser
+    ///
+    /// `bpaf` displays the message in the `--help` output. Use [`Keyword::help`]
+    /// to attach a help message after finalization instead.
+    ///
+    #[doc = example_cd!("literal")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.help = Some(help);
         self
@@ -328,6 +339,11 @@ impl Literal {
 ///
 /// Consume the builder and turn it into a command line [`Parser`]
 impl Literal {
+    /// Create a boolean flag that is `true` when the literal is present
+    ///
+    /// Equivalent to [`Self::flag`] with `true` and `false` as values.
+    ///
+    #[doc = example_cd!("literal")]
     pub fn switch(self) -> Keyword<bool> {
         Keyword {
             named: self,
@@ -335,6 +351,12 @@ impl Literal {
             absent: Some(false),
         }
     }
+
+    /// Create a flag with no absent value
+    ///
+    /// The parser succeeds only when the literal is present on the command line.
+    ///
+    #[doc = example_cd!("literal")]
     pub fn req_flag<T: 'static>(self, value: T) -> Keyword<T> {
         Keyword {
             named: self,
@@ -342,6 +364,10 @@ impl Literal {
             absent: None,
         }
     }
+
+    /// Map the presence or absence of the literal to one of two values
+    ///
+    #[doc = example_cd!("literal")]
     pub fn flag<T: 'static>(self, present: T, absent: T) -> Keyword<T> {
         Keyword {
             named: self,
@@ -350,6 +376,12 @@ impl Literal {
         }
     }
 
+    /// Consume the literal and run an inner parser on the following items
+    ///
+    /// The literal is required, the inner parser only sees items after it.
+    /// This creates a [`Nested`] parser.
+    ///
+    #[doc = example_cd!("literal")]
     pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T> {
         Nested {
             outer: self.req_flag(()).into_box(),
