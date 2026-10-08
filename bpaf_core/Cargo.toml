@@ -116,3 +116,11 @@ path = "examples/pure_with/combo.rs"
 [[example]]
 name = "pure_with_derive"
 path = "examples/pure_with/derive.rs"
+
+[[example]]
+name = "argument"
+path = "examples/argument/combo.rs"
+
+[[example]]
+name = "argument_derive"
+path = "examples/argument/derive.rs"

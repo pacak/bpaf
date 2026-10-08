@@ -149,6 +149,15 @@ impl Named {
         }
     }
 
+    /// Parse an option-argument from a named item
+    ///
+    /// The parser accepts a value as a separate item (`--name VALUE`), attached
+    /// with `=` (`--name=VALUE`) or, for a short name, directly adjacent to the
+    /// name (`-nVALUE`). The value is parsed using the target type's [`FromStr`]
+    /// instance. When the named item is missing from the command line, the parser
+    /// tries the environment variables added with [`Named::env`].
+    ///
+    #[doc = example_cd!("argument")]
     pub fn argument<T>(self, metavar: &'static str) -> Argument<BasicArgument<T>> {
         Argument(BasicArgument {
             named: self,
@@ -472,6 +481,9 @@ impl<P: Parser> Parser for Argument<P> {
 
 impl<P> Leaf for Argument<P> {}
 
+/// Internal `Parser` for a named argument that parses the value using [`FromStr`]
+///
+/// Create it wrapped in an [`Argument`] with [`Named::argument`]
 pub struct BasicArgument<T> {
     named: Named,
     metavar: Metavar,
@@ -592,6 +604,9 @@ where
 }
 
 impl<T> Argument<BasicArgument<T>> {
+    /// Add a help message for this argument to display in the `--help` output
+    ///
+    #[doc = example_cd!("argument")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.0.named.help = Some(help);
         self
