@@ -126,6 +126,9 @@ impl Named {
         self
     }
 
+    /// Create a boolean flag that is `true` when the named item is present
+    ///
+    #[doc = example_cd!("switch")]
     pub fn switch(self) -> Flag<bool> {
         Flag {
             present: true,

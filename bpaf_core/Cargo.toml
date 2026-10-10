@@ -132,3 +132,11 @@ path = "examples/flag/combo.rs"
 [[example]]
 name = "flag_derive"
 path = "examples/flag/derive.rs"
+
+[[example]]
+name = "switch"
+path = "examples/switch/combo.rs"
+
+[[example]]
+name = "switch_derive"
+path = "examples/switch/derive.rs"
