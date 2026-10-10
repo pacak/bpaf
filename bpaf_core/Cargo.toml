@@ -124,3 +124,11 @@ path = "examples/argument/combo.rs"
 [[example]]
 name = "argument_derive"
 path = "examples/argument/derive.rs"
+
+[[example]]
+name = "flag"
+path = "examples/flag/combo.rs"
+
+[[example]]
+name = "flag_derive"
+path = "examples/flag/derive.rs"

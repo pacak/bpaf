@@ -133,6 +133,9 @@ impl Named {
             named: self,
         }
     }
+    /// Map the presence or absence of a named item to one of two values
+    ///
+    #[doc = example_cd!("flag")]
     pub fn flag<T>(self, present: T, absent: T) -> Flag<T> {
         Flag {
             present,
@@ -381,7 +384,7 @@ impl<T: Clone + 'static> Parser for Keyword<T> {
 
 impl<T> Leaf for Keyword<T> {}
 
-/// Named Flag - detects presence or absence of `--flag`
+/// Named flag - maps the presence or absence of a named item to one of two values
 ///
 /// Create it with [`Named::flag`], [`Named::req_flag`] or [`Named::switch`]
 pub struct Flag<T> {
@@ -417,6 +420,9 @@ impl<T: Clone + 'static> Parser for Flag<T> {
 impl<T> Leaf for Flag<T> {}
 
 impl<T> Flag<T> {
+    /// Add a help message for this flag to display in the `--help` output
+    ///
+    #[doc = example_cd!("flag")]
     pub fn help(mut self, help: &'static str) -> Self {
         self.named.help = Some(help);
         self
@@ -424,7 +430,11 @@ impl<T> Flag<T> {
 }
 
 impl<T: Clone> Flag<T> {
-    /// Change this flag to be the default one when used to select between a group of flags
+    /// Make the flag succeed with the present value when the named item is absent
+    ///
+    /// Use it on one of the [`Named::req_flag`] alternatives.
+    ///
+    #[doc = example_cd!("flag")]
     pub fn default(mut self) -> Self {
         self.absent = Some(self.present.clone());
         self
