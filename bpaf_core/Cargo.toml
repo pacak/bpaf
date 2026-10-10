@@ -140,3 +140,11 @@ path = "examples/switch/combo.rs"
 [[example]]
 name = "switch_derive"
 path = "examples/switch/derive.rs"
+
+[[example]]
+name = "req_flag"
+path = "examples/req_flag/combo.rs"
+
+[[example]]
+name = "req_flag_derive"
+path = "examples/req_flag/derive.rs"

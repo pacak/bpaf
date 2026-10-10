@@ -147,6 +147,9 @@ impl Named {
         }
     }
 
+    /// Create a flag with no absent value
+    ///
+    #[doc = example_cd!("req_flag")]
     pub fn req_flag<T>(self, present: T) -> Flag<T> {
         Flag {
             present,
