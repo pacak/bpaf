@@ -148,3 +148,11 @@ path = "examples/req_flag/combo.rs"
 [[example]]
 name = "req_flag_derive"
 path = "examples/req_flag/derive.rs"
+
+[[example]]
+name = "nest"
+path = "examples/nest/combo.rs"
+
+[[example]]
+name = "nest_derive"
+path = "examples/nest/derive.rs"

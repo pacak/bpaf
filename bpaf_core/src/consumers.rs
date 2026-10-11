@@ -176,6 +176,9 @@ impl Named {
         })
     }
 
+    /// Consume the named item and run an inner parser on the following items
+    ///
+    #[doc = example_cd!("nest")]
     pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T> {
         Nested {
             outer: self.req_flag(()).into_box(),
