@@ -396,3 +396,11 @@ path = "examples/literal_req_flag/combo.rs"
 [[example]]
 name = "literal_req_flag_derive"
 path = "examples/literal_req_flag/derive.rs"
+
+[[example]]
+name = "literal_nest"
+path = "examples/literal_nest/combo.rs"
+
+[[example]]
+name = "literal_nest_derive"
+path = "examples/literal_nest/derive.rs"

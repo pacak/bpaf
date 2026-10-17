@@ -438,7 +438,7 @@ impl Literal {
     /// The literal is required, the inner parser only sees items after it.
     /// This creates a [`Nested`] parser.
     ///
-    #[doc = example_cd!("literal")]
+    #[doc = example_cd!("literal_nest")]
     pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T> {
         Nested {
             outer: self.req_flag(()).into_box(),
