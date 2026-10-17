@@ -349,7 +349,7 @@ impl Literal {
     ///
     /// Equivalent to [`Self::flag`] with `true` and `false` as values.
     ///
-    #[doc = example_cd!("literal")]
+    #[doc = example_cd!("literal_flag")]
     pub fn switch(self) -> Keyword<bool> {
         Keyword {
             named: self,
@@ -370,10 +370,9 @@ impl Literal {
             absent: None,
         }
     }
-
     /// Map the presence or absence of the literal to one of two values
     ///
-    #[doc = example_cd!("literal")]
+    #[doc = example_cd!("literal_flag")]
     pub fn flag<T: 'static>(self, present: T, absent: T) -> Keyword<T> {
         Keyword {
             named: self,

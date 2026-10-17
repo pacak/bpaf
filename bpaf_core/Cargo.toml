@@ -380,3 +380,11 @@ path = "examples/cargo_helper/combo.rs"
 [[example]]
 name = "cargo_helper_derive"
 path = "examples/cargo_helper/derive.rs"
+
+[[example]]
+name = "literal_flag"
+path = "examples/literal_flag/combo.rs"
+
+[[example]]
+name = "literal_flag_derive"
+path = "examples/literal_flag/derive.rs"
