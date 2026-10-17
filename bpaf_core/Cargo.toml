@@ -388,3 +388,11 @@ path = "examples/literal_flag/combo.rs"
 [[example]]
 name = "literal_flag_derive"
 path = "examples/literal_flag/derive.rs"
+
+[[example]]
+name = "literal_req_flag"
+path = "examples/literal_req_flag/combo.rs"
+
+[[example]]
+name = "literal_req_flag_derive"
+path = "examples/literal_req_flag/derive.rs"

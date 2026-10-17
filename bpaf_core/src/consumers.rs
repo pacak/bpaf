@@ -362,7 +362,7 @@ impl Literal {
     ///
     /// The parser succeeds only when the literal is present on the command line.
     ///
-    #[doc = example_cd!("literal")]
+    #[doc = example_cd!("literal_req_flag")]
     pub fn req_flag<T: 'static>(self, value: T) -> Keyword<T> {
         Keyword {
             named: self,
@@ -370,6 +370,7 @@ impl Literal {
             absent: None,
         }
     }
+
     /// Map the presence or absence of the literal to one of two values
     ///
     #[doc = example_cd!("literal_flag")]
