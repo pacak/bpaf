@@ -8,12 +8,12 @@ use syn::{
 use crate::{
     Decl, Help,
     decls::{
-        ANY_MOD, ARG_MOD, ENV_DECL, EXTERNAL_DECL, FLAG_MOD, FREE_DECL, NAME_DECL, NAMED_DECL,
-        POS_MOD, POSTPR_DECL, Post, REPETITION_DECL,
+        ANY_MOD, ARG_MOD, ENV_DECL, EXTERNAL_DECL, FLAG_MOD, FREE_DECL, LITERAL, NAME_DECL,
+        NAMED_DECL, POS_MOD, POSTPR_DECL, Post, REPETITION_DECL,
     },
     field::Shape,
     lookup_op, split_attrs,
-    utils::to_kebab_case,
+    utils::{ident_to_long, to_kebab_case},
 };
 
 #[derive(Debug, Clone)]
@@ -84,26 +84,75 @@ pub(crate) fn push(chain: &mut TokenStream, frag: &TokenStream) {
     }
 }
 
-/// Consume a run of `short`/`long`/`env` prefixes, in any order. The boolean
-/// reports whether an explicit name (`short`/`long`) was among them.
-pub(crate) fn parse_names(
+/// Names consumed by [`parse_names`] and [`parse_field_names`].
+pub(crate) struct Names {
+    /// Parser prefix: `short`/`long`/`env` calls and an optional `literal`.
+    pub(crate) body: TokenStream,
+    /// An explicit name (`short`/`long`/`literal`) was present.
+    pub(crate) has_name: bool,
+    /// A `literal` name was present.
+    pub(crate) literal: bool,
+    /// An `env` prefix was present.
+    pub(crate) env: bool,
+}
+
+fn parse_names_inner(
     field: Option<&Ident>,
     input: ParseStream,
-) -> syn::Result<(TokenStream, bool)> {
+    allow_literal: bool,
+) -> syn::Result<Names> {
     let mut body = TokenStream::new();
     let mut has_name = false;
+    let mut literal = false;
+    let mut env = false;
     loop {
         let span = input.span();
-        if let Some(name) = lookup_op(NAME_DECL, input)? {
+        if allow_literal && let Some(name) = lookup_op(&[LITERAL], input)? {
+            if literal || !body.is_empty() {
+                return Err(Error::new(span, "`literal` must be the first name"));
+            }
+            let name = match name {
+                Some(name) => name,
+                None => {
+                    let Some(field) = field else {
+                        return Err(Error::new(
+                            span,
+                            "Can't derive a literal name for an unnamed field, \
+                                try specifying one like literal(\"name\")",
+                        ));
+                    };
+                    ident_to_long(field)
+                }
+            };
+            push(&mut body, &quote::quote!(literal(#name)));
+            has_name = true;
+            literal = true;
+        } else if let Some(name) = lookup_op(NAME_DECL, input)? {
             has_name = true;
             push(&mut body, &resolve_name(&name, field, span)?);
         } else if let Some(ts) = lookup_op(ENV_DECL, input)? {
+            env = true;
             push(&mut body, &ts);
         } else {
             break;
         }
     }
-    Ok((body, has_name))
+    Ok(Names {
+        body,
+        has_name,
+        literal,
+        env,
+    })
+}
+
+/// Consume a run of `short`/`long`/`env` prefixes, in any order.
+pub(crate) fn parse_names(field: Option<&Ident>, input: ParseStream) -> syn::Result<Names> {
+    parse_names_inner(field, input, false)
+}
+
+/// Like [`parse_names`], but also accepts a `literal` prefix.
+fn parse_field_names(field: Option<&Ident>, input: ParseStream) -> syn::Result<Names> {
+    parse_names_inner(field, input, true)
 }
 
 /// Derive a name from `field` and append it unless `has_name` is set.
@@ -206,6 +255,19 @@ fn implied_consumer(sha: Shape) -> (ConsumerKind, TokenStream) {
     }
 }
 
+/// The consumer implied by the field's type when it uses a `literal` prefix.
+fn literal_implied(sha: Shape, span: Span) -> syn::Result<(ConsumerKind, TokenStream)> {
+    match sha {
+        Shape::Bool => Ok((ConsumerKind::Switch, quote::quote!(switch()))),
+        Shape::Unit => Ok((ConsumerKind::ReqFlag, quote::quote!(req_flag(())))),
+        Shape::Optional | Shape::Multiple | Shape::Plain => Err(Error::new(
+            span,
+            "Can't derive a consumer for this `literal` field, \
+                use `switch`, `flag` or `req_flag`",
+        )),
+    }
+}
+
 /// The consumer chosen for a field, together with the flags needed to decide
 /// on modifiers and postprocessing.
 struct SelectedConsumer {
@@ -214,6 +276,8 @@ struct SelectedConsumer {
     body: TokenStream,
     /// No consumer was written; it was derived from the field.
     implicit: bool,
+    /// The name prefix was a `literal`.
+    literal: bool,
 }
 
 /// Consume the consumer annotation: `short`/`long`/`env` names, an explicit
@@ -228,18 +292,37 @@ fn resolve_consumer(
     let mut body = TokenStream::new();
     let mut has_name = false;
     let mut consumer = None;
-    let mut kind = default_kind;
+    let mut consumer_kind = None;
+    let mut consumer_span = None;
+    let mut literal = false;
+    let mut literal_span = None;
+    let mut has_env = false;
     let mut named = false;
 
     // first try to parse it as a named parser, can start with env/short/long,
     // can contain
     loop {
-        let (ts, run_has_name) = parse_names(field, input)?;
-        if !ts.is_empty() {
+        let span = input.span();
+        let Names {
+            body: name_body,
+            has_name: run_has_name,
+            literal: run_literal,
+            env: run_env,
+        } = parse_field_names(field, input)?;
+        if run_literal && !body.is_empty() {
+            return Err(Error::new(span, "`literal` must be the first name"));
+        }
+        if !name_body.is_empty() {
             named = true;
             has_name |= run_has_name;
-            body.extend(ts);
+            body.extend(name_body);
         }
+        if run_literal {
+            literal = true;
+            literal_span.get_or_insert(span);
+        }
+        has_env |= run_env;
+
         let span = input.span();
         let Some((ckind, ts)) = lookup_op(NAMED_DECL, input)? else {
             break;
@@ -250,17 +333,41 @@ fn resolve_consumer(
             return Err(Error::new(span, msg));
         }
         consumer = Some(ts);
-        kind = ckind;
+        consumer_kind = Some(ckind);
+        consumer_span = Some(span);
     }
 
     if named {
+        if literal && has_env {
+            return Err(Error::new(
+                literal_span.unwrap_or_else(|| input.span()),
+                "Can't combine `literal` with `env`, \
+                    use `switch`, `flag` or `req_flag` instead",
+            ));
+        }
+        if literal && matches!(consumer_kind, Some(ConsumerKind::Argument)) {
+            return Err(Error::new(
+                consumer_span.unwrap_or_else(|| input.span()),
+                "Can't combine `literal` with `argument`, \
+                    use `switch`, `flag` or `req_flag` instead",
+            ));
+        }
         default_name(&mut body, has_name, field, input.span())?;
         let implicit = consumer.is_none();
-        push(&mut body, &consumer.unwrap_or(default_consumer));
+        let (kind, consumer) = match consumer {
+            Some(consumer) => (
+                consumer_kind.expect("consumer kind is set with a consumer"),
+                consumer,
+            ),
+            None if literal => literal_implied(sha, literal_span.unwrap_or_else(|| input.span()))?,
+            None => (default_kind, default_consumer),
+        };
+        push(&mut body, &consumer);
         Ok(SelectedConsumer {
             kind,
             body,
             implicit,
+            literal,
         })
     } else if let Some((kind, stream)) = lookup_op(FREE_DECL, input)? {
         push(&mut body, &stream);
@@ -268,6 +375,7 @@ fn resolve_consumer(
             kind,
             body,
             implicit: false,
+            literal: false,
         })
     } else if let Some(ext) = lookup_op(EXTERNAL_DECL, input)? {
         let span = input.span();
@@ -285,6 +393,7 @@ fn resolve_consumer(
             kind: ConsumerKind::External,
             body,
             implicit: false,
+            literal: false,
         })
     } else {
         // no consumer annotation: derive one from the field name and its shape
@@ -309,6 +418,7 @@ fn resolve_consumer(
             kind: default_kind,
             body,
             implicit: true,
+            literal: false,
         })
     }
 }
@@ -365,11 +475,13 @@ fn parse_field(
         kind,
         body,
         implicit,
+        literal,
     } = resolve_consumer(sha, field, input)?;
 
-    // modifiers that belong to this consumer kind, in the order written
+    // modifiers that belong to this consumer kind, in the order written.
+    // `Keyword` produced by a literal doesn't have the `Flag` modifiers.
     let mut tail = TokenStream::new();
-    if !implicit {
+    if !implicit && !literal {
         while let Some(ts) = lookup_op(kind.modifiers(), input)? {
             tail.extend(ts);
         }

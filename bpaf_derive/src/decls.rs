@@ -181,7 +181,7 @@ pub(crate) const NEST: Decl<()> = Decl {
 
 pub(crate) const LITERAL: Decl<Option<LitStr>> = Decl {
     name: "literal",
-    descr: "a literal matcher, name can be derived from the variant",
+    descr: "a literal matcher, name can be derived from the field or variant",
     op: &[Arg::Bare(|| None), Arg::LitStr(Some)],
 };
 

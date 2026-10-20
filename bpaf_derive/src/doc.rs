@@ -1,8 +1,8 @@
 use crate::attr::Decl;
 use crate::decls::{
     ANY_MOD, ARG_MOD, ENV_DECL, EXTERNAL_DECL, FLAG_MOD, FREE_DECL, HELP_DECL, HELP3,
-    IGNORE_RUSTDOC, NAME_DECL, NAMED_DECL, OPTION_PARSER, OPTION_PARSER_TOP, OUTER_KIND, POS_MOD,
-    POSTPR_DECL, REPETITION_DECL, SHARED_DECL, SKIP,
+    IGNORE_RUSTDOC, LITERAL, NAME_DECL, NAMED_DECL, OPTION_PARSER, OPTION_PARSER_TOP, OUTER_KIND,
+    POS_MOD, POSTPR_DECL, REPETITION_DECL, SHARED_DECL, SKIP,
 };
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -174,13 +174,28 @@ At the outer level you can specify [shared top level annotations](#shared) to ch
         "Annotations that select the parser for a field and customize it. \
             Without an explicit consumer it is derived from the field type and \
             name - named fields are usually parsed with named arguments or flags,
-            unnamed fields - with positional. `Bpaf` handles `Option`, and `Vec`
-            fields with corresponding repetition options."
+            unnamed fields - with positional. Use [`literal`](#lconsumers) as a
+            name prefix to parse a bare item instead. `Bpaf` handles `Option`, and
+            `Vec` fields with corresponding repetition options."
     )?;
     doc.heading("Named consumers", "nconsumers")?;
     doc.decls(NAME_DECL)?;
     doc.decls(ENV_DECL)?;
     doc.decls(NAMED_DECL)?;
+
+    doc.heading("Literal consumers", "lconsumers")?;
+    writeln!(
+        doc,
+        "Start the annotation with `literal` to match a bare item - without a \
+            leading `--` - instead of a named argument. The name can be given \
+            explicitly or derived from the field name. Follow it with `switch`, \
+            `flag` or `req_flag` from [named consumers](#nconsumers), optionally \
+            adding `short` and `long` aliases. Without an explicit consumer a \
+            `bool` field uses `switch` and a `()` field uses `req_flag(())`. \
+            `literal` can't be combined with `argument` or `env`."
+    )?;
+    writeln!(doc)?;
+    doc.decls(std::slice::from_ref(&LITERAL))?;
 
     doc.heading("Modifiers for `argument`", "modarg")?;
     doc.decls(ARG_MOD)?;

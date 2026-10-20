@@ -225,8 +225,9 @@ should be used at the variant level. `Bpaf` will skip generating parser for this
 ## <a id="consumers">Consumers</a>
 
 Annotations that select the parser for a field and customize it. Without an explicit consumer it is derived from the field type and name - named fields are usually parsed with named arguments or flags,
-            unnamed fields - with positional. `Bpaf` handles `Option`, and `Vec`
-            fields with corresponding repetition options.
+            unnamed fields - with positional. Use [`literal`](#lconsumers) as a
+            name prefix to parse a bare item instead. `Bpaf` handles `Option`, and
+            `Vec` fields with corresponding repetition options.
 
 ## <a id="nconsumers">Named consumers</a>
 
@@ -276,6 +277,18 @@ a flag with a value for present and absent states, see [`Named::flag`](crate::ap
 
 a flag that has to be present, see [`Named::req_flag`](crate::api::primitives::Named::req_flag). This annotation can be followed by [`debug`](#debug)]
 - `req_flag(EXPR)`
+
+
+## <a id="lconsumers">Literal consumers</a>
+
+Start the annotation with `literal` to match a bare item - without a leading `--` - instead of a named argument. The name can be given explicitly or derived from the field name. Follow it with `switch`, `flag` or `req_flag` from [named consumers](#nconsumers), optionally adding `short` and `long` aliases. Without an explicit consumer a `bool` field uses `switch` and a `()` field uses `req_flag(())`. `literal` can't be combined with `argument` or `env`.
+
+### `literal`
+
+
+a literal matcher, name can be derived from the field or variant
+- `literal`
+- `literal("string")`
 
 
 ## <a id="modarg">Modifiers for `argument`</a>
