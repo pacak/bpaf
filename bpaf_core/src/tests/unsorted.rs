@@ -572,6 +572,48 @@ fn env_hidden_flag() {
 }
 
 #[test]
+fn literal_env_switch() {
+    let parser = literal("thing").env("CARGO_PKG_NAME").switch().to_options();
+    assert_eq!(parser.run_inner("").ok(), Some(true));
+    assert_eq!(parser.run_inner("thing").ok(), Some(true));
+
+    let parser = literal("thing")
+        .env("BPAF_TEST_VAR_THAT_IS_NOT_SET")
+        .switch()
+        .to_options();
+    assert_eq!(parser.run_inner("").ok(), Some(false));
+}
+
+#[test]
+fn literal_argument() {
+    let parser = literal("thing").argument::<u32>("NUM").to_options();
+    assert_eq!(parser.run_inner("thing 42").unwrap(), 42);
+    assert_eq!(
+        parser.run_inner("thing").unwrap_err().unwrap_stderr(),
+        "expected 'NUM'\n"
+    );
+    assert_eq!(
+        parser.run_inner("other 42").unwrap_err().unwrap_stderr(),
+        "expected 'thing', got 'other'\n"
+    );
+}
+
+#[test]
+fn literal_env_argument() {
+    let parser = literal("thing")
+        .env("CARGO_PKG_NAME")
+        .argument::<String>("VALUE")
+        .to_options();
+    assert_eq!(parser.run_inner("").unwrap(), "bpaf_core");
+    assert_eq!(parser.run_inner("thing value").unwrap(), "value");
+    // a literal without a value is an error even when the environment is set
+    assert_eq!(
+        parser.run_inner("thing").unwrap_err().unwrap_stderr(),
+        "expected 'VALUE'\n"
+    );
+}
+
+#[test]
 fn some_env() {
     let parser = short('v')
         .env("CARGO_PKG_NAME")

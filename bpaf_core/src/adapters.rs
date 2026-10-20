@@ -198,6 +198,8 @@ impl<T: 'static> OptionParser<T> {
             names: Literal {
                 names: vec![name],
                 help: self.info.descr,
+                env: Vec::new(),
+                has_env: PhantomData,
             },
             inner: self,
             lazy: false,

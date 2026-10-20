@@ -716,6 +716,49 @@ Available options:
 }
 
 #[test]
+fn literal_env_help() {
+    let parser = literal("verbose")
+        .env("CARGO_PKG_NAME")
+        .help("Produce verbose output")
+        .switch()
+        .to_options();
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    let expected = "\
+Usage: app [verbose]
+
+Available options:
+    -h, --help  Prints help information
+
+Available commands:
+    verbose     Produce verbose output
+                Uses environment variable CARGO_PKG_NAME
+";
+    assert_eq!(r, expected);
+}
+
+#[test]
+fn literal_argument_help() {
+    let parser = literal("thing")
+        .env("CARGO_PKG_NAME")
+        .help("Some thing")
+        .argument::<u32>("NUM")
+        .to_options();
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    let expected = "\
+Usage: app thing {NUM}
+
+Available options:
+    -h, --help  Prints help information
+
+Available commands:
+    thing NUM   Some thing
+                Uses environment variable CARGO_PKG_NAME
+    NUM
+";
+    assert_eq!(r, expected);
+}
+
+#[test]
 fn fallback_format_simple_arg() {
     let parser = long("a")
         .help("help for a")

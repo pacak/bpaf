@@ -75,8 +75,8 @@ pub mod api {
             anything::{AnyCheck, Anything},
             consumers::{
                 Argument, ArgumentLike, BasicArgument, Fail, Flag, HasEnv, Keyword, Leftovers,
-                Literal, Named, NegArgument, NestTrigger, NoEnv, OnMissingValue, Positional,
-                PosixPos, Pure, PureWith,
+                Literal, LiteralArgument, Named, NegArgument, NestTrigger, NoEnv, OnMissingValue,
+                Positional, PosixPos, Pure, PureWith,
             },
         };
     }
