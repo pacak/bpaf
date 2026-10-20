@@ -4,9 +4,11 @@ use bpaf::*;
 #[allow(dead_code)]
 #[bpaf(options)]
 struct Options {
-    #[bpaf(external(lit_verbose))]
+    /// Produce verbose output
+    #[bpaf(literal("verbose"))]
     verbose: bool,
-    #[bpaf(external(lit_style))]
+    /// Intel assembly syntax
+    #[bpaf(literal("intel"), flag(Style::Intel, Style::Att))]
     style: Style,
 }
 
@@ -14,16 +16,6 @@ struct Options {
 enum Style {
     Intel,
     Att,
-}
-
-fn lit_verbose() -> impl Parser<Output = bool> {
-    literal("verbose").switch().help("Produce verbose output")
-}
-
-fn lit_style() -> impl Parser<Output = Style> {
-    literal("style")
-        .help("Assembly syntax")
-        .flag(Style::Intel, Style::Att)
 }
 
 fn main() {
