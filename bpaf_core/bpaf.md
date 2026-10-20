@@ -281,7 +281,7 @@ a flag that has to be present, see [`Named::req_flag`](crate::api::primitives::N
 
 ## <a id="lconsumers">Literal consumers</a>
 
-Start the annotation with `literal` to match a bare item - without a leading `--` - instead of a named argument. The name can be given explicitly or derived from the field name. Follow it with `switch`, `flag` or `req_flag` from [named consumers](#nconsumers), optionally adding `short` and `long` aliases. Without an explicit consumer a `bool` field uses `switch` and a `()` field uses `req_flag(())`. `literal` can't be combined with `argument` or `env`.
+Start the annotation with `literal` to match a bare item - without a leading `--` - instead of a named argument. The name can be given explicitly or derived from the field name. Follow it with `switch`, `flag`, `req_flag` or `argument` from [named consumers](#nconsumers), optionally adding `short`, `long` and `env`. Without an explicit consumer a `bool` field uses `switch`, a `()` field uses `req_flag(())` and other fields use `argument`. An environment variable makes a literal flag present or supplies the value for a literal argument.
 
 ### `literal`
 
