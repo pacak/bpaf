@@ -81,75 +81,36 @@ pub(crate) fn push(chain: &mut TokenStream, frag: &TokenStream) {
     }
 }
 
-/// Names consumed by [`parse_names`] and [`parse_field_names`].
+/// Names consumed by [`parse_names`].
 pub(crate) struct Names {
-    /// Parser prefix: `short`/`long`/`env` calls and an optional `literal`.
-    pub(crate) body: TokenStream,
-    /// An explicit name (`short`/`long`/`literal`) was present.
+    /// An explicit name (`short`/`long`) was present.
     pub(crate) has_name: bool,
-    /// A `literal` name was present.
-    pub(crate) literal: bool,
     /// An `env` prefix was present.
     pub(crate) env: bool,
 }
 
-fn parse_names_inner(
+/// Consume a run of `short`/`long`/`env` prefixes, in any order, appending
+/// them to `body`.
+pub(crate) fn parse_names(
+    body: &mut TokenStream,
     field: Option<&Ident>,
     input: ParseStream,
-    allow_literal: bool,
 ) -> syn::Result<Names> {
-    let mut body = TokenStream::new();
     let mut has_name = false;
-    let mut literal = false;
     let mut env = false;
     loop {
         let span = input.span();
-        if allow_literal && let Some(name) = lookup_decl(&LITERAL, input)? {
-            if literal || !body.is_empty() {
-                return Err(Error::new(span, "`literal` must be the first name"));
-            }
-            let name = match name {
-                Some(name) => name,
-                None => {
-                    let Some(field) = field else {
-                        return Err(Error::new(
-                            span,
-                            "Can't derive a literal name for an unnamed field, \
-                                try specifying one like literal(\"name\")",
-                        ));
-                    };
-                    ident_to_long(field)
-                }
-            };
-            push(&mut body, &quote::quote!(literal(#name)));
+        if let Some(name) = lookup_op(NAME_DECL, input)? {
             has_name = true;
-            literal = true;
-        } else if let Some(name) = lookup_op(NAME_DECL, input)? {
-            has_name = true;
-            push(&mut body, &resolve_name(&name, field, span)?);
+            push(body, &resolve_name(&name, field, span)?);
         } else if let Some(ts) = lookup_op(ENV_DECL, input)? {
             env = true;
-            push(&mut body, &ts);
+            push(body, &ts);
         } else {
             break;
         }
     }
-    Ok(Names {
-        body,
-        has_name,
-        literal,
-        env,
-    })
-}
-
-/// Consume a run of `short`/`long`/`env` prefixes, in any order.
-pub(crate) fn parse_names(field: Option<&Ident>, input: ParseStream) -> syn::Result<Names> {
-    parse_names_inner(field, input, false)
-}
-
-/// Like [`parse_names`], but also accepts a `literal` prefix.
-fn parse_field_names(field: Option<&Ident>, input: ParseStream) -> syn::Result<Names> {
-    parse_names_inner(field, input, true)
+    Ok(Names { has_name, env })
 }
 
 /// Derive a name from `field` and append it unless `has_name` is set.
@@ -243,19 +204,6 @@ fn implied_consumer(sha: Shape) -> (ConsumerKind, TokenStream) {
     }
 }
 
-/// The consumer implied by the field's type when it uses a `literal` prefix.
-fn literal_implied(sha: Shape, span: Span) -> syn::Result<(ConsumerKind, TokenStream)> {
-    match sha {
-        Shape::Bool => Ok((ConsumerKind::Switch, quote::quote!(switch()))),
-        Shape::Unit => Ok((ConsumerKind::ReqFlag, quote::quote!(req_flag(())))),
-        Shape::Optional | Shape::Multiple | Shape::Plain => Err(Error::new(
-            span,
-            "Can't derive a consumer for this `literal` field, \
-                use `switch`, `flag` or `req_flag`",
-        )),
-    }
-}
-
 /// The consumer chosen for a field, together with the flags needed to decide
 /// on modifiers and postprocessing.
 struct SelectedConsumer {
@@ -281,33 +229,39 @@ fn resolve_consumer(
     let mut has_name = false;
     let mut consumer = None;
     let mut literal = false;
-    let mut literal_span = None;
-    let mut has_env = false;
     let mut named = false;
 
-    // first try to parse it as a named parser, can start with env/short/long,
+    // `literal` is only valid as the very first annotation
+    let span = input.span();
+    if let Some(name) = lookup_decl(&LITERAL, input)? {
+        let name = match name {
+            Some(name) => name,
+            None => {
+                let Some(field) = field else {
+                    return Err(Error::new(
+                        span,
+                        "Can't derive a literal name for an unnamed field, \
+                            try specifying one like literal(\"name\")",
+                    ));
+                };
+                ident_to_long(field)
+            }
+        };
+        push(&mut body, &quote::quote!(literal(#name)));
+        has_name = true;
+        literal = true;
+        named = true;
+    }
+
+    // then try to parse it as a named parser, can start with env/short/long,
     // can contain
     loop {
-        let span = input.span();
         let Names {
-            body: name_body,
             has_name: run_has_name,
-            literal: run_literal,
             env: run_env,
-        } = parse_field_names(field, input)?;
-        if run_literal && !body.is_empty() {
-            return Err(Error::new(span, "`literal` must be the first name"));
-        }
-        if !name_body.is_empty() {
-            named = true;
-            has_name |= run_has_name;
-            body.extend(name_body);
-        }
-        if run_literal {
-            literal = true;
-            literal_span.get_or_insert(span);
-        }
-        has_env |= run_env;
+        } = parse_names(&mut body, field, input)?;
+        named |= run_has_name || run_env;
+        has_name |= run_has_name;
 
         let span = input.span();
         let Some((ckind, ts)) = lookup_op(NAMED_DECL, input)? else {
@@ -321,26 +275,17 @@ fn resolve_consumer(
         consumer = Some((ckind, ts, span));
     }
 
+    // a `literal` anywhere but the very start is not valid
+    let span = input.span();
+    if lookup_decl(&LITERAL, input)?.is_some() {
+        return Err(Error::new(span, "`literal` must be the first name"));
+    }
+
     if named {
-        if literal && has_env {
-            return Err(Error::new(
-                literal_span.unwrap_or_else(|| input.span()),
-                "Can't combine `literal` with `env`, \
-                    use `switch`, `flag` or `req_flag` instead",
-            ));
-        }
-        if literal && let Some((ConsumerKind::Argument, _, span)) = &consumer {
-            return Err(Error::new(
-                *span,
-                "Can't combine `literal` with `argument`, \
-                    use `switch`, `flag` or `req_flag` instead",
-            ));
-        }
         default_name(&mut body, has_name, field, input.span())?;
         let implicit = consumer.is_none();
         let (kind, consumer) = match consumer {
             Some((kind, consumer, _)) => (kind, consumer),
-            None if literal => literal_implied(sha, literal_span.unwrap_or_else(|| input.span()))?,
             None => (default_kind, default_consumer),
         };
         push(&mut body, &consumer);

@@ -205,8 +205,8 @@ fn parse_variant(
         match payload {
             // nothing, `short`/`long`/`env`: a required flag
             VariantPayload::Unit(tag) => {
-                let names = fields::parse_names(Some(&ident), bpaf)?;
-                let mut body = names.body;
+                let mut body = TokenStream::new();
+                let names = fields::parse_names(&mut body, Some(&ident), bpaf)?;
                 fields::default_name(&mut body, names.has_name, Some(&ident), bpaf.span())?;
                 body.extend(quote!(.req_flag(#tag)));
                 let mut tail = TokenStream::new();

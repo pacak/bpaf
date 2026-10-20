@@ -783,13 +783,13 @@ fn literal_switch_explicit() {
 }
 
 #[test]
-fn literal_after_consumer() {
-    field_res(
-        parse_quote! {
+fn literal_after_consumer_fails() {
+    field_fail(
+        quote! {
             #[bpaf(switch, literal("verbose"))]
             verbose: bool
         },
-        quote!(::bpaf::literal("verbose").switch()),
+        "`literal` must be the first name",
     );
 }
 
@@ -876,35 +876,46 @@ fn literal_unnamed_field() {
 }
 
 #[test]
-fn literal_argument_fails() {
-    field_fail(
-        quote! {
-            #[bpaf(literal("verbose"), argument)]
-            verbose: bool
+fn literal_argument() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("verbose"), argument("LEVEL"))]
+            verbose: String
         },
-        "Can't combine `literal` with `argument`, use `switch`, `flag` or `req_flag` instead",
+        quote!(::bpaf::literal("verbose").argument("LEVEL")),
     );
 }
 
 #[test]
-fn literal_env_fails() {
-    field_fail(
-        quote! {
+fn literal_env() {
+    field_res(
+        parse_quote! {
             #[bpaf(literal("verbose"), env(VERBOSE))]
             verbose: bool
         },
-        "Can't combine `literal` with `env`, use `switch`, `flag` or `req_flag` instead",
+        quote!(::bpaf::literal("verbose").env(VERBOSE).switch()),
     );
 }
 
 #[test]
-fn literal_needs_consumer() {
-    field_fail(
-        quote! {
+fn literal_env_argument() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("style"), env(STYLE), argument("STYLE"))]
+            style: String
+        },
+        quote!(::bpaf::literal("style").env(STYLE).argument("STYLE")),
+    );
+}
+
+#[test]
+fn literal_implicit_argument() {
+    field_res(
+        parse_quote! {
             #[bpaf(literal("number"))]
             number: u32
         },
-        "Can't derive a consumer for this `literal` field, use `switch`, `flag` or `req_flag`",
+        quote!(::bpaf::literal("number").argument("ARG")),
     );
 }
 
