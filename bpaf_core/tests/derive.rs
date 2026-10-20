@@ -142,6 +142,52 @@ fn literal_unit_variant() {
 }
 
 #[test]
+fn literal_field_flags() {
+    #[derive(Bpaf, Debug, Clone, Eq, PartialEq)]
+    #[bpaf(options)]
+    struct Opts {
+        /// Produce verbose output
+        #[bpaf(literal)]
+        verbose_mode: bool,
+        /// Assembly syntax
+        #[bpaf(literal("style"), flag(Style::Intel, Style::Att))]
+        style: Style,
+        /// A required literal
+        #[bpaf(literal("item"), short('i'), req_flag(32))]
+        item: u32,
+    }
+
+    #[derive(Debug, Clone, Eq, PartialEq)]
+    enum Style {
+        Intel,
+        Att,
+    }
+
+    let opts = opts();
+    let defaults = Opts {
+        verbose_mode: false,
+        style: Style::Att,
+        item: 32,
+    };
+    assert_eq!(opts.run_inner("item").unwrap(), defaults);
+    assert_eq!(opts.run_inner("i").unwrap(), defaults);
+    assert_eq!(
+        opts.run_inner("item verbose-mode style").unwrap(),
+        Opts {
+            verbose_mode: true,
+            style: Style::Intel,
+            item: 32,
+        }
+    );
+    assert!(opts.run_inner("verbose-mode style").is_err());
+
+    let help = opts.run_inner("--help").unwrap_err().unwrap_stdout();
+    assert!(help.contains("verbose-mode"));
+    assert!(help.contains("Produce verbose output"));
+    assert!(help.contains("Assembly syntax"));
+}
+
+#[test]
 fn pure_optional() {
     #[derive(Bpaf, Debug, Clone)]
     #[bpaf(options)]
