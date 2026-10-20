@@ -1833,6 +1833,38 @@ fn struct_literal_nested_long() {
 }
 
 #[test]
+fn struct_literal_field() {
+    let input = quote! {
+        #[bpaf(options)]
+        struct Opts {
+            #[bpaf(literal("verbose"))]
+            verbose: bool,
+            #[bpaf(literal("style"), flag(Style::Intel, Style::Att))]
+            style: Style,
+            #[bpaf(literal("item"), req_flag(32))]
+            item: u32,
+        }
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn opts() -> ::bpaf::OptionParser<Opts> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            {
+                let verbose = ::bpaf::literal("verbose").switch();
+                let style = ::bpaf::literal("style").flag(Style::Intel, Style::Att);
+                let item = ::bpaf::literal("item").req_flag(32);
+                ::bpaf::construct!(Opts { verbose, style, item, })
+            }
+            .to_options()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
 fn enum_nest_named() {
     let input = quote! {
         enum Opt {

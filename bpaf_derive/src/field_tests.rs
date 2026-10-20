@@ -761,6 +761,187 @@ fn explicit_flag_argument_3() {
 }
 
 #[test]
+fn literal_switch_implicit() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("verbose"))]
+            verbose: bool
+        },
+        quote!(::bpaf::literal("verbose").switch()),
+    );
+}
+
+#[test]
+fn literal_switch_explicit() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("verbose"), switch)]
+            verbose: bool
+        },
+        quote!(::bpaf::literal("verbose").switch()),
+    );
+}
+
+#[test]
+fn literal_after_consumer() {
+    field_res(
+        parse_quote! {
+            #[bpaf(switch, literal("verbose"))]
+            verbose: bool
+        },
+        quote!(::bpaf::literal("verbose").switch()),
+    );
+}
+
+#[test]
+fn literal_flag() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("style"), flag(Style::Intel, Style::Att))]
+            style: Style
+        },
+        quote!(::bpaf::literal("style").flag(Style::Intel, Style::Att)),
+    );
+}
+
+#[test]
+fn literal_req_flag() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("item"), req_flag(32))]
+            item: u32
+        },
+        quote!(::bpaf::literal("item").req_flag(32)),
+    );
+}
+
+#[test]
+fn literal_derived_name() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal)]
+            verbose_mode: bool
+        },
+        quote!(::bpaf::literal("verbose-mode").switch()),
+    );
+}
+
+#[test]
+fn literal_unit_field() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("item"))]
+            item: ()
+        },
+        quote!(::bpaf::literal("item").req_flag(())),
+    );
+}
+
+#[test]
+fn literal_with_aliases() {
+    field_res(
+        parse_quote! {
+            #[bpaf(literal("add"), short('a'), long("append"))]
+            add: bool
+        },
+        quote!(::bpaf::literal("add").short('a').long("append").switch()),
+    );
+}
+
+#[test]
+fn literal_with_help() {
+    field_res(
+        parse_quote! {
+            /// Produce verbose output
+            #[bpaf(literal("verbose"))]
+            verbose: bool
+        },
+        quote!(
+            ::bpaf::literal("verbose")
+                .switch()
+                .help("Produce verbose output")
+        ),
+    );
+}
+
+#[test]
+fn literal_unnamed_field() {
+    unnamed_res(
+        parse_quote! {
+            #[bpaf(literal("verbose"))]
+            bool
+        },
+        quote!(::bpaf::literal("verbose").switch()),
+    );
+}
+
+#[test]
+fn literal_argument_fails() {
+    field_fail(
+        quote! {
+            #[bpaf(literal("verbose"), argument)]
+            verbose: bool
+        },
+        "Can't combine `literal` with `argument`, use `switch`, `flag` or `req_flag` instead",
+    );
+}
+
+#[test]
+fn literal_env_fails() {
+    field_fail(
+        quote! {
+            #[bpaf(literal("verbose"), env(VERBOSE))]
+            verbose: bool
+        },
+        "Can't combine `literal` with `env`, use `switch`, `flag` or `req_flag` instead",
+    );
+}
+
+#[test]
+fn literal_needs_consumer() {
+    field_fail(
+        quote! {
+            #[bpaf(literal("number"))]
+            number: u32
+        },
+        "Can't derive a consumer for this `literal` field, use `switch`, `flag` or `req_flag`",
+    );
+}
+
+#[test]
+fn literal_bare_unnamed_fails() {
+    unnamed_fail(
+        quote! {
+            #[bpaf(literal)]
+            bool
+        },
+        "Can't derive a literal name for an unnamed field, try specifying one like literal(\"name\")",
+    );
+}
+
+#[test]
+fn literal_after_other_name_fails() {
+    field_fail(
+        quote! {
+            #[bpaf(short('v'), literal("verbose"))]
+            verbose: bool
+        },
+        "`literal` must be the first name",
+    );
+}
+
+#[test]
+fn literal_default_modifier_fails() {
+    field_fail(
+        quote! {
+            #[bpaf(literal("number"), req_flag(1), default)]
+            number: u32
+        },
+        "unexpected annotation",
+    );
+}
+
+#[test]
 fn hide_and_group_help() {
     let input: NamedField = parse_quote! {
         #[bpaf(hide, group_help("potato"))]
