@@ -346,11 +346,14 @@ impl<'a> Visitor<'a> for Help<'a> {
                 self.track_tab(name.col_width());
                 self.help(help);
             }
-            Item::Literal { names, help } => {
+            Item::Literal { names, help, env } => {
                 let name = lit_name(names);
                 self.write_buf(format_args!("{name:#}"));
                 self.track_tab(name.col_width());
                 self.help(help);
+                if let Some(env) = env.first() {
+                    self.write_env(env);
+                }
             }
             Item::Nested { outer, inner } => {
                 let before = self.mut_buf().len();
@@ -358,11 +361,15 @@ impl<'a> Visitor<'a> for Help<'a> {
                 let mut v = OuterNest {
                     buffers: self,
                     help: None,
+                    env: None,
                     interesting: false,
                 };
                 outer.vi(&mut v);
                 let OuterNest {
-                    interesting, help, ..
+                    interesting,
+                    help,
+                    env,
+                    ..
                 } = v;
 
                 if !interesting {
@@ -378,6 +385,9 @@ impl<'a> Visitor<'a> for Help<'a> {
                     self.help(help);
                 } else {
                     self.mut_buf().push('\n');
+                }
+                if let Some(env) = env {
+                    self.write_env(env);
                 }
 
                 self.depth += 1;
@@ -473,6 +483,7 @@ impl<'a> Visitor<'a> for Help<'a> {
 struct OuterNest<'a, 'b> {
     buffers: &'a mut Help<'b>,
     help: Option<&'b str>,
+    env: Option<&'static str>,
     interesting: bool,
 }
 impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
@@ -486,6 +497,7 @@ impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
 
                 self.buffers.write_buf(format_args!("{:#} ", name));
                 self.help = named.help;
+                self.env = named.env.first().copied();
 
                 self.interesting = true;
             }
@@ -495,10 +507,11 @@ impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
                 self.help = help;
                 self.interesting = true;
             }
-            Item::Literal { names, help } => {
+            Item::Literal { names, help, env } => {
                 let name = lit_name(names);
                 self.buffers.write_buf(format_args!("{:#} ", name));
                 self.help = help;
+                self.env = env.first().copied();
                 self.interesting = true;
             }
             _ => {}

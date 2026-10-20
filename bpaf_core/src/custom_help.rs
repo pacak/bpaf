@@ -465,7 +465,7 @@ impl Visitor<'_> for NestedWriter<'_, '_> {
                     _ = write!(self.f, "\t{help}");
                 }
             }
-            Item::Command { names, help, .. } | Item::Literal { names, help } => {
+            Item::Command { names, help, .. } | Item::Literal { names, help, .. } => {
                 let name = crate::visitors::help::lit_name(names);
                 _ = write!(self.f, "{CMD}{name:#} {}", self.usage);
                 if let Some(help) = help {
@@ -604,7 +604,7 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> Vec<HelpItem<'a>> {
                     self.items
                         .push(HelpItem::Command(CommandItem { names, help, inner }));
                 }
-                Item::Literal { names, help } => {
+                Item::Literal { names, help, .. } => {
                     self.items
                         .push(HelpItem::Literal(LiteralItem { names, help }));
                 }

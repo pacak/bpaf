@@ -640,6 +640,7 @@ pub enum Item<'a, 't> {
     Literal {
         names: &'a [Lit<'static>],
         help: Option<&'a str>,
+        env: &'a [&'static str],
     },
 
     /// Items in this group belong to a single adjacent group and must succeed all

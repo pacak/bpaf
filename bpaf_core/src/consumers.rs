@@ -357,9 +357,11 @@ impl<T> Keyword<T> {
 /// pass a literal `verbose`.
 ///
 #[doc = example_cd!("literal")]
-pub struct Literal {
+pub struct Literal<K = NoEnv> {
     pub(crate) help: Option<&'static str>,
     pub(crate) names: Vec<Lit<'static>>,
+    pub(crate) env: Vec<&'static str>,
+    pub(crate) has_env: PhantomData<fn() -> K>,
 }
 
 /// A builder for a literal flag with a long name (`verbose`)
@@ -369,13 +371,15 @@ pub fn literal<N: Into<Cow<'static, str>>>(name: N) -> Literal {
     Literal {
         names: vec![Lit(Name::Long(name.into()))],
         help: None,
+        env: Vec::new(),
+        has_env: PhantomData,
     }
 }
 
 /// # Configuration methods
 ///
 /// Configure matching names and help for literal parsers
-impl Literal {
+impl<K> Literal<K> {
     /// Add a short name (`a`) to a literal matcher
     ///
     #[doc = example_cd!("literal")]
@@ -390,6 +394,29 @@ impl Literal {
     pub fn long<N: Into<Cow<'static, str>>>(mut self, name: N) -> Self {
         self.names.push(Lit(Name::Long(name.into())));
         self
+    }
+
+    /// Add an environment variable check to this literal parser
+    ///
+    /// For flags the literal is treated as present when the variable is set,
+    /// for [`Literal::argument`] the variable supplies the value.
+    pub fn env(mut self, name: &'static str) -> Literal<HasEnv> {
+        self.env.push(name);
+        self.recast()
+    }
+
+    /// Rebuild the parser with a different state marker, keeping everything else as is
+    fn recast<K2>(self) -> Literal<K2> {
+        Literal {
+            names: self.names,
+            env: self.env,
+            help: self.help,
+            has_env: PhantomData,
+        }
+    }
+
+    fn get_env(&self) -> Option<OsString> {
+        self.env.iter().find_map(std::env::var_os)
     }
 
     /// Add a help message for this literal parser
@@ -408,7 +435,7 @@ impl Literal {
 /// # Parser finalization methods
 ///
 /// Consume the builder and turn it into a command line [`Parser`]
-impl Literal {
+impl<K> Literal<K> {
     /// Create a boolean flag that is `true` when the literal is present
     ///
     /// Equivalent to [`Self::flag`] with `true` and `false` as values.
@@ -416,7 +443,7 @@ impl Literal {
     #[doc = example_cd!("literal_flag")]
     pub fn switch(self) -> Keyword<bool> {
         Keyword {
-            named: self,
+            named: self.recast(),
             present: true,
             absent: Some(false),
         }
@@ -429,7 +456,7 @@ impl Literal {
     #[doc = example_cd!("literal_req_flag")]
     pub fn req_flag<T: 'static>(self, value: T) -> Keyword<T> {
         Keyword {
-            named: self,
+            named: self.recast(),
             present: value,
             absent: None,
         }
@@ -440,19 +467,36 @@ impl Literal {
     #[doc = example_cd!("literal_flag")]
     pub fn flag<T: 'static>(self, present: T, absent: T) -> Keyword<T> {
         Keyword {
-            named: self,
+            named: self.recast(),
             present,
             absent: Some(absent),
         }
     }
 
+    /// Parse an argument that follows this literal
+    ///
+    /// The parser accepts the literal followed by a value parsed with
+    /// [`FromStr`]. When the literal is missing from the command line, the
+    /// value is read from the environment variables added with [`Self::env`].
+    pub fn argument<T: 'static>(self, metavar: &'static str) -> LiteralArgument<T> {
+        LiteralArgument {
+            trigger: self.req_flag(()),
+            value: positional(metavar),
+        }
+    }
+}
+
+impl<K> Literal<K> {
     /// Consume the literal and run an inner parser on the following items
     ///
     /// The literal is required, the inner parser only sees items after it.
     /// This creates a [`Nested`] parser.
     ///
     #[doc = example_cd!("literal_nest")]
-    pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T> {
+    pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T>
+    where
+        K: NestTrigger,
+    {
         Nested {
             outer: self.req_flag(()).into_box(),
             inner: inner.into_box(),
@@ -469,6 +513,7 @@ impl<T: Clone + 'static> Parser for Keyword<T> {
         let item = Item::Literal {
             names: &self.named.names,
             help: self.named.help,
+            env: &self.named.env,
         };
         if self.absent.is_some() {
             visitor.push_group(VisitGroup::Optional);
@@ -480,7 +525,7 @@ impl<T: Clone + 'static> Parser for Keyword<T> {
     }
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
         let res = ctx.parse_literal(&self.named).await?;
-        let value = if res.is_some() {
+        let value = if res.is_some() || self.named.get_env().is_some() {
             &self.present
         } else if let Some(absent) = &self.absent {
             absent
@@ -494,6 +539,67 @@ impl<T: Clone + 'static> Parser for Keyword<T> {
 }
 
 impl<T> Leaf for Keyword<T> {}
+
+/// Parser for a literal followed by an argument
+///
+/// Create it with [`Literal::argument`]
+pub struct LiteralArgument<T> {
+    trigger: Keyword<()>,
+    value: Positional<T>,
+}
+
+impl<T> LiteralArgument<T> {
+    /// Add a help message for this literal argument
+    pub fn help(mut self, help: &'static str) -> Self {
+        self.trigger = self.trigger.help(help);
+        self
+    }
+}
+
+impl<T> Parser for LiteralArgument<T>
+where
+    T: FromStr + 'static,
+    <T as FromStr>::Err: std::fmt::Display,
+{
+    type Output = T;
+
+    async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
+        let saved = ctx.cursor().get();
+        let found = ctx.parse_literal(&self.trigger.named).await?;
+        if found.is_some() {
+            let inner = ctx.fork(None, &self.value);
+            let scope_start = inner.shared.next_free.get();
+            ctx.cursor().set(saved + 1);
+            let res = inner.run_inner_executor(true, &self.value, None, scope_start);
+            let end = ctx.cursor().get();
+            ctx.consume(end - saved - 1);
+            ctx.cursor().set(saved);
+            match res {
+                // the literal was present, so a missing value can't be caught
+                Err(Error::Missing(m)) => Err(Error::Problem(
+                    saved,
+                    Problem::Dynamic { err: m.to_string() },
+                )),
+                other => other,
+            }
+        } else if let Some(os) = self.trigger.named.get_env() {
+            parse_os_str(&os).map_err(|p| Error::Problem(u32::MAX, p))
+        } else {
+            Err(Error::missing(MissingItem::Lit {
+                value: self.trigger.named.names[0].clone(),
+            }))
+        }
+    }
+
+    fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
+        visitor.item(Item::Nested {
+            outer: &self.trigger,
+            inner: &self.value,
+        });
+    }
+}
+
+impl<T> Leaf for LiteralArgument<T> {}
 
 /// Named flag - maps the presence or absence of a named item to one of two values
 ///
