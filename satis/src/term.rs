@@ -4,6 +4,7 @@ use ptyprocess::PtyProcess;
 use std::{
     fs::File,
     io::{ErrorKind, Read, Write as _},
+    num::NonZero,
     os::fd::AsRawFd,
     time::Duration,
 };
@@ -12,8 +13,8 @@ use vt100::{Parser, Screen};
 
 use crate::{EnvSetup, Shell, Snippet, config::Binary};
 
-pub(crate) const WIDTH: u16 = 120;
-pub(crate) const HEIGHT: u16 = 60;
+pub(crate) const WIDTH: NonZero<u16> = NonZero::new(120).unwrap();
+pub(crate) const HEIGHT: NonZero<u16> = NonZero::new(60).unwrap();
 pub(crate) const SCROLLBACK: usize = 60;
 
 #[derive(Default)]
@@ -84,7 +85,7 @@ impl Terminal {
     pub(crate) fn from_env(env: EnvSetup) -> anyhow::Result<Self> {
         let cmd = env.make_command();
         let mut process = PtyProcess::spawn(cmd)?;
-        process.set_window_size(WIDTH, HEIGHT)?;
+        process.set_window_size(WIDTH.get(), HEIGHT.get())?;
         process.set_echo(true, None)?;
         let term = Parser::new_with_callbacks(HEIGHT, WIDTH, SCROLLBACK, RejectUnknown::default());
 

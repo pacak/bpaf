@@ -167,7 +167,7 @@
 //!
 //! - <code class="code-header">fn [`positional`](crate::positional)(&str) -> [`Positional`]</code>
 //! - <code class="code-header">fn [`Positional::help`](crate::Positional::help)(&str) -> [`Positional`]</code>
-*/
+ */
 pub use bpaf_core::*;
 #[cfg(feature = "bpaf_derive")]
 pub use bpaf_derive::Bpaf;
