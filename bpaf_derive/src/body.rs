@@ -3,9 +3,10 @@ use quote::quote;
 use syn::{Attribute, Error, Ident, braced, parenthesized, parse::ParseStream, token};
 
 use crate::{
-    Generate, Help,
-    decls::{CMD, EXTERNAL_DECL, FLAG_MOD, LITERAL, NEST, SKIP},
-    fields, lookup_op,
+    attr::{lookup_decl, lookup_op, parse_attr},
+    decls::{CMD, EXTERNAL_DECL, FLAG_MOD, Generate, LITERAL, NEST, SKIP},
+    fields,
+    help::Help,
     outer::{Trigger, parse_command, parse_construct, parse_nested},
     postpr::Postpr,
     split_attrs,
@@ -51,17 +52,15 @@ pub(crate) fn parse_inner(input: ParseStream) -> syn::Result<(Ident, TokenStream
         braced!(content in input);
         let mut branches = Vec::new();
         while !content.is_empty() {
-            use syn::parse::Parser as _;
             let (help, bpaf) = split_attrs(content.call(Attribute::parse_outer)?)?;
-            (|input: ParseStream| {
-                let skipped = lookup_op(&[SKIP], input)?.is_some();
+            parse_attr(bpaf, |input| {
+                let skipped = lookup_decl(&SKIP, input)?.is_some();
                 let body = parse_variant(help, input, &ty, &content)?;
                 if !skipped {
                     branches.push(body);
                 }
                 Ok(())
-            })
-            .parse2(bpaf)?
+            })?;
         }
         if branches.is_empty() {
             Err(Error::new_spanned(ty, "enum with no branches?"))
@@ -69,14 +68,14 @@ pub(crate) fn parse_inner(input: ParseStream) -> syn::Result<(Ident, TokenStream
             Ok((ty, branches.remove(0)))
         } else {
             let span = Span::call_site();
-            let mut make = TokenStream::new(); // declare variant
-            let mut plop = TokenStream::new(); // combine variants together
+            let mut decls = TokenStream::new(); // declare variant
+            let mut args = TokenStream::new(); // combine variants together
             for (ix, var) in branches.iter().enumerate() {
                 let name = Ident::new(&format!("alt{ix}"), span);
-                make.extend(quote::quote!(let #name = #var; ));
-                plop.extend(quote::quote!(#name,));
+                decls.extend(quote::quote!(let #name = #var; ));
+                args.extend(quote::quote!(#name,));
             }
-            Ok((ty, quote::quote! {{ #make ::bpaf::construct!([ #plop ])}}))
+            Ok((ty, quote::quote! {{ #decls ::bpaf::construct!([ #args ])}}))
         }
     } else {
         Err(lookahead.error())
@@ -89,8 +88,8 @@ fn struct_or_variant(
     name: TokenStream,
     input: ParseStream,
 ) -> syn::Result<TokenStream> {
-    let mut calc = TokenStream::new();
-    let mut plop = TokenStream::new();
+    let mut decls = TokenStream::new();
+    let mut args = TokenStream::new();
     let mut cnt = 0;
     while !input.is_empty() {
         let (name, body) = if named {
@@ -100,17 +99,17 @@ fn struct_or_variant(
             (name, fields::parse_unnamed(input)?)
         };
         cnt += 1;
-        calc.extend(quote::quote! { let #name = #body; });
-        plop.extend(quote::quote! { #name, });
+        decls.extend(quote::quote! { let #name = #body; });
+        args.extend(quote::quote! { #name, });
     }
-    let plop = if named {
-        quote!({ #plop })
+    let args = if named {
+        quote!({ #args })
     } else {
-        quote!(( #plop ))
+        quote!(( #args ))
     };
     Ok(quote! {{
-        #calc
-        ::bpaf::construct!(#name #plop)
+        #decls
+        ::bpaf::construct!(#name #args)
     }})
 }
 
@@ -192,13 +191,13 @@ fn parse_variant(
     if let Some(ext) = lookup_op(EXTERNAL_DECL, bpaf)? {
         let fname = snake_case_ident(&ident);
         Ok(ext.unwrap_or_else(|| quote!(#fname())))
-    } else if let Some(cmd) = lookup_op(&[CMD], bpaf)? {
+    } else if let Some(cmd) = lookup_decl(&CMD, bpaf)? {
         let inner = payload.into_parser();
         Ok(parse_command(doc, genr, cmd, &ident, inner, bpaf)?.expr())
-    } else if lookup_op(&[NEST], bpaf)?.is_some() {
+    } else if lookup_decl(&NEST, bpaf)?.is_some() {
         let inner = payload.into_parser();
         Ok(parse_nested(doc, genr, &ident, Trigger::Named, inner, bpaf)?.expr())
-    } else if let Some(lit) = lookup_op(&[LITERAL], bpaf)? {
+    } else if let Some(lit) = lookup_decl(&LITERAL, bpaf)? {
         let inner = payload.into_parser();
         let trigger = Trigger::Literal(lit);
         Ok(parse_nested(doc, genr, &ident, trigger, inner, bpaf)?.expr())
