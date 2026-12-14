@@ -11,15 +11,12 @@ pub(crate) enum Shape {
 
 impl Shape {
     pub(crate) fn make(ty: &Type) -> Self {
-        fn one_fish(x: &PathArguments) -> Option<&Type> {
-            if let PathArguments::AngleBracketed(arg) = x
-                && arg.args.len() == 1
-                && let Some(syn::GenericArgument::Type(ty)) = arg.args.first()
-            {
-                Some(ty)
-            } else {
-                None
-            }
+        fn has_one_type_arg(args: &PathArguments) -> bool {
+            matches!(
+                args,
+                PathArguments::AngleBracketed(arg) if arg.args.len() == 1
+                    && matches!(arg.args.first(), Some(syn::GenericArgument::Type(_)))
+            )
         }
 
         fn try_make(ty: &Type) -> Option<Shape> {
@@ -34,11 +31,9 @@ impl Shape {
                 _ => return None,
             };
             if last.ident == "Vec" {
-                one_fish(&last.arguments)?;
-                Some(Shape::Multiple)
+                has_one_type_arg(&last.arguments).then_some(Shape::Multiple)
             } else if last.ident == "Option" {
-                one_fish(&last.arguments)?;
-                Some(Shape::Optional)
+                has_one_type_arg(&last.arguments).then_some(Shape::Optional)
             } else if last.ident == "bool" {
                 Some(Shape::Bool)
             } else {
