@@ -16,7 +16,7 @@ use crate::{
     utils::{ident_to_long, to_kebab_case},
 };
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) enum Name {
     Short(LitChar),
     Long(LitStr),
