@@ -5,47 +5,14 @@ use quote::quote;
 use syn::parse::ParseStream;
 
 use crate::{
+    attr::lookup_op,
     decls::{POSTPR_DECL, Post},
-    lookup_op,
 };
-
-/// Effect of a type-changing postprocessing operation on the output type
-enum PostType {
-    /// Doesn't change the output type
-    Keep,
-    /// Changes the output type to a known one, given as a turbofish
-    Known(TokenStream),
-    /// Changes the output type to one that has to be inferred. The tokens are
-    /// used to point at the offending operation when a known type is required.
-    Unknown(TokenStream),
-}
 
 fn untyped_postpr_error(ts: &TokenStream) -> syn::Error {
     let msg = "All transforming operations must specify the output type \
                        with turbo fish, try adding `::<Type>` before parens";
     syn::Error::new_spanned(ts, msg)
-}
-
-fn postpr_w_type(input: ParseStream, to_body: &mut TokenStream) -> syn::Result<Option<PostType>> {
-    if let Some(pp) = lookup_op(POSTPR_DECL, input)? {
-        let post = match pp {
-            Post::KeepType(ts) => {
-                to_body.extend(ts);
-                PostType::Keep
-            }
-            Post::ChangeTypeKnown { ts, ty } => {
-                to_body.extend(ts);
-                PostType::Known(quote!(#ty))
-            }
-            Post::ChangeTypeUnknown(ts) => {
-                to_body.extend(ts.clone());
-                PostType::Unknown(ts)
-            }
-        };
-        Ok(Some(post))
-    } else {
-        Ok(None)
-    }
 }
 
 /// Accumulates type-changing postprocessing annotations together with the
@@ -73,13 +40,17 @@ impl Postpr {
     /// with one. An untyped type change is recorded and reported by
     /// [`Self::oty`].
     pub(crate) fn lookup(&mut self, input: ParseStream) -> syn::Result<bool> {
-        let Some(post) = postpr_w_type(input, &mut self.body)? else {
+        let Some(post) = lookup_op(POSTPR_DECL, input)? else {
             return Ok(false);
         };
         match post {
-            PostType::Keep => {}
-            PostType::Known(t) => self.oty = t,
-            PostType::Unknown(ts) => {
+            Post::KeepType(ts) => self.body.extend(ts),
+            Post::ChangeTypeKnown { ts, ty } => {
+                self.body.extend(ts);
+                self.oty = quote!(#ty);
+            }
+            Post::ChangeTypeUnknown(ts) => {
+                self.body.extend(ts.clone());
                 self.untyped.get_or_insert(ts);
             }
         }
