@@ -1,7 +1,7 @@
 //! Shared help and doc comment helpers.
 
+use crate::attr::{lookup_decl, lookup_op};
 use crate::decls::{GROUP_HELP_DECL, HELP_DECL, HELP3, Help3Op, IGNORE_RUSTDOC};
-use crate::lookup_op;
 use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
 
@@ -44,7 +44,7 @@ impl Help3 {
                 Help3Op::Header(ts) => self.header = Some(ts),
                 Help3Op::Footer(ts) => self.footer = Some(ts),
             }
-        } else if lookup_op(&[IGNORE_RUSTDOC], input)?.is_some() {
+        } else if lookup_decl(&IGNORE_RUSTDOC, input)?.is_some() {
             self.help.clear();
         } else {
             return Ok(false);
@@ -129,7 +129,7 @@ impl Help {
         };
         if let Some(ts) = lookup_op(decls, input)? {
             self.custom = Some(ts);
-        } else if lookup_op(&[IGNORE_RUSTDOC], input)?.is_some() {
+        } else if lookup_decl(&IGNORE_RUSTDOC, input)?.is_some() {
             self.doc.clear();
         } else {
             return Ok(false);
