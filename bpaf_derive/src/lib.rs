@@ -21,12 +21,8 @@ mod help;
 
 mod body;
 
-use crate::decls::{Generate, NAME_DECL, OPTION_PARSER};
-use crate::fields::{Name, push, resolve_name};
-use crate::help::{Help, Help3};
 use crate::outer::parse_outer;
 use crate::utils::doc_comment;
-use crate::utils::ident_to_long;
 use proc_macro2::TokenStream;
 use syn::{Attribute, Error};
 

@@ -5,12 +5,16 @@ use quote::quote;
 use syn::{Attribute, LitStr, Visibility, parse::ParseStream};
 
 use crate::{
-    Generate, Help, Help3, NAME_DECL, Name, OPTION_PARSER, body,
-    decls::{COMMAND_DECL, OPTION_PARSER_TOP, OUTER_KIND, OuterKind},
-    ident_to_long, lookup_op,
+    attr::{lookup_op, parse_attr},
+    body,
+    decls::{
+        COMMAND_DECL, Generate, NAME_DECL, OPTION_PARSER, OPTION_PARSER_TOP, OUTER_KIND, OuterKind,
+    },
+    fields::{Name, push, resolve_name},
+    help::{Help, Help3},
     postpr::Postpr,
-    push, resolve_name, split_attrs,
-    utils::snake_case_ident,
+    split_attrs,
+    utils::{ident_to_long, snake_case_ident},
 };
 
 /// Handler for top level `#[bpaf(...)]`
@@ -25,8 +29,7 @@ pub(crate) fn parse_outer(input: ParseStream) -> syn::Result<proc_macro2::TokenS
         vis: Some(vis),
         name: snake_case_ident(&oty),
     };
-    use syn::parse::Parser;
-    (|stream: ParseStream| match lookup_op(OUTER_KIND, stream)? {
+    parse_attr(bpaf, |stream| match lookup_op(OUTER_KIND, stream)? {
         Some(OuterKind::Options { cargo_helper }) => {
             if let Some(ch) = cargo_helper {
                 body = quote::quote!(::bpaf::cargo_helper(#ch, #body));
@@ -48,7 +51,6 @@ pub(crate) fn parse_outer(input: ParseStream) -> syn::Result<proc_macro2::TokenS
             parse_construct(doc, generate, oty, body, stream)?.render_fn()
         }
     })
-    .parse2(bpaf)
 }
 
 /// Render a mode's expression as a generated function, erroring out when the
@@ -78,7 +80,9 @@ fn parse_option_parser(
     let mut to_opts = TokenStream::new();
     loop {
         if generate.lookup(input)? || help.lookup(input)? || post.lookup(input)? {
-        } else if let Some(ts) = lookup_op(OPTION_PARSER, input)? {
+            continue;
+        }
+        if let Some(ts) = lookup_op(OPTION_PARSER, input)? {
             to_opts.extend(ts);
         } else if let Some(ts) = lookup_op(OPTION_PARSER_TOP, input)? {
             to_opts.extend(ts);
