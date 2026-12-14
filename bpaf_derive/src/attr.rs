@@ -63,6 +63,19 @@ pub(crate) struct Decl<T: 'static> {
     pub(crate) op: &'static [Arg<T>],
 }
 
+/// Run an annotation parser over the tokens collected from `#[bpaf(...)]`.
+pub(crate) fn parse_attr<T>(
+    tokens: TokenStream,
+    parser: impl FnOnce(ParseStream) -> syn::Result<T>,
+) -> syn::Result<T> {
+    syn::parse::Parser::parse2(parser, tokens)
+}
+
+/// Look up a single operation.
+pub(crate) fn lookup_decl<T>(decl: &Decl<T>, input: ParseStream) -> syn::Result<Option<T>> {
+    lookup_op(std::slice::from_ref(decl), input)
+}
+
 /// Look up an operation from a set of possible ops.
 ///
 /// Returns None without consuming anything if the input doesn't start with one.

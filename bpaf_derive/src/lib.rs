@@ -30,7 +30,7 @@ use crate::utils::ident_to_long;
 use proc_macro2::TokenStream;
 use syn::{Attribute, Error};
 
-use crate::attr::{Decl, lookup_op};
+use crate::attr::lookup_op;
 
 /// Derive macro for bpaf command line parser
 ///

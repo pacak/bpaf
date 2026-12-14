@@ -1,18 +1,15 @@
 use proc_macro2::{Ident, Span, TokenStream};
-use syn::{
-    Attribute, Error, LitChar, LitStr, Type, Visibility,
-    parse::{ParseStream, Parser},
-    token,
-};
+use syn::{Attribute, Error, LitChar, LitStr, Type, Visibility, parse::ParseStream, token};
 
 use crate::{
-    Decl, Help,
+    attr::{Decl, lookup_decl, lookup_op, parse_attr},
     decls::{
         ANY_MOD, ARG_MOD, ENV_DECL, EXTERNAL_DECL, FLAG_MOD, FREE_DECL, LITERAL, NAME_DECL,
         NAMED_DECL, POS_MOD, POSTPR_DECL, Post, REPETITION_DECL,
     },
     field::Shape,
-    lookup_op, split_attrs,
+    help::Help,
+    split_attrs,
     utils::{ident_to_long, to_kebab_case},
 };
 
@@ -107,7 +104,7 @@ fn parse_names_inner(
     let mut env = false;
     loop {
         let span = input.span();
-        if allow_literal && let Some(name) = lookup_op(&[LITERAL], input)? {
+        if allow_literal && let Some(name) = lookup_decl(&LITERAL, input)? {
             if literal || !body.is_empty() {
                 return Err(Error::new(span, "`literal` must be the first name"));
             }
@@ -182,7 +179,7 @@ pub(crate) fn parse_named(input: ParseStream) -> syn::Result<(Ident, TokenStream
     let ty = input.parse::<Type>()?;
     input.parse::<Option<token::Comma>>()?;
 
-    let ts = (|stream: ParseStream| parse_field(doc, Some(&name), &ty, stream)).parse2(attr)?;
+    let ts = parse_attr(attr, |stream| parse_field(doc, Some(&name), &ty, stream))?;
     Ok((name, ts))
 }
 
@@ -190,7 +187,7 @@ pub(crate) fn parse_unnamed(input: ParseStream) -> syn::Result<TokenStream> {
     let (doc, attr) = preamble(input)?;
     let ty = input.parse::<Type>()?;
     input.parse::<Option<token::Comma>>()?;
-    let ts = (|stream: ParseStream| parse_field(doc, None, &ty, stream)).parse2(attr)?;
+    let ts = parse_attr(attr, |stream| parse_field(doc, None, &ty, stream))?;
     Ok(ts)
 }
 
@@ -208,20 +205,11 @@ pub(crate) enum ConsumerKind {
 }
 
 impl ConsumerKind {
-    /// Whether the derive attaches `.help(...)` to this consumer. `external`
-    /// returns a parser whose shape we can't inspect; `pure`/`pure_with` are
-    /// intentionally not shown in the help output.
-    fn accepts_help(&self) -> bool {
-        !matches!(
-            self,
-            ConsumerKind::External | ConsumerKind::Pure | ConsumerKind::PureWith
-        )
-    }
-
-    /// Whether an `Option<_>`/`Vec<_>` field may be mapped to `.optional()`/
-    /// `.many()`. `external` hides the parsed type, and repeating `pure`/
-    /// `pure_with` is meaningless.
-    fn accepts_implicit_repeat(&self) -> bool {
+    /// Whether the derive may attach `.help(...)`, `.optional()` or `.many()`.
+    /// `external` returns a parser whose shape we can't inspect; `pure`/
+    /// `pure_with` produce a value without parsing, so repeating them is
+    /// meaningless and they are not shown in the help output.
+    fn supports_help_and_repeat(&self) -> bool {
         !matches!(
             self,
             ConsumerKind::External | ConsumerKind::Pure | ConsumerKind::PureWith
@@ -292,8 +280,6 @@ fn resolve_consumer(
     let mut body = TokenStream::new();
     let mut has_name = false;
     let mut consumer = None;
-    let mut consumer_kind = None;
-    let mut consumer_span = None;
     let mut literal = false;
     let mut literal_span = None;
     let mut has_env = false;
@@ -332,9 +318,7 @@ fn resolve_consumer(
             let msg = "Only one consumer per attribute is allowed!";
             return Err(Error::new(span, msg));
         }
-        consumer = Some(ts);
-        consumer_kind = Some(ckind);
-        consumer_span = Some(span);
+        consumer = Some((ckind, ts, span));
     }
 
     if named {
@@ -345,9 +329,9 @@ fn resolve_consumer(
                     use `switch`, `flag` or `req_flag` instead",
             ));
         }
-        if literal && matches!(consumer_kind, Some(ConsumerKind::Argument)) {
+        if literal && let Some((ConsumerKind::Argument, _, span)) = &consumer {
             return Err(Error::new(
-                consumer_span.unwrap_or_else(|| input.span()),
+                *span,
                 "Can't combine `literal` with `argument`, \
                     use `switch`, `flag` or `req_flag` instead",
             ));
@@ -355,10 +339,7 @@ fn resolve_consumer(
         default_name(&mut body, has_name, field, input.span())?;
         let implicit = consumer.is_none();
         let (kind, consumer) = match consumer {
-            Some(consumer) => (
-                consumer_kind.expect("consumer kind is set with a consumer"),
-                consumer,
-            ),
+            Some((kind, consumer, _)) => (kind, consumer),
             None if literal => literal_implied(sha, literal_span.unwrap_or_else(|| input.span()))?,
             None => (default_kind, default_consumer),
         };
@@ -433,8 +414,9 @@ fn parse_postprocessing(
     input: ParseStream,
 ) -> syn::Result<(TokenStream, TokenStream, bool)> {
     let mut postpr = TokenStream::new();
+    let supports_help_and_repeat = kind.supports_help_and_repeat();
     let mut implicit_repeat =
-        kind.accepts_implicit_repeat() && matches!(sha, Shape::Optional | Shape::Multiple);
+        supports_help_and_repeat && matches!(sha, Shape::Optional | Shape::Multiple);
     let mut help = Help::help(doc);
 
     while !input.is_empty() {
@@ -455,7 +437,7 @@ fn parse_postprocessing(
         }
     }
 
-    let help = if kind.accepts_help() {
+    let help = if supports_help_and_repeat {
         quote::quote!(#help)
     } else {
         TokenStream::new()
