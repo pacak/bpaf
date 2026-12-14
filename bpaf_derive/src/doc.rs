@@ -236,22 +236,17 @@ At the outer level you can specify [shared top level annotations](#shared) to ch
     Ok(doc.finish())
 }
 
-/// Accumulates the generated markdown and keeps track of the used slugs, the
-/// link targets that have to resolve to them and the keywords already listed
-/// in the current section.
+/// Accumulates the generated markdown and keeps track of the used section slugs.
 #[derive(Default)]
 struct Doc {
     out: String,
     slugs: HashSet<&'static str>,
-    links: HashSet<String>,
-    seen: HashSet<String>,
 }
 
 impl Doc {
     /// Writes a markdown heading with its title wrapped in an anchor.
     fn heading(&mut self, title: &str, slug: &'static str) -> std::fmt::Result {
         assert!(self.slugs.insert(slug), "duplicate section title `{title}`");
-        self.seen.clear();
         writeln!(self, "\n## <a id=\"{slug}\">{title}</a>\n",)?;
         Ok(())
     }
@@ -271,14 +266,8 @@ impl Doc {
         Ok(())
     }
 
-    /// Returns the generated markdown, checking that every link resolves.
+    /// Returns the generated markdown.
     fn finish(self) -> String {
-        for link in &self.links {
-            assert!(
-                self.slugs.contains(link.as_str()),
-                "link target `{link}` has no matching section"
-            );
-        }
         self.out
     }
 }
