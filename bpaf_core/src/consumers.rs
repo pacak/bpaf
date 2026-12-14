@@ -9,19 +9,29 @@ use crate::{
 
 use super::*;
 
+/// Marker: an environment variable was attached to a parser
+#[derive(Debug, Clone)]
+pub enum HasEnv {}
+
+/// Marker: no environment variable is attached to a parser
+#[derive(Debug, Clone)]
+pub enum NoEnv {}
+
 /// Precursor for named parsers - flags, switches, etc
 ///
 /// Create with [`short`], [`long`] or [`env()`]
 ///
 #[doc = example_cd!("named")]
 #[derive(Debug, Clone)]
-pub struct Named {
+pub struct Named<K = NoEnv> {
     pub(crate) names: Vec<Name<'static>>,
     pub(crate) env: Vec<&'static str>,
     pub(crate) help: Option<&'static str>,
+    /// Marker that prevents `.nest()` on a trigger with env vars
+    has_env: PhantomData<fn() -> K>,
 }
 
-impl Named {
+impl<K> Named<K> {
     pub(crate) fn get_short_and_long(&self) -> (Option<char>, Option<&Cow<'static, str>>) {
         let mut short = None;
         let mut long = None;
@@ -68,17 +78,18 @@ impl Named {
 
 /// A builder for a flag or an option-argument that starts with a short name (`-v`)
 #[doc = example_cd!("named")]
-pub fn short(name: char) -> Named {
+pub fn short(name: char) -> Named<NoEnv> {
     Named {
         names: vec![Name::Short(name)],
         env: Vec::new(),
         help: None,
+        has_env: PhantomData,
     }
 }
 
 /// A builder for a flag or an option-argument that starts with a long name (`--flag`)
 #[doc = example_cd!("named")]
-pub fn long<N>(name: N) -> Named
+pub fn long<N>(name: N) -> Named<NoEnv>
 where
     N: Into<Cow<'static, str>>,
 {
@@ -86,20 +97,25 @@ where
         names: vec![Name::Long(name.into())],
         env: Vec::new(),
         help: None,
+        has_env: PhantomData,
     }
 }
 
 /// A builder for a flag or an option-argument that reads an environment variable
+///
+/// Unlike a parser created with [`short`] or [`long`], the result can't be used as
+/// a [`Named::nest`] trigger.
 #[doc = example_cd!("named")]
-pub fn env(name: &'static str) -> Named {
+pub fn env(name: &'static str) -> Named<HasEnv> {
     Named {
         names: Vec::new(),
         env: vec![name],
         help: None,
+        has_env: PhantomData,
     }
 }
 
-impl Named {
+impl<K> Named<K> {
     /// Add a short name (`-f`) to a flag or an option-argument
     #[doc = example_cd!("named")]
     pub fn short(mut self, name: char) -> Self {
@@ -115,10 +131,23 @@ impl Named {
     }
 
     /// Add an environment variable check to a flag or an option-argument
+    ///
+    /// The parser can't be used as a [`Named::nest`] trigger later, see
+    /// [`env()`] for details.
     #[doc = example_cd!("named")]
-    pub fn env(mut self, name: &'static str) -> Self {
+    pub fn env(mut self, name: &'static str) -> Named<HasEnv> {
         self.env.push(name);
-        self
+        self.recast()
+    }
+
+    /// Rebuild the parser with a different state marker, keeping everything else as is
+    fn recast<K2>(self) -> Named<K2> {
+        Named {
+            names: self.names,
+            env: self.env,
+            help: self.help,
+            has_env: PhantomData,
+        }
     }
 
     /// Add a help message for this flag or option-argument
@@ -139,7 +168,7 @@ impl Named {
         Flag {
             present: true,
             absent: Some(false),
-            named: self,
+            named: self.recast(),
         }
     }
     /// Map the presence or absence of a named item to one of two values
@@ -149,7 +178,7 @@ impl Named {
         Flag {
             present,
             absent: Some(absent),
-            named: self,
+            named: self.recast(),
         }
     }
 
@@ -160,7 +189,7 @@ impl Named {
         Flag {
             present,
             absent: None,
-            named: self,
+            named: self.recast(),
         }
     }
 
@@ -175,17 +204,39 @@ impl Named {
     #[doc = example_cd!("argument")]
     pub fn argument<T>(self, metavar: &'static str) -> Argument<BasicArgument<T>> {
         Argument(BasicArgument {
-            named: self,
+            named: self.recast(),
             metavar: Metavar(metavar),
             ctx: PhantomData,
             adjacent: false,
         })
     }
+}
 
+/// Marker trait for the parsers that can be used as a [`Named::nest`] trigger
+///
+/// Implemented for [`NoEnv`] only. An environment variable matches at any position,
+/// so a parser that contains the env can't be used for any `nest` trigger.
+///
+/// This is an implementation detail just to have `diagnostic::on_unimplemented`.
+/// Pay no attention to the man behind the curtain.
+#[diagnostic::on_unimplemented(
+    message = "`env(...)` parsers cannot be used with `nest`",
+    note = "`nest` needs a fixed trigger position, give the parser a name with \
+            just `short(...)` or `long(...)` instead"
+)]
+pub trait NestTrigger {}
+
+impl NestTrigger for NoEnv {}
+
+impl<K> Named<K> {
     /// Consume the named item and run an inner parser on the following items
     ///
+    /// The trigger must not have any environment variable attached ([`env()`], [`Named::env`]).
     #[doc = example_cd!("nest")]
-    pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T> {
+    pub fn nest<T: 'static, P: Parser<Output = T> + 'static>(self, inner: P) -> Nested<T>
+    where
+        K: NestTrigger,
+    {
         Nested {
             outer: self.req_flag(()).into_box(),
             inner: inner.into_box(),

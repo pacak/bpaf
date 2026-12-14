@@ -74,8 +74,9 @@ pub mod api {
         pub use crate::{
             anything::{AnyCheck, Anything},
             consumers::{
-                Argument, ArgumentLike, BasicArgument, Fail, Flag, Keyword, Leftovers, Literal,
-                Named, NegArgument, OnMissingValue, Positional, PosixPos, Pure, PureWith,
+                Argument, ArgumentLike, BasicArgument, Fail, Flag, HasEnv, Keyword, Leftovers,
+                Literal, Named, NegArgument, NestTrigger, NoEnv, OnMissingValue, Positional,
+                PosixPos, Pure, PureWith,
             },
         };
     }
