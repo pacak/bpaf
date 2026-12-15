@@ -573,6 +573,12 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         ],
     },
     Decl {
+        name: "anchor_start",
+        descr: "only accept this parser at the start of the command line, \
+            see [`Parser::anchor_start`](crate::Parser::anchor_start)",
+        op: &[Arg::Bare(|| Post::KeepType(quote::quote!(.anchor_start())))],
+    },
+    Decl {
         name: "boxed",
         descr: "box the parser to reduce the type size",
         op: &[Arg::Bare(|| Post::KeepType(quote::quote!(.into_box())))],
