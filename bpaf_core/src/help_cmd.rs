@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use crate::{
     Ctx, Error, Item, OsStr, Parser, VKind, VisitGroup, Visited, Visitor, error::ParseFailure,
-    positional,
+    macros::example_cd, positional,
 };
 
 fn find_cmd<'a>(name: &str, parser: &'a dyn Visited) -> Option<&'a dyn Visited> {
@@ -82,7 +82,13 @@ impl<T: 'static, I: Parser<Output = Vec<String>>> Parser for HelpCmd<I, T> {
     }
 }
 
-/// Add a `help` command to this level
+/// Add a `help` subcommand to this level
+///
+/// Use [`help::command`](crate::help::command) to add this parser to the
+/// command list. The subcommand prints the help page for a command path or for
+/// the current level and never produces a value.
+///
+#[doc = example_cd!("help_command")]
 pub fn help_command<T: 'static>() -> impl Parser<Output = T> {
     HelpCmd {
         inner: positional::<String>("NAME")

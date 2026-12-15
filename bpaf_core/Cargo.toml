@@ -374,6 +374,14 @@ name = "command_derive"
 path = "examples/command/derive.rs"
 
 [[example]]
+name = "help_command"
+path = "examples/help_command/combo.rs"
+
+[[example]]
+name = "help_command_derive"
+path = "examples/help_command/derive.rs"
+
+[[example]]
 name = "cargo_helper"
 path = "examples/cargo_helper/combo.rs"
 
