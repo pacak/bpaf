@@ -155,7 +155,6 @@ pub mod __private {
         api::composite::Sum,
         ctx::Ctx,
         error::Error,
-        os_str::parse_os_str,
         tasks::{JoinHandle, Kind},
         traits::{BoxParser, Item, Leaf, Parser, VKind, VisitGroup, Visited, Visitor},
     };
