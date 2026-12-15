@@ -561,6 +561,12 @@ run another parser alongside this one and discard its value, see [`Parser::and_a
 - `and_also(IDENT)`
 - `and_also(EXPR)`
 
+### `anchor_start`
+
+
+only accept this parser at the start of the command line, see [`Parser::anchor_start`](crate::Parser::anchor_start)
+- `anchor_start`
+
 ### `boxed`
 
 
