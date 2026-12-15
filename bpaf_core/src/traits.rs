@@ -252,7 +252,15 @@ pub trait Parser {
         }
     }
 
-    /// Mark this parser as an anchor start parser.
+    /// Only accept this parser's item at the start of the command line
+    ///
+    /// The parser runs before the other parsers and doesn't skip over leading
+    /// items to find its own. Multiple anchored parsers run sequentially in the
+    /// order they appear, and each runs only once. Combine it with `optional`,
+    /// `switch` or `fallback` to make the anchored item optional.
+    ///
+    #[doc = example_cd!("anchor_start")]
+    #[doc = derive_ref!("anchor_start")]
     fn anchor_start(self) -> crate::adapters::AnchorStart<Self>
     where
         Self: Sized,

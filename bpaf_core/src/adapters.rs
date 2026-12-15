@@ -782,9 +782,9 @@ impl<P: Parser> Parser for OrExit<P> {
 }
 impl<P: Parser + Leaf> Leaf for OrExit<P> {}
 
-/// Run inner parser before and separately of everything else.
+/// Parser that only accepts its item at the start of the command line
 ///
-/// Multiple anchored parsers run sequentially, first encountered - first run
+/// Created with [`Parser::anchor_start`]
 pub struct AnchorStart<P> {
     pub(crate) inner: P,
 }
