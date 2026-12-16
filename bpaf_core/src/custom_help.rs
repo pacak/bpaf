@@ -139,6 +139,20 @@ impl<P: Parser, F: Fn(HelpItems) -> String> Parser for HelpCallback<P, F> {
     }
 }
 
+/// Collection of help entries to be rendered from a parser
+///
+/// Each entry describes one flag, argument, positional item, command, literal,
+/// nested parser, section, or pre-rendered text. `HelpItems` is passed to the
+/// callback in [`Parser::help_callback`];
+///
+/// Effectively a `Vec<HelpItem>` but with a few helpers and instances changed:
+/// - `Display` instance renders all the items inside unchanged,
+///   `.help_callback(|h| format!("{h}"))` is a no-op
+/// - [`HelpItems::flag`], etc helpers. return an inner item if it's the only one.
+///   Designed to help to change the appearance of a single item while giving
+///   access to names and help message.
+///
+/// [`Display`](std::fmt::Display) formatting with one entry per line.
 pub struct HelpItems<'a>(Vec<HelpItem<'a>>);
 
 impl<'a> std::fmt::Debug for HelpItems<'a> {
@@ -175,15 +189,29 @@ macro_rules! help_items_accessors {
 
 impl<'a> HelpItems<'a> {
     help_items_accessors! {
+        /// Return the flag item iff it is the only entry
         fn flag() -> Option<&FlagItem<'a>> = Flag;
+
+        /// Return the argument item iff it is the only entry
         fn arg() -> Option<&ArgItem<'a>> = Arg;
+
+        /// Return the positional item iff it is the only entry
         fn positional() -> Option<&PositionalItem<'a>> = Positional;
+
+        /// Return the command item iff it is the only entry
         fn command() -> Option<&CommandItem<'a>> = Command;
+
+        /// Return the literal item iff it is the only entry
         fn literal() -> Option<&LiteralItem<'a>> = Literal;
+
+        /// Return the nested item iff it is the only entry
         fn nested() -> Option<&NestedItem<'a>> = Nested;
+
+        /// Return the section item iff it is the only entry
         fn section() -> Option<&SectionItem<'a>> = Section;
     }
 
+    /// Return pre-rendered help text iff it is the only entry
     pub fn rendered(&self) -> Option<&str> {
         match self.0.as_slice() {
             [HelpItem::Rendered(text)] => Some(text.as_str()),
@@ -234,15 +262,35 @@ impl<'a> std::ops::Index<usize> for HelpItems<'a> {
 
 impl<P: Leaf, F> Leaf for HelpCallback<P, F> {}
 
+/// Single help entry collected from a parser
+///
+/// Each variant wraps a specific item type or pre-rendered text.
 #[derive(Debug, Clone)]
 pub enum HelpItem<'a> {
+    /// Named flag or switch
     Flag(FlagItem<'a>),
+
+    /// Named option that takes a value
     Arg(ArgItem<'a>),
+
+    /// Positional item
     Positional(PositionalItem<'a>),
+
+    /// Subcommand
     Command(CommandItem<'a>),
+
+    /// Literal argument
     Literal(LiteralItem<'a>),
+
+    /// Parser nested inside another parser
     Nested(NestedItem<'a>),
+
+    /// Custom help section
     Section(SectionItem<'a>),
+
+    /// Pre-rendered help text
+    ///
+    /// Produced by [`Parser::help_literal`] or [`Parser::help_callback`].
     Rendered(String),
 }
 
