@@ -16,9 +16,8 @@ pub(crate) enum Block {
     Same,
 }
 
-pub const T: &str = Style::Text.ansi();
-pub const L: &str = Style::Literal.ansi();
-pub const H: &str = Style::Header.ansi();
+pub(crate) const T: &str = Style::Text.ansi();
+pub(crate) const H: &str = Style::Header.ansi();
 
 impl TryFrom<u32> for Block {
     type Error = ();
