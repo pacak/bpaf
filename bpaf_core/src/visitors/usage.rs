@@ -12,10 +12,7 @@ impl Usage<'_> {
     pub(crate) fn render_to(&self, mut out: &mut String) {
         use std::fmt::Write as _;
 
-        use crate::console_writer::Style;
-        const L: &str = Style::Literal.ansi();
-        const M: &str = Style::Metavar.ansi();
-        const T: &str = Style::Text.ansi();
+        use crate::console_writer::{LITERAL as L, METAVAR as M, TEXT as T};
         // separator goes in front of group opening tags and in front of items, unless
         // this is a first group/item in a group or a line
         let mut first = true;

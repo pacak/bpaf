@@ -12,15 +12,12 @@
 //! sets the tabstop, does not obey newline separation rules.
 //! 3rd column - starts after the tabstop.
 
-const T: &str = Style::Text.ansi();
-const L: &str = Style::Literal.ansi();
-const H: &str = Style::Header.ansi();
-const M: &str = Style::Metavar.ansi();
-
 use super::ShortLong;
 use crate::{
     BoxParser, Item, VKind, Visited,
-    console_writer::{MAX_TAB, Style, Styled, char_width},
+    console_writer::{
+        HEADER as H, LITERAL as L, MAX_TAB, METAVAR as M, Styled, TEXT as T, char_width,
+    },
     custom_help::Block,
     miniansi::Frag,
     visitors::{VisitGroup, Visitor, usage::Usage},
@@ -142,8 +139,6 @@ impl Lit<'_> {
 
 impl std::fmt::Display for ShortLong<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        const L: &str = Style::Literal.ansi();
-        const T: &str = Style::Text.ansi();
         if f.alternate() {
             match self {
                 ShortLong::Short(s) => write!(f, "    {L}-{s}{T}"),

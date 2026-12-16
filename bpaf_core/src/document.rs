@@ -1,6 +1,6 @@
 use crate::{
     Item, Lit, Name, OptionParser, VKind,
-    console_writer::Style,
+    console_writer::{HEADER, LITERAL, Style, TEXT},
     help::Help,
     info::Info,
     miniansi::{Frag, split},
@@ -105,12 +105,10 @@ impl<'a> Documentation<'a> {
         let mut entries = Vec::with_capacity(entries_raw.len());
         for (path, entry, help) in entries_raw {
             let mut sec = HelpSections::collect(entry, help, &path);
-            const L: &str = Style::Literal.ansi();
-            const T: &str = Style::Text.ansi();
             sec.usage = if sec.usage.is_empty() {
-                format!("{L}{}{T}", self.title)
+                format!("{LITERAL}{}{TEXT}", self.title)
             } else {
-                format!("{L}{}{T} {}", self.title, sec.usage)
+                format!("{LITERAL}{}{TEXT} {}", self.title, sec.usage)
             };
             entries.push(DocEntry { path, sec });
         }
@@ -235,7 +233,7 @@ where
         if line.is_empty() {
             continue;
         }
-        if line.contains(Style::Header.ansi()) {
+        if line.contains(HEADER) {
             header(out, line)?;
         } else if let Some((tag, help)) = line.split_once('\t') {
             let mut continuations: Vec<&str> = Vec::new();
