@@ -254,17 +254,32 @@ impl<'a> FlagItem<'a> {
     }
 }
 
+fn write_help(f: &mut std::fmt::Formatter<'_>, help: Option<&str>) -> std::fmt::Result {
+    write!(f, "\t")?;
+    if let Some(help) = help {
+        write!(f, "{help}")?;
+    }
+    Ok(())
+}
+
+fn write_named_item(
+    f: &mut std::fmt::Formatter<'_>,
+    named: &crate::Named,
+    meta: Option<&crate::Metavar>,
+) -> std::fmt::Result {
+    write!(f, "{NAMED}")?;
+    if let Some(sl) = named.get_shortlong() {
+        write!(f, "{sl:#}")?;
+        if let Some(meta) = meta {
+            write!(f, "={meta}")?;
+        }
+    }
+    write_help(f, named.help)
+}
+
 impl std::fmt::Display for FlagItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{NAMED}")?;
-        if let Some(sl) = self.named.get_shortlong() {
-            write!(f, "{sl:#}")?;
-        }
-        write!(f, "\t")?;
-        if let Some(help) = self.named.help {
-            write!(f, "{help}")?;
-        }
-        Ok(())
+        write_named_item(f, self.named, None)
     }
 }
 
@@ -293,16 +308,7 @@ impl<'a> ArgItem<'a> {
 
 impl std::fmt::Display for ArgItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{NAMED}")?;
-        if let Some(sl) = self.named.get_shortlong() {
-            write!(f, "{sl:#}")?;
-            write!(f, "={}", self.meta)?;
-        }
-        write!(f, "\t")?;
-        if let Some(help) = self.named.help {
-            write!(f, "{help}")?;
-        }
-        Ok(())
+        write_named_item(f, self.named, Some(&self.meta))
     }
 }
 
@@ -324,13 +330,8 @@ impl<'a> PositionalItem<'a> {
 
 impl std::fmt::Display for PositionalItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{POS}")?;
-        write!(f, "    {}", self.meta)?;
-        write!(f, "\t")?;
-        if let Some(help) = self.help {
-            write!(f, "{help}")?;
-        }
-        Ok(())
+        write!(f, "{POS}    {}", self.meta)?;
+        write_help(f, self.help)
     }
 }
 
@@ -374,11 +375,7 @@ impl std::fmt::Display for CommandItem<'_> {
             .collect::<Vec<_>>()
             .join(", ");
         write!(f, "    {name}")?;
-        write!(f, "\t")?;
-        if let Some(help) = self.help {
-            write!(f, "{help}")?;
-        }
-        Ok(())
+        write_help(f, self.help)
     }
 }
 
