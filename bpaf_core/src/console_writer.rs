@@ -204,19 +204,32 @@ impl Colorscheme {
 }
 
 impl Style {
+    const ALL: [Style; 8] = [
+        Style::Text,
+        Style::Emphasis,
+        Style::Literal,
+        Style::Metavar,
+        Style::Header,
+        Style::Valid,
+        Style::Invalid,
+        Style::MonoTick,
+    ];
+
+    const ANSI: [&'static str; 8] = [
+        "\u{1B}[0m", // reset/normal
+        "\u{1B}[1m", // bold
+        "\u{1B}[2m", // faint
+        "\u{1B}[3m", // italic
+        "\u{1B}[4m", // underline
+        "\u{1B}[5m", // rapid blink
+        "\u{1B}[6m", // crossed-out
+        "\u{1B}[7m", // reverse video
+    ];
+
     /// Placeholder ANSI values
     pub const fn ansi(&self) -> &'static str {
         // https://en.wikipedia.org/wiki/ANSI_escape_code?useskin=vector#SGR
-        match self {
-            Style::Text => "\u{1B}[0m",     // reset/normal
-            Style::Emphasis => "\u{1B}[1m", // bold
-            Style::Literal => "\u{1B}[2m",  // faint
-            Style::Metavar => "\u{1B}[3m",  // italic
-            Style::Header => "\u{1B}[4m",   // underline
-            Style::Valid => "\u{1B}[5m",    // rapid blink
-            Style::Invalid => "\u{1B}[6m",  // crossed-out
-            Style::MonoTick => "\u{1B}[7m",
-        }
+        Self::ANSI[*self as usize]
     }
 }
 
@@ -224,21 +237,12 @@ impl TryFrom<u32> for Style {
     type Error = ();
 
     fn try_from(value: u32) -> Result<Self, Self::Error> {
-        match value {
-            0 => Ok(Style::Text),
-            1 => Ok(Style::Emphasis),
-            2 => Ok(Style::Literal),
-            3 => Ok(Style::Metavar),
-            4 => Ok(Style::Header),
-            5 => Ok(Style::Valid),
-            6 => Ok(Style::Invalid),
-            7 => Ok(Style::MonoTick),
-            _ => Err(()),
-        }
+        Style::ALL.get(value as usize).copied().ok_or(())
     }
 }
 
 /// A category of output that has its own color in a [`Colorscheme`]
+#[repr(u8)]
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum Style {
     /// Plain text, no decorations
@@ -308,6 +312,16 @@ mod tests {
         let reset = Colorscheme::DULL[Style::Text];
         assert!(second.starts_with(em));
         assert!(second.ends_with(&format!("{long_a}{reset}")));
+    }
+
+    #[test]
+    fn style_codes_roundtrip() {
+        for (code, style) in Style::ALL.iter().enumerate() {
+            assert_eq!(*style as usize, code);
+            assert_eq!(style.ansi(), Style::ANSI[code]);
+            assert_eq!(Style::try_from(code as u32), Ok(*style));
+        }
+        assert_eq!(Style::try_from(Style::ALL.len() as u32), Err(()));
     }
 
     #[test]
