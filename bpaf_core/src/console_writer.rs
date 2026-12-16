@@ -226,7 +226,30 @@ impl Style {
         "\u{1B}[7m", // reverse video
     ];
 
-    /// Placeholder ANSI values
+    /// Return the internal marker sequence used to tag this style
+    ///
+    /// These ANSI escape code-like sequences are used by bpaf for internal
+    /// representation at runtime and will be mapped to the final color
+    /// with the corresponding [`Colorscheme`] entry or stripped in monochrome
+    /// mode. They are not final terminal colors.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use bpaf::help::Style;
+    ///
+    /// assert_eq!(Style::Header.ansi(), "\u{1B}[4m");
+    /// ```
+    ///
+    /// Codes are stable, so it is safe to use string values in help messages
+    /// or [`Parser::help_literal`](crate::Parser::help_literal) strings.
+    ///
+    /// ```no_run
+    /// use bpaf::*;
+    /// // values are taken from `Style::Emphasis.ansi()` and `Style::Text.ansi()`
+    ///
+    /// let parser = short('p').switch().help("Help with \u{1B}[1memphasis\u{1B}[0m");
+    /// ```
     pub const fn ansi(&self) -> &'static str {
         // https://en.wikipedia.org/wiki/ANSI_escape_code?useskin=vector#SGR
         Self::ANSI[*self as usize]
@@ -241,32 +264,53 @@ impl TryFrom<u32> for Style {
     }
 }
 
-/// A category of output that has its own color in a [`Colorscheme`]
+/// Semantic category of rendered help or error output
+///
+/// Each fragment of help or error output is tagged with a `Style`. Renderers map
+/// the style to an ANSI sequence using [`Colorscheme`] or strip styling in
+/// monochrome mode.
 #[repr(u8)]
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum Style {
-    /// Plain text, no decorations
+    /// Plain text without decorations
+    ///
+    /// Used as the base style and to reset formatting.
     Text,
 
-    /// Word with emphasis - things like "Usage", "Available options", etc
+    /// Emphasized words such as help headings and labels
+    ///
+    /// Used for things like "Usage" and "Available options".
     Emphasis,
 
-    /// Something user needs to type literally - command names, etc
+    /// Literal tokens the user should type
+    ///
+    /// Used for flag, command, and literal argument names.
     Literal,
 
-    /// Metavar placeholder - something user needs to replace with own input
+    /// Placeholder for a value supplied by the user
+    ///
+    /// Used for metavars such as `FILE` or `ARG`.
     Metavar,
 
     /// Section header
+    ///
+    /// Used for headings such as custom help sections.
     Header,
 
-    /// Valid input given by user
+    /// Valid user input
+    ///
+    /// Used in error messages to highlight accepted values and flags.
     Valid,
 
-    /// Invalid input given by user - used to display invalid parts of the input
+    /// Invalid user input
+    ///
+    /// Used in error messages to highlight rejected or unknown values.
     Invalid,
 
-    /// Backtick that gets inserted only in monochrome mode
+    /// Quote marker inserted only in monochrome output
+    ///
+    /// Rendered as a single quote in monochrome output and hidden
+    /// when colors are enabled.
     MonoTick,
 }
 
