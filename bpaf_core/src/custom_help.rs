@@ -131,7 +131,7 @@ impl<P: Parser, F: Fn(HelpItems) -> String> Parser for HelpCallback<P, F> {
         if visitor.identify() == VKind::Help {
             let items = collect_help_items(&self.inner);
             visitor.item(Item::Rendered {
-                text: &(self.cb)(HelpItems(items)),
+                text: &(self.cb)(items),
             });
         } else {
             self.inner.visit(visitor)
@@ -406,7 +406,7 @@ impl<'a> CommandItem<'a> {
         lit_names(self.names)
     }
 
-    pub fn items(&self) -> Vec<HelpItem<'a>> {
+    pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
     }
 }
@@ -482,7 +482,7 @@ impl<'a> Visited for NestedItem<'a> {
 
 impl<'a> NestedItem<'a> {
     pub fn items(&self) -> HelpItems<'a> {
-        HelpItems(collect_help_items(self.inner))
+        collect_help_items(self.inner)
     }
 
     pub fn usage(&self) -> String {
@@ -588,7 +588,7 @@ impl<'a> SectionItem<'a> {
         self.descr
     }
 
-    pub fn items(&self) -> Vec<HelpItem<'a>> {
+    pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
     }
 }
@@ -627,7 +627,7 @@ impl std::fmt::Display for HelpItem<'_> {
     }
 }
 
-fn collect_help_items<'a>(inner: &'a dyn Visited) -> Vec<HelpItem<'a>> {
+fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
     struct Collector<'a> {
         items: Vec<HelpItem<'a>>,
     }
@@ -691,7 +691,7 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> Vec<HelpItem<'a>> {
 
     let mut collector = Collector { items: vec![] };
     inner.vi(&mut collector);
-    collector.items
+    HelpItems(collector.items)
 }
 
 pub struct Section<'a>(pub &'a str);
