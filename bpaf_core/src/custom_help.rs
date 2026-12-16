@@ -127,54 +127,32 @@ impl std::fmt::Display for HelpItems<'_> {
     }
 }
 
+macro_rules! help_items_accessors {
+    ($(
+        $(#[$meta:meta])*
+        fn $name:ident() -> Option<&$item:ty> = $variant:ident;
+    )*) => {
+        $(
+            $(#[$meta])*
+            pub fn $name(&self) -> Option<&$item> {
+                match self.0.as_slice() {
+                    [HelpItem::$variant(item)] => Some(item),
+                    _ => None,
+                }
+            }
+        )*
+    };
+}
+
 impl<'a> HelpItems<'a> {
-    pub fn flag(&self) -> Option<&FlagItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Flag(item)] => Some(item),
-            _ => None,
-        }
-    }
-
-    pub fn arg(&self) -> Option<&ArgItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Arg(item)] => Some(item),
-            _ => None,
-        }
-    }
-
-    pub fn positional(&self) -> Option<&PositionalItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Positional(item)] => Some(item),
-            _ => None,
-        }
-    }
-
-    pub fn command(&self) -> Option<&CommandItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Command(item)] => Some(item),
-            _ => None,
-        }
-    }
-
-    pub fn literal(&self) -> Option<&LiteralItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Literal(item)] => Some(item),
-            _ => None,
-        }
-    }
-
-    pub fn nested(&self) -> Option<&NestedItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Nested(item)] => Some(item),
-            _ => None,
-        }
-    }
-
-    pub fn section(&self) -> Option<&SectionItem<'a>> {
-        match self.0.as_slice() {
-            [HelpItem::Section(item)] => Some(item),
-            _ => None,
-        }
+    help_items_accessors! {
+        fn flag() -> Option<&FlagItem<'a>> = Flag;
+        fn arg() -> Option<&ArgItem<'a>> = Arg;
+        fn positional() -> Option<&PositionalItem<'a>> = Positional;
+        fn command() -> Option<&CommandItem<'a>> = Command;
+        fn literal() -> Option<&LiteralItem<'a>> = Literal;
+        fn nested() -> Option<&NestedItem<'a>> = Nested;
+        fn section() -> Option<&SectionItem<'a>> = Section;
     }
 
     pub fn rendered(&self) -> Option<&str> {
