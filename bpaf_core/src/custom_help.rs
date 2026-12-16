@@ -435,12 +435,16 @@ impl<'a> NestedItem<'a> {
     }
 
     pub fn usage(&self) -> String {
-        let mut u = crate::visitors::usage::Usage::default();
-        self.vi(&mut u);
-        let mut result = String::new();
-        u.render_to(&mut result);
-        result
+        render_usage(self)
     }
+}
+
+fn render_usage(visited: &dyn Visited) -> String {
+    let mut u = crate::visitors::usage::Usage::default();
+    visited.vi(&mut u);
+    let mut result = String::new();
+    u.render_to(&mut result);
+    result
 }
 
 impl std::fmt::Debug for NestedItem<'_> {
@@ -491,15 +495,10 @@ impl Visitor<'_> for NestedWriter<'_, '_> {
 
 impl std::fmt::Display for NestedItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut u = crate::visitors::usage::Usage::default();
-        self.inner.vi(&mut u);
-        let mut usage = String::new();
-        u.render_to(&mut usage);
-
         let mut nw = NestedWriter {
             f,
             wrote: false,
-            usage,
+            usage: render_usage(self.inner),
         };
         self.outer.vi(&mut nw);
 
