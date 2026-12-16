@@ -25,6 +25,13 @@ pub use crate::{
 };
 
 pub mod custom {
+    //! Types for customizing the `--help` output with callbacks and literal text
+    //!
+    //! Use [`Parser::help_callback`](crate::Parser::help_callback) to receive
+    //! [`HelpItems`] for a parser and render a replacement help message, or
+    //! [`Parser::help_literal`](crate::Parser::help_literal) to provide a static
+    //! replacement string. The block marker constants in this module can be used
+    //! to direct custom help text to a specific output section.
     pub use crate::custom_help::*;
 }
 

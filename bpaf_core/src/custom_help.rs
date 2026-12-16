@@ -18,8 +18,12 @@ pub(crate) const T: &str = STYLE_TEXT;
 pub(crate) const H: &str = STYLE_HEADER;
 
 macro_rules! block_codes {
-    ($($vis:vis const $name:ident = $code:literal => $block:expr;)*) => {
+    ($(
+        $(#[$meta:meta])*
+        $vis:vis const $name:ident = $code:literal => $block:expr;
+    )*) => {
         $(
+            $(#[$meta])*
             $vis const $name: &str = concat!("\u{1B}[", $code, "m");
         )*
 
@@ -37,14 +41,41 @@ macro_rules! block_codes {
 }
 
 block_codes! {
+    /// Switch rendering to the named options section
+    ///
+    /// Custom help text after this marker is placed with options and arguments.
     pub const NAMED = 12 => Block::Start(Place::Named);
+    /// Switch rendering to the positional items section
+    ///
+    /// Custom help text after this marker is placed with positional parsers.
     pub const POS = 13 => Block::Start(Place::Pos);
+    /// Switch rendering to the commands and literals section
+    ///
+    /// Custom help text after this marker is placed with commands and literals.
     pub const CMD = 14 => Block::Start(Place::Command);
+    /// Start a custom help section
+    ///
+    /// The following text is rendered as its own section; close it with [`END`].
     pub const CUSTOM = 15 => Block::Start(Place::Section);
+    /// Close a custom section or nested block
+    ///
+    /// Counterpart to [`CUSTOM`] and to nested parser help output.
     pub const END = 16 => Block::EndSection;
+    /// Switch rendering to the program description
+    ///
+    /// Custom help text after this marker is rendered as the description.
     pub const DESCR = 17 => Block::Start(Place::Descr);
+    /// Switch rendering to the usage line
+    ///
+    /// Custom help text after this marker is rendered in place of generated usage.
     pub const USAGE = 18 => Block::Start(Place::Usage);
+    /// Switch rendering to the help header
+    ///
+    /// Custom help text after this marker is rendered in the header section.
     pub const HEADER = 19 => Block::Start(Place::Header);
+    /// Switch rendering to the help footer
+    ///
+    /// Custom help text after this marker is rendered in the footer section.
     pub const FOOTER = 20 => Block::Start(Place::Footer);
     pub(crate) const SAME = 21 => Block::Same;
 }
