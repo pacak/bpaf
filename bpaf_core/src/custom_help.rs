@@ -554,7 +554,7 @@ impl std::fmt::Debug for SectionItem<'_> {
 
 impl std::fmt::Display for SectionItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        writeln!(f, "{CUSTOM}{H}{}{T}", self.title)?;
+        writeln!(f, "{}", Section(self.title))?;
         if let Some(descr) = self.descr {
             f.write_str(descr)?;
         }
@@ -647,9 +647,6 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> Vec<HelpItem<'a>> {
 pub struct Section<'a>(pub &'a str);
 impl std::fmt::Display for Section<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use crate::custom_help::CUSTOM;
-        const H: &str = Style::Header.ansi();
-        const R: &str = Style::Text.ansi();
-        write!(f, "{CUSTOM}{H}{text}{R}", text = self.0)
+        writeln!(f, "{CUSTOM}{H}{}{T}", self.0)
     }
 }
