@@ -270,6 +270,14 @@ pub enum Style {
     MonoTick,
 }
 
+pub(crate) const TEXT: &str = Style::Text.ansi();
+pub(crate) const LITERAL: &str = Style::Literal.ansi();
+pub(crate) const METAVAR: &str = Style::Metavar.ansi();
+pub(crate) const HEADER: &str = Style::Header.ansi();
+pub(crate) const VALID: &str = Style::Valid.ansi();
+pub(crate) const INVALID: &str = Style::Invalid.ansi();
+pub(crate) const MONO_TICK: &str = Style::MonoTick.ansi();
+
 #[inline(never)]
 pub(crate) fn char_width(s: &str) -> usize {
     s.chars().count()

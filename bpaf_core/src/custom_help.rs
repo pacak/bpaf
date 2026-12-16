@@ -1,6 +1,6 @@
 use crate::{
     Ctx, Error, Item, Name, Parser, VKind, Visited, Visitor,
-    console_writer::Style,
+    console_writer::{HEADER as STYLE_HEADER, TEXT as STYLE_TEXT},
     traits::{Leaf, VisitGroup},
     visitors::help::Place,
 };
@@ -14,8 +14,8 @@ pub(crate) enum Block {
     Same,
 }
 
-pub(crate) const T: &str = Style::Text.ansi();
-pub(crate) const H: &str = Style::Header.ansi();
+pub(crate) const T: &str = STYLE_TEXT;
+pub(crate) const H: &str = STYLE_HEADER;
 
 macro_rules! block_codes {
     ($($vis:vis const $name:ident = $code:literal => $block:expr;)*) => {

@@ -8,11 +8,7 @@ use crate::{
 
 use crate::console_writer::MAX_WIDTH;
 
-const I: &str = crate::console_writer::Style::Invalid.ansi(); // invalid
-const V: &str = crate::console_writer::Style::Valid.ansi(); // valid
-const R: &str = crate::console_writer::Style::Text.ansi(); // reset
-const M: &str = crate::console_writer::Style::Metavar.ansi(); // metavar
-const Q: &str = crate::console_writer::Style::MonoTick.ansi(); // quote
+use crate::console_writer::{INVALID as I, METAVAR as M, MONO_TICK as Q, TEXT as R, VALID as V};
 
 #[derive(Debug)]
 pub enum Problem {
