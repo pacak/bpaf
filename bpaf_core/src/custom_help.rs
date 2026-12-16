@@ -294,16 +294,23 @@ pub enum HelpItem<'a> {
     Rendered(String),
 }
 
+/// Help entry for a named flag or switch
+///
+/// `Display` impl renders it in a usual way
 #[derive(Debug, Clone)]
 pub struct FlagItem<'a> {
     pub(crate) named: &'a crate::Named,
 }
 
 impl<'a> FlagItem<'a> {
+    /// Return the help message attached to the flag, if any
     pub fn help(&self) -> Option<&'static str> {
         self.named.help
     }
 
+    /// Return all the names accepted by the flag
+    ///
+    /// Includes short and long names in the order they were defined.
     pub fn names(&self) -> &[Name<'_>] {
         &self.named.names
     }
@@ -338,6 +345,9 @@ impl std::fmt::Display for FlagItem<'_> {
     }
 }
 
+/// Help entry for a named option that takes a value
+///
+/// `Display` impl renders it in a usual way
 #[derive(Debug, Clone)]
 pub struct ArgItem<'a> {
     pub(crate) named: &'a crate::Named,
@@ -345,17 +355,19 @@ pub struct ArgItem<'a> {
 }
 
 impl<'a> ArgItem<'a> {
+    /// Return the help message attached to the option, if any
     pub fn help(&self) -> Option<&'static str> {
         self.named.help
     }
 
-    pub fn names(&self) -> Vec<String> {
-        self.named
-            .all_names_long_first()
-            .map(|n| n.to_string())
-            .collect()
+    /// Return all the names accepted by the argument
+    ///
+    /// Includes short and long names in the order they were defined.
+    pub fn names(&self) -> &[Name<'_>] {
+        &self.named.names
     }
 
+    /// Return the placeholder (metavar) shown for the argument
     pub fn metavar(&self) -> &'static str {
         self.meta.0
     }
@@ -367,6 +379,9 @@ impl std::fmt::Display for ArgItem<'_> {
     }
 }
 
+/// Help entry for a positional item
+///
+/// `Display` impl renders it in a usual way
 #[derive(Debug, Clone)]
 pub struct PositionalItem<'a> {
     pub(crate) meta: crate::Metavar,
@@ -374,10 +389,12 @@ pub struct PositionalItem<'a> {
 }
 
 impl<'a> PositionalItem<'a> {
+    /// Return the help message attached to the positional item, if any
     pub fn help(&self) -> Option<&'a str> {
         self.help
     }
 
+    /// Return the placeholder (metavar) shown for the positional item
     pub fn metavar(&self) -> &'static str {
         self.meta.0
     }
@@ -390,6 +407,12 @@ impl std::fmt::Display for PositionalItem<'_> {
     }
 }
 
+/// Help entry for a subcommand
+///
+/// Represents a command parser with its names, help message, and nested help
+/// entries for the parser attached to the subcommand.
+///
+/// `Display` impl renders it in a usual way
 #[derive(Clone)]
 pub struct CommandItem<'a> {
     pub(crate) names: &'a [crate::Lit<'static>],
@@ -398,14 +421,17 @@ pub struct CommandItem<'a> {
 }
 
 impl<'a> CommandItem<'a> {
+    /// Return the help message attached to the command, if any
     pub fn help(&self) -> Option<&'a str> {
         self.help
     }
 
+    /// Return command names in the order they were defined
     pub fn names(&self) -> Vec<String> {
         lit_names(self.names)
     }
 
+    /// Collect help entries from the subcommand parser
     pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
     }
@@ -433,6 +459,9 @@ impl std::fmt::Display for CommandItem<'_> {
     }
 }
 
+/// Help entry for a literal argument
+///
+/// `Display` impl renders it in a usual way
 #[derive(Clone, Debug)]
 pub struct LiteralItem<'a> {
     pub(crate) names: &'a [crate::Lit<'static>],
@@ -440,10 +469,12 @@ pub struct LiteralItem<'a> {
 }
 
 impl<'a> LiteralItem<'a> {
+    /// Return the help message attached to the literal, if any
     pub fn help(&self) -> Option<&'a str> {
         self.help
     }
 
+    /// Return literal names in the order they were defined
     pub fn names(&self) -> Vec<String> {
         lit_names(self.names)
     }
@@ -465,6 +496,7 @@ impl std::fmt::Display for LiteralItem<'_> {
     }
 }
 
+/// Help entry for a nested parser
 #[derive(Clone)]
 pub struct NestedItem<'a> {
     pub(crate) outer: &'a dyn Visited,
@@ -481,10 +513,19 @@ impl<'a> Visited for NestedItem<'a> {
 }
 
 impl<'a> NestedItem<'a> {
+    /// Collect help entries for the trigger parser
+    ///
+    /// Depending on the parser - [`HelpItem::Flag`] or [`HelpItem::Literal`]
+    pub fn trigger(&self) -> HelpItems<'a> {
+        collect_help_items(self.outer)
+    }
+
+    /// Collect help entries for the inner nested parser
     pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
     }
 
+    /// Return the combined usage line for the nested parser
     pub fn usage(&self) -> String {
         render_usage(self)
     }
@@ -572,6 +613,10 @@ impl std::fmt::Display for NestedItem<'_> {
     }
 }
 
+/// Help entry for a custom help section
+///
+/// Represents a group of help entries with a title and optional description,
+/// created with the `group_help` API.
 #[derive(Clone)]
 pub struct SectionItem<'a> {
     pub(crate) title: &'a str,
@@ -580,14 +625,17 @@ pub struct SectionItem<'a> {
 }
 
 impl<'a> SectionItem<'a> {
+    /// Return the section title
     pub fn title(&self) -> &'a str {
         self.title
     }
 
+    /// Return the optional section description, if any
     pub fn descr(&self) -> Option<&'a str> {
         self.descr
     }
 
+    /// Collect help entries belonging to the section
     pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
     }
@@ -694,7 +742,15 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
     HelpItems(collector.items)
 }
 
-pub struct Section<'a>(pub &'a str);
+/// Display helper that emits a custom section header
+///
+/// Writes a section title in the same format used for [`SectionItem`] so custom
+/// help callbacks can introduce their own sections.
+pub struct Section<'a>(
+    /// Section title text
+    pub &'a str,
+);
+
 impl std::fmt::Display for Section<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "{CUSTOM}{H}{}{T}", self.0)
