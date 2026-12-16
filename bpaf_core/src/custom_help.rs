@@ -348,12 +348,16 @@ impl<'a> CommandItem<'a> {
     }
 
     pub fn names(&self) -> Vec<String> {
-        self.names.iter().map(|n| n.to_string()).collect()
+        lit_names(self.names)
     }
 
     pub fn items(&self) -> Vec<HelpItem<'a>> {
         collect_help_items(self.inner)
     }
+}
+
+fn lit_names(names: &[crate::Lit<'static>]) -> Vec<String> {
+    names.iter().map(|n| n.to_string()).collect()
 }
 
 impl std::fmt::Debug for CommandItem<'_> {
@@ -368,12 +372,7 @@ impl std::fmt::Debug for CommandItem<'_> {
 impl std::fmt::Display for CommandItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{CMD}")?;
-        let name = self
-            .names
-            .iter()
-            .map(|n| n.to_string())
-            .collect::<Vec<_>>()
-            .join(", ");
+        let name = self.names().join(", ");
         write!(f, "    {name}")?;
         write_help(f, self.help)
     }
@@ -391,7 +390,7 @@ impl<'a> LiteralItem<'a> {
     }
 
     pub fn names(&self) -> Vec<String> {
-        self.names.iter().map(|n| n.to_string()).collect()
+        lit_names(self.names)
     }
 }
 
