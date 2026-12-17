@@ -1,6 +1,12 @@
 pub(crate) const MAX_WIDTH: usize = 100;
 pub(crate) const MAX_TAB: usize = 28;
 
+/// Rendered text with layout metadata used to produce final help or error output
+///
+/// `bpaf` returns `Styled` from [`OptionParser::run_inner`](crate::OptionParser::run_inner)
+/// method if parsing didn't produce the result. Convert it to a `String` that can be reported
+/// to a user with [`Self::mono`] or [`Self::apply`].
+///
 #[derive(Debug, Clone)]
 pub struct Styled {
     pub(crate) raw: String,
@@ -23,10 +29,13 @@ impl From<String> for Styled {
 }
 
 impl Styled {
+    /// Render the text without colors, wrapping lines to `max_width`
     #[inline]
     pub fn mono(&self, max_width: usize) -> String {
         apply_style(&self.raw, self.tab, None, max_width)
     }
+
+    /// Render the text with a colorscheme, wrapping lines to `max_width`
     #[inline]
     pub fn apply(&self, scheme: &Colorscheme, max_width: usize) -> String {
         apply_style(&self.raw, self.tab, Some(scheme), max_width)
