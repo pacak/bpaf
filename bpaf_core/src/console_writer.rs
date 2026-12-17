@@ -135,25 +135,55 @@ fn write_styled(
 
 /// Colors used by the help and error messages
 ///
-/// Each field contains an ANSI escape sequence for the corresponding
-/// [`Style`]. Use [`Self::DULL`] or [`Self::BRIGHT`] for the built-in schemes.
+/// Each field contains an
+/// [ANSI escape sequence](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters)
+/// for the corresponding [`Style`].
+/// Use [`Self::DULL`] or [`Self::BRIGHT`] for the built-in schemes or define a
+/// custom scheme for [`OptionParser::colorscheme`](crate::OptionParser::colorscheme).
 ///
-/// Use it with [`OptionParser::colorcheme`](crate::OptionParser::colorscheme).
+/// # Example
+///
+/// ```no_run
+/// use bpaf::help::Colorscheme;
+/// use bpaf::*;
+///
+/// const CUSTOM: Colorscheme = Colorscheme {
+///     text: "\x1b[0m",
+///     emphasis: "\x1b[1m",
+///     literal: "\x1b[1;32m",
+///     metavar: "\x1b[1;34m",
+///     header: "\x1b[1;36m",
+///     valid: "\x1b[1;32m",
+///     invalid: "\x1b[1;31m",
+/// };
+/// # fn w() {
+/// let parser = short('a').switch().to_options().colorscheme(&CUSTOM);
+/// let opts = parser.run();
+/// // ...
+/// # }
+/// ```
+///
 #[derive(Copy, Clone)]
 pub struct Colorscheme {
-    /// Reset to the default style
+    /// Plain text and resetting style
     pub text: &'static str,
-    /// Words that need emphasis, things like "Usage" and "Available options"
+
+    /// Emphasized words such as headings and usage labels
     pub emphasis: &'static str,
-    /// Items the user types literally, command names and flag names
+
+    /// Literal user input such as flag names
     pub literal: &'static str,
-    /// Placeholders the user replaces with a value
+
+    /// Value placeholders (metavars)
     pub metavar: &'static str,
+
     /// Section headers
     pub header: &'static str,
-    /// Valid input supplied by the user
+
+    /// Valid input in error messages
     pub valid: &'static str,
-    /// Invalid input supplied by the user
+
+    /// Invalid input in error messages
     pub invalid: &'static str,
     // TODO - custom1, custom2?
 }
@@ -181,22 +211,26 @@ impl std::fmt::Debug for Colorscheme {
 }
 
 impl Colorscheme {
-    /// Underline and bold decorations
+    /// Underline and bold decorations without colors
+    ///
+    /// Suitable for terminals that don't support or display colors reliably.
     pub const DULL: Self = Self {
         emphasis: "\x1b[4m\x1b[1m", // underline + bold
-        literal: "\x1b[4m",         // bold
-        metavar: "\x1b[1m",         // underline
+        literal: "\x1b[4m",         // underline
+        metavar: "\x1b[1m",         // bold
         header: "\x1b[4m\x1b[1m",   // underline + bold
         invalid: "\x1b[31m",        // red
         valid: "\x1b[32m",          // green
         text: "\x1b[0m",            // reset
     };
-    /// Bright colors
+    /// Bright colors for emphasis, literals, metavars, and headers
+    ///
+    /// Uses standard red and green for invalid and valid input.
     pub const BRIGHT: Self = Self {
         emphasis: "\x1b[1m\x1b[33m", // bold yellow
         literal: "\x1b[1m\x1b[32m",  // bold green
         metavar: "\x1b[1m\x1b[34m",  // bold blue
-        header: "\x1b[1m\x1b[36m",   // bold
+        header: "\x1b[1m\x1b[36m",   // bold cyan
         invalid: "\x1b[31m",         // red
         valid: "\x1b[32m",           // green
         text: "\x1b[0m",             // reset
