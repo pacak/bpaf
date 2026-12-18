@@ -144,6 +144,19 @@ pub struct OptionParser<T> {
 }
 
 impl<T: 'static> OptionParser<T> {
+    /// Run the parser on the supplied arguments and return the parsed value or a [`ParseFailure`]
+    ///
+    /// Accepts any type that converts into [`Args`]. Prints no output and
+    /// never terminates the process; parse errors, help and version requests,
+    /// and autocomplete results all return as a [`ParseFailure`].
+    ///
+    /// Use [`ParseFailure::unwrap_stdout`] and
+    /// [`ParseFailure::unwrap_stderr`] to extract rendered text in tests.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ParseFailure`] when parsing fails or when the arguments
+    /// request help, version, or completion output.
     pub fn run_inner(&self, args: impl Into<Args>) -> Result<T, ParseFailure> {
         let mut help_place = None;
         let help = self.info.help_parser(&mut help_place);
@@ -155,6 +168,15 @@ impl<T: 'static> OptionParser<T> {
         Ok(self.run_in_ctx(false, ctx)?)
     }
 
+    /// Run the parser on the process command line arguments and return the parsed value
+    ///
+    /// Reads arguments with [`std::env::args_os`] and passes them to
+    /// [`OptionParser::run_inner`]. On success returns the parsed value. On
+    /// failure prints the rendered diagnostic, help, version, or completion
+    /// output to stdout and terminates the process with the corresponding exit
+    /// code.
+    ///
+    /// Use [`OptionParser::run_inner`] to receive errors instead of exiting.
     pub fn run(&self) -> T {
         match self.run_inner(std::env::args_os()) {
             Ok(r) => r,
