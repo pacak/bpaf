@@ -403,6 +403,7 @@ impl<'p> RawCtx<'p> {
     fn scoped_spawn<T: 'static>(
         self: &Ctx<'p>,
         parser: &'p impl Parser<Output = T>,
+        // TODO - this is always Kind::Sum...
         kind: Kind,
     ) -> (JoinHandle<T>, Scope) {
         let start = Id(self.shared.next_free.get());

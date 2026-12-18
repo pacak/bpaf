@@ -3,7 +3,7 @@ use std::{borrow::Cow, ffi::OsStr};
 use crate::{Lit, Name};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Adjacency {
+pub(crate) enum Adjacency {
     // for short arguments `-foutput`, for long - not possible
     Immediate,
     // `-f=output`, `--foo=output`
@@ -19,7 +19,7 @@ impl std::fmt::Display for Adjacency {
 }
 
 #[derive(Debug, Clone)]
-pub enum Arg<'a> {
+pub(crate) enum Arg<'a> {
     /// Named item with short (`-f`) or long (`-foo`) name and, optionally, attached value
     ///
     Named {
