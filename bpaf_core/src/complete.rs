@@ -226,7 +226,7 @@ set edit:completion:arg-completer[{name}] = {{ |@args| var args = $args[1..];
         }
     }
 
-    pub fn from_rev(rev: usize) -> Result<Self, ParseFailure> {
+    pub(crate) fn from_rev(rev: usize) -> Result<Self, ParseFailure> {
         match rev {
             1 => Ok(Self::Elvish),
             7 => Ok(Self::Zsh),
