@@ -480,3 +480,11 @@ path = "examples/then_exit/combo.rs"
 [[example]]
 name = "then_exit_derive"
 path = "examples/then_exit/derive.rs"
+
+[[example]]
+name = "offset"
+path = "examples/offset/combo.rs"
+
+[[example]]
+name = "offset_derive"
+path = "examples/offset/derive.rs"

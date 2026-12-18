@@ -732,6 +732,10 @@ impl<P: Parser> Parser for Group<P> {
 }
 
 impl<P: Leaf> Leaf for Group<P> {}
+
+/// Parser that returns the position of the item and the parsed value
+///
+/// Created with [`Parser::offset`]
 pub struct WithOffset<P> {
     pub(crate) inner: P,
 }

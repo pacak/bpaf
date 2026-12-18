@@ -543,8 +543,14 @@ pub trait Parser {
         }
     }
 
-    /// Return an index of an item in the argument list OR a position where parser gave up
-    /// locating...
+    /// Return the position of the item in the argument list together with the parsed value
+    ///
+    /// The first element of the tuple is `Some(offset)` when the inner parser
+    /// finds its item and `None` when the item is not found, for example when a
+    /// fallback value is used. Only primitive parsers can use `offset`.
+    ///
+    #[doc = example_cd!("offset")]
+    #[doc = derive_ref!("offset")]
     fn offset(self) -> WithOffset<Self>
     where
         Self: Sized + Leaf,
