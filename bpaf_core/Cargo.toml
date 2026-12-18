@@ -488,3 +488,11 @@ path = "examples/offset/combo.rs"
 [[example]]
 name = "offset_derive"
 path = "examples/offset/derive.rs"
+
+[[example]]
+name = "lazy"
+path = "examples/lazy/combo.rs"
+
+[[example]]
+name = "lazy_derive"
+path = "examples/lazy/derive.rs"

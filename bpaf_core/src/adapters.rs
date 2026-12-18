@@ -6,7 +6,7 @@ use crate::{
     complete::handle_subparser_complete,
     error::MissingItem,
     info::*,
-    macros::example_cd,
+    macros::{derive_ref, example_cd},
     traits::{BoxParser, Leaf, VisitGroup},
 };
 use std::{borrow::Cow, marker::PhantomData};
@@ -326,6 +326,13 @@ impl<T: 'static> Visited for OptionParser<T> {
 }
 
 impl<T: 'static> Command<T> {
+    /// Allow the parser to continue after this command
+    ///
+    /// Items not consumed by the command remain available to parsers outside
+    /// it.
+    ///
+    #[doc = example_cd!("lazy")]
+    #[doc = derive_ref!("lazy")]
     pub fn lazy(mut self) -> Self {
         self.lazy = true;
         self
