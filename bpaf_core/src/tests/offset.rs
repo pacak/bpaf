@@ -1,6 +1,30 @@
 use crate::*;
 
 #[test]
+fn offset_on_single_flag() {
+    let a = short('a').switch().offset();
+    let parser = a.to_options();
+
+    let r = parser.run_inner("").unwrap();
+    assert_eq!(r, (None, false));
+
+    let r = parser.run_inner("-a").unwrap();
+    assert_eq!(r, (Some(0), true));
+}
+
+#[test]
+fn offset_on_argument_fallback() {
+    let a = short('a').argument::<usize>("A").fallback(42).offset();
+    let parser = a.to_options();
+
+    let r = parser.run_inner("-a 1").unwrap();
+    assert_eq!(r, (Some(0), 1));
+
+    let r = parser.run_inner("").unwrap();
+    assert_eq!(r, (None, 42));
+}
+
+#[test]
 fn offset_on_flag() {
     let a = short('a').switch().offset();
     let parser = a.many().to_options();
