@@ -644,14 +644,22 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
     },
 ];
 
-/// Command help, chained onto `.command(...)`. Aliases are handled by
+/// Command annotations, chained onto `.command(...)`. Aliases are handled by
 /// [`NAME_DECL`] so they can be derived from the type/variant name.
-pub(crate) const COMMAND_DECL: &[Decl<TokenStream>] = &[Decl {
-    name: "help",
-    descr: "help message for the command, \
+pub(crate) const COMMAND_DECL: &[Decl<TokenStream>] = &[
+    Decl {
+        name: "help",
+        descr: "help message for the command, \
         see [`Command::help`](crate::api::composite::Command::help)",
-    op: &[Arg::Ts(|ts| quote::quote!(.help(#ts)))],
-}];
+        op: &[Arg::Ts(|ts| quote::quote!(.help(#ts)))],
+    },
+    Decl {
+        name: "lazy",
+        descr: "let the parser continue after the command, \
+        see [`Command::lazy`](crate::api::composite::Command::lazy)",
+        op: &[Arg::Bare(|| quote::quote!(.lazy()))],
+    },
+];
 
 /// The first keyword of the annotation, selects the mode.
 pub(crate) enum OuterKind {

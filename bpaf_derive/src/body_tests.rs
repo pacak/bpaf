@@ -1259,6 +1259,54 @@ fn struct_command_short() {
 }
 
 #[test]
+fn struct_command_lazy() {
+    let input = quote! {
+        #[bpaf(command, lazy)]
+        struct Opt;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn opt() -> impl ::bpaf::Parser<Output=Opt> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Opt)
+                .to_options()
+                .command("opt")
+                .lazy()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn command_variant_lazy() {
+    let input = quote! {
+        enum Opt {
+            /// help
+            #[bpaf(command, lazy)]
+            Foo,
+        }
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn opt() -> impl ::bpaf::Parser<Output=Opt> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Opt::Foo)
+                .to_options()
+                .descr("help")
+                .command("foo")
+                .lazy()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
 fn command_with_aliases_struct() {
     let input = quote! {
         #[bpaf(command, short('c'), long("long"), long("long2"))]

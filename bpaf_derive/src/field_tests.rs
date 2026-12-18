@@ -1826,6 +1826,15 @@ fn untyped_consumer_with_type_changing_post() {
 }
 
 #[test]
+fn lazy_in_postprocessing_fails() {
+    let input = quote! {
+        #[bpaf(argument("X"), lazy)]
+        field: u32
+    };
+    field_fail(input, "unexpected annotation");
+}
+
+#[test]
 fn unknown_attribute() {
     let input = quote! {
         #[bpaf(such_attribute)]

@@ -1,6 +1,6 @@
 use crate::attr::Decl;
 use crate::decls::{
-    ANY_MOD, ARG_MOD, ENV_DECL, EXTERNAL_DECL, FLAG_MOD, FREE_DECL, HELP_DECL, HELP3,
+    ANY_MOD, ARG_MOD, COMMAND_DECL, ENV_DECL, EXTERNAL_DECL, FLAG_MOD, FREE_DECL, HELP_DECL, HELP3,
     IGNORE_RUSTDOC, LITERAL, NAME_DECL, NAMED_DECL, OPTION_PARSER, OPTION_PARSER_TOP, OUTER_KIND,
     POS_MOD, POSTPR_DECL, REPETITION_DECL, SHARED_DECL, SKIP,
 };
@@ -134,6 +134,7 @@ At the outer level you can specify [shared top level annotations](#shared) to ch
         to the first long name."
     )?;
     doc.decls(std::slice::from_ref(command))?;
+    doc.decls(COMMAND_DECL)?;
     doc.decls(NAME_DECL)?;
 
     doc.heading("`construct`", "construct")?;
