@@ -594,6 +594,12 @@ run another parser alongside this one and discard its value, see [`Parser::and_a
 - `and_also(IDENT)`
 - `and_also(EXPR)`
 
+### `offset`
+
+
+return the position of the item in the argument list together with the parsed value, see [`Parser::offset`](crate::Parser::offset)
+- `offset`
+
 ### `anchor_start`
 
 

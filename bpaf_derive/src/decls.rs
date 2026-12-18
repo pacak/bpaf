@@ -617,6 +617,15 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         ],
     },
     Decl {
+        name: "offset",
+        descr: "return the position of the item in the argument list together \
+            with the parsed value, \
+            see [`Parser::offset`](crate::Parser::offset)",
+        op: &[Arg::Bare(|| {
+            Post::ChangeTypeUnknown(quote::quote!(.offset()))
+        })],
+    },
+    Decl {
         name: "anchor_start",
         descr: "only accept this parser at the start of the command line, \
             see [`Parser::anchor_start`](crate::Parser::anchor_start)",

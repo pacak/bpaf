@@ -428,6 +428,18 @@ fn and_also_postpr_expr() {
 }
 
 #[test]
+fn offset_postpr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument("N"), fallback(1), offset)]
+        number: (Option<u32>, usize)
+    };
+    let output = quote! {
+        ::bpaf::long("number").argument("N").fallback(1).offset()
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn anchor_start_postpr() {
     let input: NamedField = parse_quote! {
         #[bpaf(switch, anchor_start)]
