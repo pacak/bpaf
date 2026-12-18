@@ -472,6 +472,13 @@ impl ParseFailure {
         ParseFailure::Stderr(Styled { raw, tab: 0 })
     }
 
+    /// Returns the process exit code for this failure.
+    ///
+    /// Returns `0` for stdout output (help and version) and non-empty
+    /// completion output, and `1` for parse errors and empty completion
+    /// output. Use with [`OptionParser::run_inner`](crate::OptionParser::run_inner)
+    /// to match the exit status produced by
+    /// [`OptionParser::run`](crate::OptionParser::run).
     pub fn exit_code(&self) -> i32 {
         match self {
             ParseFailure::Stdout(_) => 0,
@@ -494,6 +501,14 @@ fn unwrap_failed(msg: &str, error: &str) -> ! {
     panic!("{msg}: {error:?}");
 }
 impl ParseFailure {
+    /// Returns stdout output as plain text without terminal styling.
+    ///
+    /// Handles both stdout and completion output. Intended for tests that
+    /// inspect output from [`OptionParser::run_inner`](crate::OptionParser::run_inner).
+    ///
+    /// # Panics
+    ///
+    /// Panics when the failure contains stderr output.
     #[track_caller]
     pub fn unwrap_stdout(self) -> String {
         match self {
@@ -506,6 +521,14 @@ impl ParseFailure {
         }
     }
 
+    /// Returns stderr output as plain text without terminal styling.
+    ///
+    /// Intended for tests that inspect error output from
+    /// [`OptionParser::run_inner`](crate::OptionParser::run_inner).
+    ///
+    /// # Panics
+    ///
+    /// Panics when the failure contains stdout or completion output.
     #[track_caller]
     pub fn unwrap_stderr(self) -> String {
         match self {
