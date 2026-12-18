@@ -1,3 +1,39 @@
+//! Generate Markdown and man page documentation for a parser
+//!
+//! [`Documentation`] collects descriptions, help sections, usage lines, and
+//! nested subcommands from an [`OptionParser`]. Configure
+//! manual page metadata with builder methods and call [`Documentation::build`]
+//! to create an owned [`Document`]. Render the result as Markdown with
+//! [`Document::render_markdown`] or as man page source with
+//! [`Document::render_roff`].
+//!
+//! # Example
+//!
+//! ```no_run
+//! use bpaf::document::{Documentation, Section};
+//! use bpaf::*;
+//!
+//! let parser = short('v')
+//!     .long("verbose")
+//!     .help("Enable verbose output")
+//!     .switch()
+//!     .to_options()
+//!     .descr("Example application");
+//!
+//! let doc = Documentation::new(&parser, "example")
+//!     .section(Section::General)
+//!     .last_update("2026-12-18")
+//!     .vendor("Example Org")
+//!     .application_title("Example Application")
+//!     .build();
+//!
+//! let markdown = doc.render_markdown();
+//! let roff = doc.render_roff();
+//!
+//! std::fs::write("example.md", markdown).unwrap();
+//! std::fs::write("example.1", roff).unwrap();
+//! ```
+
 use crate::{
     Item, Lit, Name, OptionParser, VKind,
     console_writer::{HEADER, LITERAL, Style, TEXT},
@@ -49,11 +85,13 @@ impl Section<'_> {
     }
 }
 
-/// Builder for collecting documentation data from a parser.
+/// Builds documentation data from an [`OptionParser`]
 ///
-/// Call [`Documentation::new`] to create one, configure it with the builder
-/// methods, then call [`build`](Documentation::build) to get an owned
-/// [`Document`] that can be rendered in multiple formats.
+/// Create it with [`Documentation::new`], configure using builder methods, then call
+/// [`build`](Documentation::build) to collect the data into an owned [`Document`].
+/// A `Document` can be rendered as Markdown or a manpage.
+///
+/// See the [module documentation](crate::document) for a complete example.
 pub struct Documentation<'a> {
     parser: &'a dyn Visited,
     title: &'a str,
@@ -65,6 +103,9 @@ pub struct Documentation<'a> {
 }
 
 impl<'a> Documentation<'a> {
+    /// Creates a documentation builder for a parser
+    ///
+    /// See the [module documentation](crate::document) for a complete example.
     pub fn new<T: 'static>(parser: &'a OptionParser<T>, title: &'a str) -> Self {
         Self {
             info: &parser.info,
@@ -77,27 +118,49 @@ impl<'a> Documentation<'a> {
         }
     }
 
+    /// Sets the manual page section
+    ///
+    /// Defaults to [`Section::General`]. Manpage writer uses it, Markdown - ignores.
+    ///
+    /// See the [module documentation](crate::document) for a complete example.
     pub fn section(mut self, section: Section<'a>) -> Self {
         self.section = section;
         self
     }
 
+    /// Sets the last update date shown in the manual page
+    ///
+    /// Manpage writer uses it, Markdown - ignores.
+    ///
+    /// See the [module documentation](crate::document) for a complete example.
     pub fn last_update(mut self, last_update_date: &'a str) -> Self {
         self.last_update_date = Some(last_update_date);
         self
     }
 
+    /// Sets the vendor name shown in the manual page
+    ///
+    /// Manpage writer uses it, Markdown - ignores.
+    ///
+    /// See the [module documentation](crate::document) for a complete example.
     pub fn vendor(mut self, vendor: &'a str) -> Self {
         self.vendor = Some(vendor);
         self
     }
 
+    /// Sets the application title shown in the manual page
+    ///
+    /// Manpage writer uses it, Markdown - ignores.
+    ///
+    /// See the [module documentation](crate::document) for a complete example.
     pub fn application_title(mut self, application_title: &'a str) -> Self {
         self.application_title = Some(application_title);
         self
     }
 
-    /// Collect all data from the parser and return an owned [`Document`].
+    /// Finalizes collecting the documentation data from the parser into an owned [`Document`]
+    ///
+    /// See the [module documentation](crate::document) for a complete example.
     pub fn build(&self) -> Document {
         let mut help_place = None;
         let help = self.info.help_parser(&mut help_place);
@@ -123,8 +186,12 @@ impl<'a> Documentation<'a> {
     }
 }
 
-/// Pre-collected documentation data that can be rendered in one of several
-/// output formats.
+/// Collected documentation data ready to render
+///
+/// Created by [`Documentation::build`]. Use [`Document::render_markdown`]
+/// or [`Document::render_roff`] to produce output.
+///
+/// See the [module documentation](crate::document) for a complete example.
 pub struct Document {
     title: String,
     section: String,
@@ -266,6 +333,9 @@ mod roff {
     use std::fmt::Write as _;
 
     impl Document {
+        /// Renders the collected documentation as roff man page source
+        ///
+        /// See the [module documentation](crate::document) for a complete example.
         pub fn render_roff(&self) -> String {
             let mut out = String::new();
 
@@ -496,6 +566,9 @@ mod md {
     }
 
     impl Document {
+        /// Renders the collected documentation as Markdown
+        ///
+        /// See the [module documentation](crate::document) for a complete example.
         pub fn render_markdown(&self) -> String {
             let mut out = String::new();
 
