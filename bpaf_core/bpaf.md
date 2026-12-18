@@ -133,6 +133,18 @@ turn the type into a subcommand. This annotation can be used at the
 - `command`
 - `command("string")`
 
+### `help`
+
+
+help message for the command, see [`Command::help`](crate::api::composite::Command::help)
+- `help(EXPR)`
+
+### `lazy`
+
+
+let the parser continue after the command, see [`Command::lazy`](crate::api::composite::Command::lazy)
+- `lazy`
+
 ### `short`
 
 
