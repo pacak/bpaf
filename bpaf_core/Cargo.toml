@@ -496,3 +496,11 @@ path = "examples/lazy/combo.rs"
 [[example]]
 name = "lazy_derive"
 path = "examples/lazy/derive.rs"
+
+[[example]]
+name = "vault"
+path = "examples/vault/combo.rs"
+
+[[example]]
+name = "vault_derive"
+path = "examples/vault/derive.rs"
