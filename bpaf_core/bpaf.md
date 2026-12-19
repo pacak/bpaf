@@ -488,6 +488,13 @@ parse the value with a custom function, see [`Parser::parse`](crate::Parser::par
 - `parse(EXPR)`
 - `parse::<TYPE>(EXPR)`
 
+### `vault`
+
+
+share state between parsers in the current parser run, see [`Parser::vault`](crate::Parser::vault)
+- `vault(EXPR)`
+- `vault::<TYPE>(EXPR)`
+
 ### `guard`
 
 

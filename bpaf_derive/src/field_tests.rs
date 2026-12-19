@@ -428,6 +428,30 @@ fn and_also_postpr_expr() {
 }
 
 #[test]
+fn vault_postpr() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument::<u32>("N"), vault(set_limit))]
+        limit: u32
+    };
+    let output = quote! {
+        ::bpaf::long("limit").argument::<u32>("N").vault(set_limit)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
+fn vault_postpr_typed() {
+    let input: NamedField = parse_quote! {
+        #[bpaf(argument::<u32>("N"), vault::<u32>(set_limit))]
+        limit: u32
+    };
+    let output = quote! {
+        ::bpaf::long("limit").argument::<u32>("N").vault::<_, _, u32>(set_limit)
+    };
+    assert_eq!(input.to_token_stream().to_string(), output.to_string());
+}
+
+#[test]
 fn offset_postpr() {
     let input: NamedField = parse_quote! {
         #[bpaf(argument("N"), fallback(1), offset)]
