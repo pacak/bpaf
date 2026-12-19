@@ -1358,6 +1358,11 @@ impl<T: 'static> Exit<T> {
 }
 
 impl<T> Exit<T> {
+    /// Stop the current parser and return a value
+    ///
+    /// Returns `value` from the current parser without printing output or
+    /// exiting the process. Remaining command line items stay available to
+    /// outer parsers. See [`Parser::then_exit`] for more details.
     pub fn current_parser(value: T) -> Self {
         Exit(InnerExit::Current { value })
     }
