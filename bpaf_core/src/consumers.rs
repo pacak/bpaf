@@ -1332,6 +1332,11 @@ impl<T: 'static> Exit<T> {
         }
     }
 
+    /// Create a failing exit with a custom error message
+    ///
+    /// Prints `msg` to `stderr` and terminates with exit code `1`. Use with
+    /// [`Parser::then_exit`] or [`Parser::or_exit`]. See [`Parser::then_exit`]
+    /// for more details.
     pub fn failure(msg: impl Into<Styled>) -> Exit<T> {
         Exit(InnerExit::Whole {
             code: 1,
@@ -1339,6 +1344,11 @@ impl<T: 'static> Exit<T> {
         })
     }
 
+    /// Create a successful exit with a custom message
+    ///
+    /// Prints `msg` to `stdout` and terminates with exit code `0`. Use with
+    /// [`Parser::then_exit`] or [`Parser::or_exit`], for example for a custom
+    /// `--version` flag. See [`Parser::then_exit`] for more details.
     pub fn success(msg: impl Into<Styled>) -> Exit<T> {
         Exit(InnerExit::Whole {
             code: 0,

@@ -562,8 +562,9 @@ pub trait Parser {
     ///
     /// The closure receives the value produced by the inner parser and returns
     /// an [`Exit`]. Use [`Exit::success`] to print a message to stdout and exit
-    /// with code 0, or [`Exit::failure`] to print an error to stderr and exit
-    /// with code 1. Parsing failures pass through unchanged.
+    /// with code 0, [`Exit::failure`] to print an error to stderr and exit
+    /// with code 1, or [`Exit::current_parser`] to stop the current parser and
+    /// return a value without exiting. Parsing failures pass through unchanged.
     ///
     #[doc = example_cd!("then_exit")]
     #[doc = derive_ref!("then_exit")]
