@@ -250,6 +250,15 @@ pub trait Parser {
         }
     }
 
+    /// Share state between parsers in the currently executed parser
+    ///
+    /// The closure receives a mutable [`Storage`](crate::vault::Storage) and
+    /// the value produced by the inner parser, then returns a [`Result`] with
+    /// the value this parser produces. Returning `Err` reports a parsing error.
+    /// See the [`vault`](crate::vault) module for details.
+    ///
+    #[doc = example_cd!("vault")]
+    #[doc = derive_ref!("vault")]
     fn vault<F, E, R>(self, f: F) -> Vault<Self, F>
     where
         Self: Sized,
