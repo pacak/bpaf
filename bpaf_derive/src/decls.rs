@@ -470,6 +470,18 @@ pub(crate) const POSTPR_DECL: &[Decl<Post>] = &[
         ],
     },
     Decl {
+        name: "vault",
+        descr: "share state between parsers in the current parser run, \
+            see [`Parser::vault`](crate::Parser::vault)",
+        op: &[
+            Arg::Ts(|f| Post::ChangeTypeUnknown(quote::quote!(.vault(#f)))),
+            Arg::FishTs(|ty, f| Post::ChangeTypeKnown {
+                ts: quote::quote!(.vault::<_, _, #ty>(#f)),
+                ty,
+            }),
+        ],
+    },
+    Decl {
         name: "guard",
         descr: "check the parsed value, the message is shown when the check \
             fails, see [`Parser::guard`](crate::Parser::guard)",
