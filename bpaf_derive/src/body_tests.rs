@@ -328,6 +328,109 @@ fn generate_parser() {
 }
 
 #[test]
+fn generate_before_nest() {
+    let input = quote! {
+        #[bpaf(generate(oof), nest, long("tag"))]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn oof() -> impl ::bpaf::Parser<Output = Foo> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::long("tag").nest(::bpaf::pure(Foo))
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn generate_and_private_before_nest() {
+    for input in [
+        quote! {
+            #[bpaf(generate(oof), private, nest, long("tag"))]
+            pub struct Foo;
+        },
+        quote! {
+            #[bpaf(private, generate(oof), nest, long("tag"))]
+            pub struct Foo;
+        },
+    ] {
+        let expected = quote! {
+            #[doc(hidden)]
+            fn oof() -> impl ::bpaf::Parser<Output = Foo> {
+                #[allow(unused_imports)]
+                use ::bpaf::Parser;
+                ::bpaf::long("tag").nest(::bpaf::pure(Foo))
+            }
+        };
+
+        res(input, expected);
+    }
+}
+
+#[test]
+fn generate_before_outer_modes() {
+    let options = quote! {
+        #[bpaf(generate(oof), options)]
+        struct Foo;
+    };
+    let expected_options = quote! {
+        #[doc(hidden)]
+        fn oof() -> ::bpaf::OptionParser<Foo> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo).to_options()
+        }
+    };
+    res(options, expected_options);
+
+    let command = quote! {
+        #[bpaf(generate(oof), command)]
+        struct Foo;
+    };
+    let expected_command = quote! {
+        #[doc(hidden)]
+        fn oof() -> impl ::bpaf::Parser<Output=Foo> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo).to_options().command("foo")
+        }
+    };
+    res(command, expected_command);
+
+    let literal = quote! {
+        #[bpaf(generate(oof), literal("tag"))]
+        struct Foo;
+    };
+    let expected_literal = quote! {
+        #[doc(hidden)]
+        fn oof() -> impl ::bpaf::Parser<Output = Foo> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::literal("tag").nest(::bpaf::pure(Foo))
+        }
+    };
+    res(literal, expected_literal);
+
+    let construct = quote! {
+        #[bpaf(generate(oof), construct)]
+        struct Foo;
+    };
+    let expected_construct = quote! {
+        #[doc(hidden)]
+        fn oof() -> impl ::bpaf::Parser<Output=Foo> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo)
+        }
+    };
+    res(construct, expected_construct);
+}
+
+#[test]
 fn unnamed_struct() {
     let input = quote! {
         #[bpaf(options)]
