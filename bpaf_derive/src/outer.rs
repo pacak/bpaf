@@ -25,30 +25,33 @@ pub(crate) fn parse_outer(input: ParseStream) -> syn::Result<proc_macro2::TokenS
     let (doc, bpaf) = split_attrs(attrs)?;
 
     let (oty, mut body) = body::parse_inner(input)?;
-    let generate = Generate {
+    let mut generate = Generate {
         vis: Some(vis),
         name: snake_case_ident(&oty),
     };
-    parse_attr(bpaf, |stream| match lookup_op(OUTER_KIND, stream)? {
-        Some(OuterKind::Options { cargo_helper }) => {
-            if let Some(ch) = cargo_helper {
-                body = quote::quote!(::bpaf::cargo_helper(#ch, #body));
-            };
-            parse_option_parser(doc, generate, &oty, body, stream)
-        }
-        Some(OuterKind::Command(cmd)) => {
-            parse_command(doc, generate, cmd, &oty, body, stream)?.render_fn()
-        }
-        Some(OuterKind::Nest) => {
-            let trigger = Trigger::Named;
-            parse_nested(doc, generate, &oty, trigger, body, stream)?.render_fn()
-        }
-        Some(OuterKind::Literal(name)) => {
-            let trigger = Trigger::Literal(name);
-            parse_nested(doc, generate, &oty, trigger, body, stream)?.render_fn()
-        }
-        Some(OuterKind::Construct) | None => {
-            parse_construct(doc, generate, oty, body, stream)?.render_fn()
+    parse_attr(bpaf, |stream| {
+        while generate.lookup(stream)? {}
+        match lookup_op(OUTER_KIND, stream)? {
+            Some(OuterKind::Options { cargo_helper }) => {
+                if let Some(ch) = cargo_helper {
+                    body = quote::quote!(::bpaf::cargo_helper(#ch, #body));
+                };
+                parse_option_parser(doc, generate, &oty, body, stream)
+            }
+            Some(OuterKind::Command(cmd)) => {
+                parse_command(doc, generate, cmd, &oty, body, stream)?.render_fn()
+            }
+            Some(OuterKind::Nest) => {
+                let trigger = Trigger::Named;
+                parse_nested(doc, generate, &oty, trigger, body, stream)?.render_fn()
+            }
+            Some(OuterKind::Literal(name)) => {
+                let trigger = Trigger::Literal(name);
+                parse_nested(doc, generate, &oty, trigger, body, stream)?.render_fn()
+            }
+            Some(OuterKind::Construct) | None => {
+                parse_construct(doc, generate, oty, body, stream)?.render_fn()
+            }
         }
     })
 }
