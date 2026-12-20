@@ -2768,6 +2768,113 @@ fn top_map_requires_turbofish_and_changes_type() {
 }
 
 #[test]
+fn top_optional_middle_before_map() {
+    let input = quote! {
+        #[bpaf(generate(foo), optional, map::<()>(|_| ()))]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn foo() -> impl ::bpaf::Parser<Output = ()> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo)
+                .optional()
+                .map::<_, ()>(|_| ())
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn top_optional_after_map() {
+    let input = quote! {
+        #[bpaf(generate(foo), map::<()>(|_| ()), optional)]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn foo() -> impl ::bpaf::Parser<Output = Option<()> > {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo)
+                .map::<_, ()>(|_| ())
+                .optional()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn top_optional_without_map() {
+    let input = quote! {
+        #[bpaf(generate(foo), optional)]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn foo() -> impl ::bpaf::Parser<Output = Option<Foo> > {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo).optional()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn top_optional_on_unit_enum() {
+    let input = quote! {
+        #[bpaf(generate(end2), optional, map::<()>(|_| ()))]
+        enum GroupEnd {
+            #[bpaf(long, then_exit(Exit::current_parser))]
+            GroupEnd,
+        }
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn end2() -> impl ::bpaf::Parser<Output = ()> {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::long("group-end")
+                .req_flag(GroupEnd::GroupEnd)
+                .then_exit(Exit::current_parser)
+                .optional()
+                .map::<_, ()>(|_| ())
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn top_optional_in_options_mode() {
+    let input = quote! {
+        #[bpaf(options, optional)]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn foo() -> ::bpaf::OptionParser<Option<Foo> > {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo).optional()
+                .to_options()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
 fn top_parse_turbofish_construct() {
     let input = quote! {
         #[bpaf(parse::<u32>(parse_num))]

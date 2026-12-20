@@ -390,42 +390,75 @@ pub(crate) const POS_MOD: &[Decl<TokenStream>] = &[
 
 pub(crate) const ANY_MOD: &[Decl<TokenStream>] = &[COMPLETE];
 
-pub(crate) const REPETITION_DECL: &[Decl<TokenStream>] = &[
+/// How a repetition annotation changes the parser's output type
+pub(crate) enum RepetitionKind {
+    Optional,
+    Many,
+    Some,
+    Count,
+    Last,
+    Collect,
+}
+
+pub(crate) struct Repetition {
+    pub(crate) kind: RepetitionKind,
+    pub(crate) tokens: TokenStream,
+}
+
+pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
     Decl {
         name: "many",
         descr: "collect zero or more values, \
             see [`Parser::many`](crate::Parser::many)",
-        op: &[Arg::Bare(|| quote::quote!(.many()))],
+        op: &[Arg::Bare(|| Repetition {
+            kind: RepetitionKind::Many,
+            tokens: quote::quote!(.many()),
+        })],
     },
     Decl {
         name: "optional",
         descr: "make the value optional, \
             see [`Parser::optional`](crate::Parser::optional)",
-        op: &[Arg::Bare(|| quote::quote!(.optional()))],
+        op: &[Arg::Bare(|| Repetition {
+            kind: RepetitionKind::Optional,
+            tokens: quote::quote!(.optional()),
+        })],
     },
     Decl {
         name: "some",
         descr: "collect one or more values, \
             see [`Parser::some`](crate::Parser::some)",
-        op: &[Arg::LitStr(|m| quote::quote!(.some(#m)))],
+        op: &[Arg::LitStr(|m| Repetition {
+            kind: RepetitionKind::Some,
+            tokens: quote::quote!(.some(#m)),
+        })],
     },
     Decl {
         name: "count",
         descr: "count how many times the parser succeeded, \
             see [`Parser::count`](crate::Parser::count)",
-        op: &[Arg::Bare(|| quote::quote!(.count()))],
+        op: &[Arg::Bare(|| Repetition {
+            kind: RepetitionKind::Count,
+            tokens: quote::quote!(.count()),
+        })],
     },
     Decl {
         name: "last",
         descr: "keep only the last value, \
             see [`Parser::last`](crate::Parser::last)",
-        op: &[Arg::Bare(|| quote::quote!(.last()))],
+        op: &[Arg::Bare(|| Repetition {
+            kind: RepetitionKind::Last,
+            tokens: quote::quote!(.last()),
+        })],
     },
     Decl {
         name: "collect",
         descr: "collect values into a [`FromIterator`], \
             see [`Parser::collect`](crate::Parser::collect)",
-        op: &[Arg::Bare(|| quote::quote!(.collect()))],
+        op: &[Arg::Bare(|| Repetition {
+            kind: RepetitionKind::Collect,
+            tokens: quote::quote!(.collect()),
+        })],
     },
 ];
 

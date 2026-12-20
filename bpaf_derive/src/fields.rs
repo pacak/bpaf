@@ -366,8 +366,8 @@ fn parse_postprocessing(
 
     while !input.is_empty() {
         let span = input.span();
-        if let Some(ts) = lookup_op(REPETITION_DECL, input)? {
-            postpr.extend(ts);
+        if let Some(rep) = lookup_op(REPETITION_DECL, input)? {
+            postpr.extend(rep.tokens);
             implicit_repeat = false;
         } else if let Some(ts) = lookup_op(POSTPR_DECL, input)? {
             match ts {
