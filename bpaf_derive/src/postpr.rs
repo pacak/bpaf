@@ -6,7 +6,7 @@ use syn::parse::ParseStream;
 
 use crate::{
     attr::lookup_op,
-    decls::{POSTPR_DECL, Post},
+    decls::{POSTPR_DECL, Post, REPETITION_DECL, RepetitionKind},
 };
 
 fn untyped_postpr_error(ts: &TokenStream) -> syn::Error {
@@ -40,6 +40,22 @@ impl Postpr {
     /// with one. An untyped type change is recorded and reported by
     /// [`Self::oty`].
     pub(crate) fn lookup(&mut self, input: ParseStream) -> syn::Result<bool> {
+        if let Some(rep) = lookup_op(REPETITION_DECL, input)? {
+            self.body.extend(rep.tokens.clone());
+            let oty = &self.oty;
+            match rep.kind {
+                RepetitionKind::Optional => self.oty = quote!(Option<#oty>),
+                RepetitionKind::Many | RepetitionKind::Some => self.oty = quote!(Vec<#oty>),
+                RepetitionKind::Count => self.oty = quote!(usize),
+                RepetitionKind::Last => {}
+                RepetitionKind::Collect => {
+                    // `collect` needs a collection type the annotation cannot
+                    // express, so leave the result type unresolved.
+                    self.untyped.get_or_insert(rep.tokens);
+                }
+            }
+            return Ok(true);
+        }
         let Some(post) = lookup_op(POSTPR_DECL, input)? else {
             return Ok(false);
         };
@@ -105,5 +121,53 @@ mod tests {
     fn keep_type_leaves_oty_alone() {
         let post = postpr("Foo", quote!(fallback(1))).unwrap();
         assert_eq!(post.oty().unwrap().to_string(), "Foo");
+    }
+
+    #[test]
+    fn optional_wraps_output_type() {
+        let post = postpr("Foo", quote!(optional)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Option < Foo >");
+        assert_eq!(post.body().to_string(), ". optional ()");
+    }
+
+    #[test]
+    fn optional_before_map_uses_map_type() {
+        let post = postpr("Foo", quote!(optional, map::<()>(f))).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "()");
+        assert_eq!(
+            post.body().to_string(),
+            ". optional () . map :: < _ , () > (f)"
+        );
+    }
+
+    #[test]
+    fn optional_after_map_wraps_map_type() {
+        let post = postpr("Foo", quote!(map::<()>(f), optional)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Option < () >");
+        assert_eq!(
+            post.body().to_string(),
+            ". map :: < _ , () > (f) . optional ()"
+        );
+    }
+
+    #[test]
+    fn other_repetitions_update_output_type() {
+        let post = postpr("Foo", quote!(many)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Vec < Foo >");
+
+        let post = postpr("Foo", quote!(some("msg"))).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Vec < Foo >");
+
+        let post = postpr("Foo", quote!(count)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "usize");
+
+        let post = postpr("Foo", quote!(last)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Foo");
+    }
+
+    #[test]
+    fn collect_leaves_output_type_unresolved() {
+        let post = postpr("Foo", quote!(collect)).unwrap();
+        assert!(post.oty().is_err());
     }
 }
