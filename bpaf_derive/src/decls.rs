@@ -403,6 +403,8 @@ pub(crate) enum RepetitionKind {
 pub(crate) struct Repetition {
     pub(crate) kind: RepetitionKind,
     pub(crate) tokens: TokenStream,
+    /// Explicit collection type from `collect::<Type>`
+    pub(crate) ty: Option<Type>,
 }
 
 pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
@@ -413,6 +415,7 @@ pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
         op: &[Arg::Bare(|| Repetition {
             kind: RepetitionKind::Many,
             tokens: quote::quote!(.many()),
+            ty: None,
         })],
     },
     Decl {
@@ -422,6 +425,7 @@ pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
         op: &[Arg::Bare(|| Repetition {
             kind: RepetitionKind::Optional,
             tokens: quote::quote!(.optional()),
+            ty: None,
         })],
     },
     Decl {
@@ -431,6 +435,7 @@ pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
         op: &[Arg::LitStr(|m| Repetition {
             kind: RepetitionKind::Some,
             tokens: quote::quote!(.some(#m)),
+            ty: None,
         })],
     },
     Decl {
@@ -440,6 +445,7 @@ pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
         op: &[Arg::Bare(|| Repetition {
             kind: RepetitionKind::Count,
             tokens: quote::quote!(.count()),
+            ty: None,
         })],
     },
     Decl {
@@ -449,16 +455,25 @@ pub(crate) const REPETITION_DECL: &[Decl<Repetition>] = &[
         op: &[Arg::Bare(|| Repetition {
             kind: RepetitionKind::Last,
             tokens: quote::quote!(.last()),
+            ty: None,
         })],
     },
     Decl {
         name: "collect",
         descr: "collect values into a [`FromIterator`], \
             see [`Parser::collect`](crate::Parser::collect)",
-        op: &[Arg::Bare(|| Repetition {
-            kind: RepetitionKind::Collect,
-            tokens: quote::quote!(.collect()),
-        })],
+        op: &[
+            Arg::Bare(|| Repetition {
+                kind: RepetitionKind::Collect,
+                tokens: quote::quote!(.collect()),
+                ty: None,
+            }),
+            Arg::Fish(|ty| Repetition {
+                kind: RepetitionKind::Collect,
+                tokens: quote::quote!(.collect::<#ty>()),
+                ty: Some(ty),
+            }),
+        ],
     },
 ];
 

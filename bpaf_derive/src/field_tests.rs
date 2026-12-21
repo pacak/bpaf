@@ -1669,6 +1669,18 @@ fn collect_argument() {
 }
 
 #[test]
+fn collect_argument_turbofish() {
+    let ty = quote!(Vec<u32>);
+    field_res(
+        parse_quote! {
+            #[bpaf(argument::<u32>("N"), collect::<Vec<u32>>)]
+            items: Vec<u32>
+        },
+        quote!(::bpaf::long("items").argument::<u32>("N").collect::<#ty>()),
+    );
+}
+
+#[test]
 fn map_then_many() {
     field_res(
         parse_quote! {
