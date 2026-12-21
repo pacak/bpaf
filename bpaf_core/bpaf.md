@@ -468,6 +468,7 @@ keep only the last value, see [`Parser::last`](crate::Parser::last)
 
 collect values into a [`FromIterator`], see [`Parser::collect`](crate::Parser::collect)
 - `collect`
+- `collect::<TYPE>`
 
 
 ## <a id="pp">Postprocessing</a>

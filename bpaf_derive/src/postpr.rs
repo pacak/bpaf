@@ -1,6 +1,6 @@
 //! Type-changing postprocessing annotations accumulated on top of a parser
 
-use proc_macro2::{Ident, TokenStream};
+use proc_macro2::{Group, Ident, TokenStream, TokenTree};
 use quote::quote;
 use syn::parse::ParseStream;
 
@@ -8,6 +8,26 @@ use crate::{
     attr::lookup_op,
     decls::{POSTPR_DECL, Post, REPETITION_DECL, RepetitionKind},
 };
+
+/// Replace `_` placeholders in a type with `replacement`
+fn substitute_infer(tokens: TokenStream, replacement: &TokenStream) -> TokenStream {
+    let mut res = TokenStream::new();
+    for tt in tokens {
+        match tt {
+            TokenTree::Ident(ref ident) if ident == "_" => res.extend(replacement.clone()),
+            TokenTree::Group(group) => {
+                let mut new = Group::new(
+                    group.delimiter(),
+                    substitute_infer(group.stream(), replacement),
+                );
+                new.set_span(group.span());
+                res.extend(std::iter::once(TokenTree::Group(new)));
+            }
+            other => res.extend(std::iter::once(other)),
+        }
+    }
+    res
+}
 
 fn untyped_postpr_error(ts: &TokenStream) -> syn::Error {
     let msg = "All transforming operations must specify the output type \
@@ -42,6 +62,7 @@ impl Postpr {
     pub(crate) fn lookup(&mut self, input: ParseStream) -> syn::Result<bool> {
         if let Some(rep) = lookup_op(REPETITION_DECL, input)? {
             self.body.extend(rep.tokens.clone());
+            let current = self.oty.clone();
             let oty = &self.oty;
             match rep.kind {
                 RepetitionKind::Optional => self.oty = quote!(Option<#oty>),
@@ -49,9 +70,12 @@ impl Postpr {
                 RepetitionKind::Count => self.oty = quote!(usize),
                 RepetitionKind::Last => {}
                 RepetitionKind::Collect => {
-                    // `collect` needs a collection type the annotation cannot
-                    // express, so leave the result type unresolved.
-                    self.untyped.get_or_insert(rep.tokens);
+                    if let Some(ty) = rep.ty {
+                        let ty = quote!(#ty);
+                        self.oty = substitute_infer(ty, &current);
+                    } else {
+                        self.untyped.get_or_insert(rep.tokens);
+                    }
                 }
             }
             return Ok(true);
@@ -166,7 +190,24 @@ mod tests {
     }
 
     #[test]
-    fn collect_leaves_output_type_unresolved() {
+    fn collect_with_full_type() {
+        let post = postpr("Foo", quote!(collect::<Vec<Bar>>)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Vec < Bar >");
+        assert_eq!(post.body().to_string(), ". collect :: < Vec < Bar > > ()");
+    }
+
+    #[test]
+    fn collect_with_inferred_type() {
+        let post = postpr("Foo", quote!(collect::<Vec<_>>)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Vec < Foo >");
+        assert_eq!(post.body().to_string(), ". collect :: < Vec < _ > > ()");
+
+        let post = postpr("Foo", quote!(optional, collect::<Vec<_>>)).unwrap();
+        assert_eq!(post.oty().unwrap().to_string(), "Vec < Option < Foo > >");
+    }
+
+    #[test]
+    fn bare_collect_leaves_output_type_unresolved() {
         let post = postpr("Foo", quote!(collect)).unwrap();
         assert!(post.oty().is_err());
     }

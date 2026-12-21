@@ -2875,6 +2875,44 @@ fn top_optional_in_options_mode() {
 }
 
 #[test]
+fn top_collect_with_full_type() {
+    let input = quote! {
+        #[bpaf(generate(foo), collect::<Vec<Foo>>)]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn foo() -> impl ::bpaf::Parser<Output = Vec<Foo> > {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo).collect::<Vec<Foo> >()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
+fn top_collect_with_inferred_type() {
+    let input = quote! {
+        #[bpaf(generate(foo), collect::<Vec<_>>)]
+        struct Foo;
+    };
+
+    let expected = quote! {
+        #[doc(hidden)]
+        fn foo() -> impl ::bpaf::Parser<Output = Vec<Foo> > {
+            #[allow(unused_imports)]
+            use ::bpaf::Parser;
+            ::bpaf::pure(Foo).collect::<Vec<_> >()
+        }
+    };
+
+    res(input, expected);
+}
+
+#[test]
 fn top_parse_turbofish_construct() {
     let input = quote! {
         #[bpaf(parse::<u32>(parse_num))]
