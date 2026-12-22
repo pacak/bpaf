@@ -694,7 +694,6 @@ pub enum VKind {
     Error,
     Usage,
     Help,
-    Custom,
 }
 pub trait Visitor<'a> {
     fn item<'t>(&mut self, item: Item<'a, 't>);
