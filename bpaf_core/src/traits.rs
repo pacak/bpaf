@@ -572,8 +572,12 @@ pub trait Parser {
     /// The closure receives the value produced by the inner parser and returns
     /// an [`Exit`]. Use [`Exit::success`] to print a message to stdout and exit
     /// with code 0, [`Exit::failure`] to print an error to stderr and exit
-    /// with code 1, or [`Exit::current_parser`] to stop the current parser and
-    /// return a value without exiting. Parsing failures pass through unchanged.
+    /// with code 1, or [`Exit::current_parser`] to stop the nearest enclosing
+    /// parser scope early and produce a value from the triggered parser without
+    /// exiting. Pending sibling parsers are terminated and enclosing
+    /// combinators still follow their usual success rules.
+    ///
+    /// Parsing failures pass through unchanged. See also [`Parser::or_exit`]
     ///
     #[doc = example_cd!("then_exit")]
     #[doc = derive_ref!("then_exit")]
@@ -590,9 +594,17 @@ pub trait Parser {
     /// Replace a parsing failure with a custom exit
     ///
     /// When the inner parser fails, the closure receives [`ParseFailure`] and
-    /// returns an [`Exit`]. Use [`Exit::failure`] to print a custom error and
-    /// exit with code 1, or [`Exit::success`] to print a message to stdout and
-    /// exit with code 0. Successful parsing is not affected.
+    /// returns an [`Exit`].
+    ///
+    /// Use [`Exit::success`] to print a message to stdout and exit
+    /// with code 0, [`Exit::failure`] to print an error to stderr and exit
+    /// with code 1, or [`Exit::current_parser`] to stop the nearest enclosing
+    /// parser scope early and produce a value from the triggered parser without
+    /// exiting. Pending sibling parsers are terminated and enclosing
+    /// combinators still follow their usual success rules. Parsing failures
+    /// pass through unchanged.
+    ///
+    /// Successful parsing is not affected. See also [`Parser::then_exit`]
     ///
     #[doc = example_cd!("or_exit")]
     #[doc = derive_ref!("or_exit")]
