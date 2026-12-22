@@ -847,7 +847,7 @@ impl<P: Parser> Parser for AnchorStart<P> {
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
         let is_err = match visitor.identify() {
             VKind::Error => false,
-            VKind::Usage | VKind::Help | VKind::Custom => true,
+            VKind::Usage | VKind::Help => true,
         };
         if is_err {
             // not really improving the error message

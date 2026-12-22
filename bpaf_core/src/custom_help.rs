@@ -683,8 +683,8 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
     impl<'a> Visitor<'a> for Collector<'a> {
         fn item<'t>(&mut self, item: Item<'a, 't>) {
             match item {
-                Item::OptionParser { .. } => {
-                    panic!("HelpMap collector encountered Item::OptionParser")
+                Item::OptionParser { inner, .. } => {
+                    inner.vi(self);
                 }
                 Item::Flag { named } => {
                     self.items.push(HelpItem::Flag(FlagItem { named }));
@@ -730,7 +730,7 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
         }
 
         fn identify(&self) -> VKind {
-            VKind::Custom
+            VKind::Help
         }
 
         fn push_group(&mut self, _: VisitGroup) {}
