@@ -504,3 +504,11 @@ path = "examples/vault/combo.rs"
 [[example]]
 name = "vault_derive"
 path = "examples/vault/derive.rs"
+
+[[example]]
+name = "current_parser"
+path = "examples/current_parser/combo.rs"
+
+[[example]]
+name = "current_parser_derive"
+path = "examples/current_parser/derive.rs"

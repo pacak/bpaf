@@ -1302,11 +1302,13 @@ where
     }
 }
 
-/// Parser that produces a failure with a given message
+/// Parser exit that stops parser execution at some scope
 ///
-/// Created with [`fail`] or [`Exit::success`], useful for custom error messages or things
-/// like custom `--version` flags, designed to be used with [`Parser::or_exit`] and
+/// `Exit` created with [`Exit::failure`] or [`Exit::success`], useful for custom error
+/// messages or things like custom `--version` flags, designed to be used with [`Parser::or_exit`] and
 /// [`Parser::then_exit`]
+///
+/// `Exit` created with [`Exit::current_parser`] stops the nearest enclosing parser
 pub struct Exit<T>(pub(crate) InnerExit<T>);
 
 pub(crate) enum InnerExit<T> {
@@ -1358,11 +1360,17 @@ impl<T: 'static> Exit<T> {
 }
 
 impl<T> Exit<T> {
-    /// Stop the current parser and return a value
+    /// Stop the current parser scope and produce a value
     ///
-    /// Returns `value` from the current parser without printing output or
-    /// exiting the process. Remaining command line items stay available to
-    /// outer parsers. See [`Parser::then_exit`] for more details.
+    /// Produces `value` as the output of the [`Parser::then_exit`] or
+    /// [`Parser::or_exit`] parser that returned this `Exit`, without printing
+    /// output or exiting the process. Stops the nearest enclosing parser
+    /// execution from consuming further input; remaining command line items
+    /// stay available to outer parsers. Pending sibling parsers are terminated
+    /// with "no more input". Enclosing combinators still follow their usual
+    /// success rules.
+    ///
+    #[doc = example_cd!("current_parser")]
     pub fn current_parser(value: T) -> Self {
         Exit(InnerExit::Current { value })
     }
