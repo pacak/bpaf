@@ -25,9 +25,6 @@ pub(crate) enum Block {
     Same,
 }
 
-pub(crate) const T: &str = STYLE_TEXT;
-pub(crate) const H: &str = STYLE_HEADER;
-
 macro_rules! block_codes {
     ($(
         $(#[$meta:meta])*
@@ -712,6 +709,6 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
 
 impl std::fmt::Display for Section<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        writeln!(f, "{CUSTOM}{H}{}{T}", self.0)
+        writeln!(f, "{CUSTOM}{STYLE_HEADER}{}{STYLE_TEXT}", self.0)
     }
 }
