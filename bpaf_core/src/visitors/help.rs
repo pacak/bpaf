@@ -549,22 +549,13 @@ impl<'a> Visitor<'a> for Help<'a> {
             Item::Flag(FlagItem { named }) => self.write_named_item(named, None),
             Item::Arg(ArgItem { named, meta }) => self.write_named_item(named, Some(meta)),
             Item::Positional(item) => {
-                let brief = self.detailed == crate::Help::Brief;
-                item.write_row(self.mut_buf(), brief).unwrap();
-                self.mut_buf().push('\n');
-                self.track_tab(item.tab_width());
+                self.write_item_row(item.tab_width(), |f, brief| item.write_row(f, brief))
             }
             Item::Command(item) => {
-                let brief = self.detailed == crate::Help::Brief;
-                item.write_row(self.mut_buf(), brief).unwrap();
-                self.mut_buf().push('\n');
-                self.track_tab(item.tab_width());
+                self.write_item_row(item.tab_width(), |f, brief| item.write_row(f, brief))
             }
             Item::Literal(item) => {
-                let brief = self.detailed == crate::Help::Brief;
-                item.write_row(self.mut_buf(), brief).unwrap();
-                self.mut_buf().push('\n');
-                self.track_tab(item.tab_width());
+                self.write_item_row(item.tab_width(), |f, brief| item.write_row(f, brief))
             }
             Item::Nested(NestedItem { outer, inner }) => {
                 let Some(trigger) = collect_nest_trigger(outer) else {
@@ -699,6 +690,13 @@ impl NestTrigger<'_> {
         }
     }
 
+    fn place(&self) -> Place {
+        match self.name {
+            NestName::Named(_) => Place::Named,
+            NestName::Literal(_) => Place::Command,
+        }
+    }
+
     fn has_help(&self) -> bool {
         self.help.is_some()
     }
@@ -783,41 +781,25 @@ impl<'a> Help<'a> {
         }
     }
 
-    fn write_named_item(&mut self, named: &crate::Named, meta: Option<crate::Metavar>) {
-        let Some(width) = named_tab_width(named, meta) else {
-            return;
-        };
+    fn write_item_row(
+        &mut self,
+        width: usize,
+        write: impl FnOnce(&mut String, bool) -> std::fmt::Result,
+    ) {
         let brief = self.detailed == crate::Help::Brief;
-        write_named_row(self.mut_buf(), named, meta, brief).unwrap();
+        write(self.mut_buf(), brief).unwrap();
         self.mut_buf().push('\n');
         self.track_tab(width);
     }
 
+    fn write_named_item(&mut self, named: &crate::Named, meta: Option<crate::Metavar>) {
+        let Some(width) = named_tab_width(named, meta) else {
+            return;
+        };
+        self.write_item_row(width, |f, brief| write_named_row(f, named, meta, brief));
+    }
+
     fn update_place(&mut self, item: &Item<'a>) {
-        struct GetPlace {
-            place: Place,
-        }
-        impl<'v> Visitor<'v> for GetPlace {
-            fn option_parser(&mut self, _: &'v Info, _: &'v dyn Visited) {}
-
-            fn item(&mut self, item: Item<'v>) {
-                self.place = match item {
-                    Item::Flag(_) | Item::Arg(_) => Place::Named,
-                    Item::Command(_) | Item::Literal(_) => Place::Command,
-                    Item::Positional(_) => Place::Pos,
-                    _ => return,
-                }
-            }
-
-            fn identify(&self) -> VKind {
-                VKind::Help
-            }
-
-            fn push_group(&mut self, _: VisitGroup) {}
-
-            fn pop_group(&mut self) {}
-        }
-
         if self.depth == 0 {
             self.place = match item {
                 _ if self.in_global > 0 => Place::Global,
@@ -825,9 +807,7 @@ impl<'a> Help<'a> {
                 Item::Positional(_) => Place::Pos,
                 Item::Command(_) | Item::Literal(_) => Place::Command,
                 Item::Nested(NestedItem { outer, .. }) => {
-                    let mut gp = GetPlace { place: self.place };
-                    outer.vi(&mut gp);
-                    gp.place
+                    collect_nest_trigger(*outer).map_or(self.place, |trigger| trigger.place())
                 }
                 _ => self.place,
             };
