@@ -2,7 +2,10 @@ use std::borrow::Cow;
 
 use crate::{
     Ctx, Error, Name, Parser, VKind, Visited, Visitor,
-    console_writer::{HEADER as STYLE_HEADER, TEXT as STYLE_TEXT},
+    console_writer::{
+        HEADER as STYLE_HEADER, LITERAL as STYLE_LITERAL, METAVAR as STYLE_METAVAR,
+        TEXT as STYLE_TEXT,
+    },
     info::Info,
     traits::{Leaf, VisitGroup},
     visitors::help::Place,
@@ -284,34 +287,99 @@ impl<'a> FlagItem<'a> {
     pub fn names(&self) -> &[Name<'_>] {
         &self.named.names
     }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        write_named_row(f, self.named, None, brief)
+    }
 }
 
-fn write_help(f: &mut std::fmt::Formatter<'_>, help: Option<&str>) -> std::fmt::Result {
-    write!(f, "\t")?;
-    if let Some(help) = help {
-        write!(f, "{help}")?;
+pub(crate) fn write_text_lines(
+    f: &mut impl std::fmt::Write,
+    tab: bool,
+    text: &str,
+) -> std::fmt::Result {
+    // Preserve linebreaks followed by a line that starts with a space.
+    // Preserve empty lines.
+    // Linebreaks are removed otherwise.
+    let mut first = true;
+    let mut prev_empty = false;
+    for line in text.lines() {
+        if !first {
+            let join = if prev_empty || line.starts_with(' ') || line.is_empty() {
+                '\n'
+            } else {
+                ' '
+            };
+            f.write_char(join)?;
+
+            if tab && join == '\n' {
+                f.write_char('\t')?;
+            }
+        }
+        f.write_str(line)?;
+
+        prev_empty = line.is_empty();
+        first = false;
     }
     Ok(())
 }
 
-fn write_named_item(
-    f: &mut std::fmt::Formatter<'_>,
-    named: &crate::Named,
-    meta: Option<&crate::Metavar>,
+pub(crate) fn write_row_text(
+    f: &mut impl std::fmt::Write,
+    tab: bool,
+    text: &str,
 ) -> std::fmt::Result {
-    write!(f, "{NAMED}")?;
-    if let Some(sl) = named.get_shortlong() {
-        write!(f, "{sl:#}")?;
-        if let Some(meta) = meta {
-            write!(f, "={meta}")?;
+    write_text_lines(f, tab, text)?;
+    f.write_char('\n')
+}
+
+pub(crate) fn write_help_text(
+    f: &mut impl std::fmt::Write,
+    help: Option<&str>,
+    brief: bool,
+) -> std::fmt::Result {
+    f.write_char('\t')?;
+    if let Some(mut help) = help {
+        if brief {
+            help = help.split_once("\n\n").map_or(help, |h| h.0);
         }
+        write_text_lines(f, true, help)?;
     }
-    write_help(f, named.help)
+    Ok(())
+}
+
+pub(crate) fn write_env_line(f: &mut impl std::fmt::Write, env: &str) -> std::fmt::Result {
+    write!(
+        f,
+        "\tUses environment variable {STYLE_LITERAL}{env}{STYLE_TEXT}"
+    )
+}
+
+pub(crate) fn write_named_row(
+    f: &mut impl std::fmt::Write,
+    named: &crate::Named,
+    meta: Option<crate::Metavar>,
+    brief: bool,
+) -> std::fmt::Result {
+    let Some(sl) = named.get_shortlong() else {
+        return Ok(());
+    };
+    write!(f, "{sl:#}")?;
+    if let Some(meta) = meta {
+        write!(f, "={STYLE_METAVAR}{meta}{STYLE_TEXT}")?;
+    }
+    write_help_text(f, named.help, brief)?;
+    if let Some(env) = named.env.first() {
+        f.write_char('\n')?;
+        write_env_line(f, env)?;
+    }
+    Ok(())
 }
 
 impl std::fmt::Display for FlagItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write_named_item(f, self.named, None)
+        f.write_str(NAMED)?;
+        self.write_row(f, false)
     }
 }
 
@@ -332,11 +400,16 @@ impl<'a> ArgItem<'a> {
     pub fn metavar(&self) -> &'static str {
         self.meta.0
     }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        write_named_row(f, self.named, Some(self.meta), brief)
+    }
 }
 
 impl std::fmt::Display for ArgItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write_named_item(f, self.named, Some(&self.meta))
+        f.write_str(NAMED)?;
+        self.write_row(f, false)
     }
 }
 
@@ -350,12 +423,21 @@ impl<'a> PositionalItem<'a> {
     pub fn metavar(&self) -> &'static str {
         self.meta.0
     }
+
+    pub(crate) fn tab_width(&self) -> usize {
+        self.meta.width()
+    }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        write!(f, "    {STYLE_METAVAR}{}{STYLE_TEXT}", self.meta)?;
+        write_help_text(f, self.help, brief)
+    }
 }
 
 impl std::fmt::Display for PositionalItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{POS}    {}", self.meta)?;
-        write_help(f, self.help)
+        f.write_str(POS)?;
+        self.write_row(f, false)
     }
 }
 
@@ -374,6 +456,16 @@ impl<'a> CommandItem<'a> {
     pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
     }
+
+    pub(crate) fn tab_width(&self) -> usize {
+        crate::visitors::help::lit_name(self.names).col_width()
+    }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        let name = crate::visitors::help::lit_name(self.names);
+        write!(f, "{name:#}")?;
+        write_help_text(f, self.help, brief)
+    }
 }
 
 fn lit_names(names: &[crate::Lit<'static>]) -> Vec<String> {
@@ -391,10 +483,8 @@ impl std::fmt::Debug for CommandItem<'_> {
 
 impl std::fmt::Display for CommandItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{CMD}")?;
-        let name = self.names().join(", ");
-        write!(f, "    {name}")?;
-        write_help(f, self.help)
+        f.write_str(CMD)?;
+        self.write_row(f, false)
     }
 }
 
@@ -408,21 +498,27 @@ impl<'a> LiteralItem<'a> {
     pub fn names(&self) -> Vec<String> {
         lit_names(self.names)
     }
+
+    pub(crate) fn tab_width(&self) -> usize {
+        crate::visitors::help::lit_name(self.names).col_width()
+    }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        let name = crate::visitors::help::lit_name(self.names);
+        write!(f, "{name:#}")?;
+        write_help_text(f, self.help, brief)?;
+        if let Some(env) = self.env.first() {
+            f.write_char('\n')?;
+            write_env_line(f, env)?;
+        }
+        Ok(())
+    }
 }
 
 impl std::fmt::Display for LiteralItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use crate::visitors::ShortLong;
-        write!(f, "{CMD}    ")?;
-        match crate::visitors::help::lit_name(self.names).0 {
-            ShortLong::Short(s) => write!(f, "{s}")?,
-            ShortLong::Long(l) => write!(f, "{l}")?,
-            ShortLong::Both(s, l) => write!(f, "{l}, {s}")?,
-        }
-        if let Some(help) = self.help {
-            write!(f, "\t{help}")?;
-        }
-        Ok(())
+        f.write_str(CMD)?;
+        self.write_row(f, false)
     }
 }
 

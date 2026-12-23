@@ -15,15 +15,12 @@
 use super::ShortLong;
 use crate::{
     BoxParser, Item, VKind, Visited,
-    console_writer::{
-        HEADER as H, LITERAL as L, MAX_TAB, METAVAR as M, Styled, TEXT as T, char_width,
-    },
+    console_writer::{HEADER as H, LITERAL as L, MAX_TAB, Styled, TEXT as T, char_width},
     custom_help::Block,
+    custom_help::{write_env_line, write_help_text, write_named_row, write_row_text},
     info::Info,
     miniansi::Frag,
-    visitors::{
-        ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem,
-    },
+    visitors::{ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, SectionItem},
     visitors::{VisitGroup, Visitor, usage::Usage},
 };
 
@@ -136,7 +133,7 @@ impl std::fmt::Display for Lit<'_> {
 }
 
 impl Lit<'_> {
-    fn col_width(&self) -> usize {
+    pub(crate) fn col_width(&self) -> usize {
         4 + match self.0 {
             ShortLong::Short(_) => 1,
             ShortLong::Long(l) => char_width(l),
@@ -333,33 +330,23 @@ impl<'a> Visitor<'a> for Help<'a> {
         match item {
             Item::Flag(FlagItem { named }) => self.write_named_item(named, None),
             Item::Arg(ArgItem { named, meta }) => self.write_named_item(named, Some(meta)),
-            Item::Positional(PositionalItem {
-                meta,
-                help,
-                strict: _,
-            }) => {
-                self.write_buf(format_args!("    {M}{meta}{T}"));
-                self.track_tab(meta.width());
-                self.help(help);
+            Item::Positional(item) => {
+                let brief = self.detailed == crate::Help::Brief;
+                item.write_row(self.mut_buf(), brief).unwrap();
+                self.mut_buf().push('\n');
+                self.track_tab(item.tab_width());
             }
-            Item::Command(CommandItem {
-                names,
-                help,
-                inner: _,
-            }) => {
-                let name = lit_name(names);
-                self.write_buf(format_args!("{name:#}"));
-                self.track_tab(name.col_width());
-                self.help(help);
+            Item::Command(item) => {
+                let brief = self.detailed == crate::Help::Brief;
+                item.write_row(self.mut_buf(), brief).unwrap();
+                self.mut_buf().push('\n');
+                self.track_tab(item.tab_width());
             }
-            Item::Literal(LiteralItem { names, help, env }) => {
-                let name = lit_name(names);
-                self.write_buf(format_args!("{name:#}"));
-                self.track_tab(name.col_width());
-                self.help(help);
-                if let Some(env) = env.first() {
-                    self.write_env(env);
-                }
+            Item::Literal(item) => {
+                let brief = self.detailed == crate::Help::Brief;
+                item.write_row(self.mut_buf(), brief).unwrap();
+                self.mut_buf().push('\n');
+                self.track_tab(item.tab_width());
             }
             Item::Nested(NestedItem { outer, inner }) => {
                 let before = self.mut_buf().len();
@@ -546,8 +533,8 @@ impl<'a> Help<'a> {
     }
 
     fn write_env(&mut self, env: &str) {
-        use std::fmt::Write as _;
-        _ = writeln!(self.mut_buf(), "\tUses environment variable {L}{env}{T}");
+        write_env_line(self.mut_buf(), env).unwrap();
+        self.mut_buf().push('\n');
     }
 
     fn write_buf(&mut self, args: std::fmt::Arguments<'_>) {
@@ -559,15 +546,11 @@ impl<'a> Help<'a> {
         let Some(sl) = named.get_shortlong() else {
             return;
         };
-        match meta {
-            None => self.write_buf(format_args!("{sl:#}")),
-            Some(meta) => self.write_buf(format_args!("{sl:#}={M}{meta}{T}")),
-        }
-        self.track_tab(sl.col_width() + meta.map_or(0, |m| 1 + m.width()));
-        self.help(named.help);
-        if let Some(env) = named.env.first() {
-            self.write_env(env);
-        }
+        let width = sl.col_width() + meta.map_or(0, |m| 1 + m.width());
+        let brief = self.detailed == crate::Help::Brief;
+        write_named_row(self.mut_buf(), named, meta, brief).unwrap();
+        self.mut_buf().push('\n');
+        self.track_tab(width);
     }
 
     fn update_place(&mut self, item: &Item<'a>) {
@@ -612,30 +595,7 @@ impl<'a> Help<'a> {
     }
 
     fn copy_text(&mut self, tab: bool, text: &str) {
-        // Preserve linebreaks followed by a line that starts with a space.
-        // Preserve empty lines.
-        // Linebreaks are removed otherwise.
-        let mut first = true;
-        let mut prev_empty = false;
-        for line in text.lines() {
-            if !first {
-                let join = if prev_empty || line.starts_with(' ') || line.is_empty() {
-                    '\n'
-                } else {
-                    ' '
-                };
-                self.mut_buf().push(join);
-
-                if tab && join == '\n' {
-                    self.mut_buf().push('\t');
-                }
-            }
-            self.mut_buf().push_str(line);
-
-            prev_empty = line.is_empty();
-            first = false;
-        }
-        self.mut_buf().push('\n');
+        write_row_text(self.mut_buf(), tab, text).unwrap();
     }
 
     fn written_chars_since(&self, before: usize) -> usize {
@@ -644,15 +604,9 @@ impl<'a> Help<'a> {
     }
 
     fn help(&mut self, help: Option<&str>) {
-        self.mut_buf().push('\t');
-        if let Some(mut help) = help {
-            if self.detailed == crate::Help::Brief {
-                help = help.split_once("\n\n").map_or(help, |h| h.0);
-            }
-            self.copy_text(true, help);
-        } else {
-            self.mut_buf().push('\n');
-        }
+        let brief = self.detailed == crate::Help::Brief;
+        write_help_text(self.mut_buf(), help, brief).unwrap();
+        self.mut_buf().push('\n');
     }
 
     fn prepare_output(&mut self) {
