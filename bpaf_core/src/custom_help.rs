@@ -350,62 +350,16 @@ impl std::fmt::Debug for NestedItem<'_> {
     }
 }
 
-struct NestedWriter<'w, 'i> {
-    f: &'w mut std::fmt::Formatter<'i>,
-    wrote: bool,
-    usage: String,
-}
-
-impl<'v> Visitor<'v> for NestedWriter<'_, '_> {
-    fn option_parser(&mut self, _: &'v Info, _: &'v dyn Visited) {}
-
-    fn item(&mut self, item: Item<'v>) {
-        match item {
-            Item::Flag(FlagItem { named }) => {
-                let Some(sl) = named.get_shortlong() else {
-                    return;
-                };
-                _ = write!(self.f, "{NAMED}{sl:#} {}", self.usage);
-                if let Some(help) = named.help {
-                    _ = write!(self.f, "\t{help}");
-                }
-            }
-            Item::Command(CommandItem { names, help, .. })
-            | Item::Literal(LiteralItem { names, help, .. }) => {
-                let name = crate::visitors::help::lit_name(names);
-                _ = write!(self.f, "{CMD}{name:#} {}", self.usage);
-                if let Some(help) = help {
-                    _ = write!(self.f, "\t{help}");
-                }
-            }
-            _ => return,
-        }
-        self.wrote = true;
-        _ = writeln!(self.f);
-    }
-
-    fn identify(&self) -> VKind {
-        VKind::Help
-    }
-
-    fn push_group(&mut self, _: VisitGroup) {}
-
-    fn pop_group(&mut self) {}
-}
-
 impl std::fmt::Display for NestedItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let mut nw = NestedWriter {
-            f,
-            wrote: false,
-            usage: crate::visitors::usage::render_usage(self.inner),
-        };
-        self.outer.vi(&mut nw);
-
-        let wrote = nw.wrote;
-        if !wrote {
+        let Some(trigger) = crate::visitors::help::collect_nest_trigger(self.outer) else {
             return Ok(());
-        }
+        };
+        let usage = crate::visitors::usage::render_usage(self.inner);
+        f.write_str(trigger.marker())?;
+        crate::visitors::help::write_nest_prefix(f, &trigger, &usage)?;
+        crate::visitors::help::write_nest_help(f, &trigger, false)?;
+        writeln!(f)?;
 
         let items = self.items();
         let count = items.0.len();
