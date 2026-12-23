@@ -470,3 +470,25 @@ fn section_item_display_with_descr() {
         format!("{CUSTOM}{HEADER}Title{TEXT}\nLine one Line two\n")
     );
 }
+
+#[test]
+fn nested_multiline_help_matches_regular_help() {
+    let regular = long("alpha")
+        .help("outer first\nouter second")
+        .nest(positional::<u32>("A").help("inner a"))
+        .to_options()
+        .run_inner("--help")
+        .unwrap_err()
+        .unwrap_stdout();
+
+    let custom = long("alpha")
+        .help("outer first\nouter second")
+        .nest(positional::<u32>("A").help("inner a"))
+        .help_callback(|items| items.to_string())
+        .to_options()
+        .run_inner("--help")
+        .unwrap_err()
+        .unwrap_stdout();
+
+    assert_eq!(regular, custom);
+}

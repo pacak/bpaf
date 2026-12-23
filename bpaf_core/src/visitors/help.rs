@@ -567,37 +567,17 @@ impl<'a> Visitor<'a> for Help<'a> {
                 self.track_tab(item.tab_width());
             }
             Item::Nested(NestedItem { outer, inner }) => {
-                let before = self.mut_buf().len();
-
-                let mut v = OuterNest {
-                    buffers: self,
-                    help: None,
-                    env: None,
-                    interesting: false,
-                };
-                outer.vi(&mut v);
-                let OuterNest {
-                    interesting,
-                    help,
-                    env,
-                    ..
-                } = v;
-
-                if !interesting {
+                let Some(trigger) = collect_nest_trigger(outer) else {
                     return;
-                }
-
-                self.mut_buf().push_str(&render_usage(inner));
-
-                if help.is_some() {
+                };
+                let before = self.mut_buf().len();
+                _ = write_nest_prefix(self.mut_buf(), &trigger, &render_usage(inner));
+                let brief = self.detailed == crate::Help::Brief;
+                if trigger.has_help() {
                     self.track_tab(self.written_chars_since(before));
-                    self.help(help);
-                } else {
-                    self.mut_buf().push('\n');
                 }
-                if let Some(env) = env {
-                    self.write_env(env);
-                }
+                write_nest_help(self.mut_buf(), &trigger, brief).unwrap();
+                self.mut_buf().push('\n');
 
                 self.depth += 1;
                 inner.vi(self);
@@ -691,52 +671,105 @@ impl<'a> Visitor<'a> for Help<'a> {
     }
 }
 
-struct OuterNest<'a, 'b> {
-    buffers: &'a mut Help<'b>,
-    help: Option<&'b str>,
-    env: Option<&'static str>,
-    interesting: bool,
+enum NestName<'a> {
+    Named(ShortLong<'a>),
+    Literal(Lit<'a>),
 }
-impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
-    fn option_parser(&mut self, _: &'b Info, _: &'b dyn Visited) {}
 
-    fn item(&mut self, item: Item<'b>) {
-        match item {
-            Item::Flag(FlagItem { named }) => {
-                let Some(name) = named.get_shortlong() else {
-                    // pure env nested parser, makes little sense.
-                    return;
-                };
+impl std::fmt::Display for NestName<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            NestName::Named(name) => write!(f, "{name:#}"),
+            NestName::Literal(name) => write!(f, "{name:#}"),
+        }
+    }
+}
 
-                self.buffers.write_buf(format_args!("{:#} ", name));
-                self.help = named.help;
-                self.env = named.env.first().copied();
+pub(crate) struct NestTrigger<'a> {
+    name: NestName<'a>,
+    help: Option<&'a str>,
+    env: Option<&'a str>,
+}
 
-                self.interesting = true;
-            }
-            Item::Command(CommandItem { names, help, .. }) => {
-                let name = lit_name(names);
-                self.buffers.write_buf(format_args!("{:#} ", name));
-                self.help = help;
-                self.interesting = true;
-            }
-            Item::Literal(LiteralItem { names, help, env }) => {
-                let name = lit_name(names);
-                self.buffers.write_buf(format_args!("{:#} ", name));
-                self.help = help;
-                self.env = env.first().copied();
-                self.interesting = true;
-            }
-            _ => {}
+impl NestTrigger<'_> {
+    pub(crate) fn marker(&self) -> &'static str {
+        match self.name {
+            NestName::Named(_) => NAMED,
+            NestName::Literal(_) => CMD,
         }
     }
 
-    fn identify(&self) -> VKind {
-        VKind::Help
+    fn has_help(&self) -> bool {
+        self.help.is_some()
+    }
+}
+
+pub(crate) fn collect_nest_trigger<'a>(outer: &'a dyn Visited) -> Option<NestTrigger<'a>> {
+    struct TriggerCollector<'a> {
+        trigger: Option<NestTrigger<'a>>,
     }
 
-    fn push_group(&mut self, _: VisitGroup) {}
-    fn pop_group(&mut self) {}
+    impl<'a> Visitor<'a> for TriggerCollector<'a> {
+        fn option_parser(&mut self, _: &'a Info, _: &'a dyn Visited) {}
+
+        fn item(&mut self, item: Item<'a>) {
+            if self.trigger.is_some() {
+                return;
+            }
+            self.trigger = match item {
+                Item::Flag(FlagItem { named }) => named.get_shortlong().map(|name| NestTrigger {
+                    name: NestName::Named(name),
+                    help: named.help,
+                    env: named.env.first().copied(),
+                }),
+                Item::Command(CommandItem { names, help, .. }) => Some(NestTrigger {
+                    name: NestName::Literal(lit_name(names)),
+                    help,
+                    env: None,
+                }),
+                Item::Literal(LiteralItem { names, help, env }) => Some(NestTrigger {
+                    name: NestName::Literal(lit_name(names)),
+                    help,
+                    env: env.first().copied(),
+                }),
+                _ => return,
+            };
+        }
+
+        fn identify(&self) -> VKind {
+            VKind::Help
+        }
+
+        fn push_group(&mut self, _: VisitGroup) {}
+        fn pop_group(&mut self) {}
+    }
+
+    let mut collector = TriggerCollector { trigger: None };
+    outer.vi(&mut collector);
+    collector.trigger
+}
+
+pub(crate) fn write_nest_prefix(
+    f: &mut impl std::fmt::Write,
+    trigger: &NestTrigger<'_>,
+    usage: &str,
+) -> std::fmt::Result {
+    write!(f, "{:#} {usage}", trigger.name)
+}
+
+pub(crate) fn write_nest_help(
+    f: &mut impl std::fmt::Write,
+    trigger: &NestTrigger<'_>,
+    brief: bool,
+) -> std::fmt::Result {
+    if trigger.help.is_some() {
+        write_help_text(f, trigger.help, brief)?;
+    }
+    if let Some(env) = trigger.env {
+        f.write_char('\n')?;
+        write_env_line(f, env)?;
+    }
+    Ok(())
 }
 
 impl<'a> Help<'a> {
@@ -748,16 +781,6 @@ impl<'a> Help<'a> {
         if width <= MAX_TAB {
             self.max_tab = self.max_tab.max(width);
         }
-    }
-
-    fn write_env(&mut self, env: &str) {
-        write_env_line(self.mut_buf(), env).unwrap();
-        self.mut_buf().push('\n');
-    }
-
-    fn write_buf(&mut self, args: std::fmt::Arguments<'_>) {
-        use std::fmt::Write as _;
-        _ = self.mut_buf().write_fmt(args);
     }
 
     fn write_named_item(&mut self, named: &crate::Named, meta: Option<crate::Metavar>) {
@@ -818,12 +841,6 @@ impl<'a> Help<'a> {
     fn written_chars_since(&self, before: usize) -> usize {
         let written = &self.buf()[before..];
         crate::miniansi::text_len(written)
-    }
-
-    fn help(&mut self, help: Option<&str>) {
-        let brief = self.detailed == crate::Help::Brief;
-        write_help_text(self.mut_buf(), help, brief).unwrap();
-        self.mut_buf().push('\n');
     }
 
     fn prepare_output(&mut self) {
