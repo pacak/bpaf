@@ -652,3 +652,35 @@ fn add_heading(output: &mut String, heading: &str, body: &str) {
         output.push_str(body);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Lit, ShortLong};
+
+    #[test]
+    fn width_helpers_match_display() {
+        let width = crate::miniansi::text_len;
+
+        for sl in [
+            ShortLong::Short('a'),
+            ShortLong::Long("alpha"),
+            ShortLong::Both('a', "alpha"),
+        ] {
+            assert_eq!(sl.col_width(), width(&format!("{sl:#}")));
+        }
+
+        for shortlong in [
+            ShortLong::Short('a'),
+            ShortLong::Long("alpha"),
+            ShortLong::Both('a', "alpha"),
+        ] {
+            let lit = Lit(shortlong);
+            assert_eq!(lit.col_width(), width(&format!("{lit:#}")));
+        }
+
+        for meta in ["A", "ARG", "all|es5|none", "NUMBER-1", "λ"] {
+            let meta = crate::Metavar(meta);
+            assert_eq!(meta.width(), width(&format!("{meta}")));
+        }
+    }
+}
