@@ -2,10 +2,9 @@ use std::borrow::Cow;
 
 use crate::{
     Ctx, Error, Name, Parser, VKind, Visited, Visitor,
-    console_writer::{HEADER as STYLE_HEADER, TEXT as STYLE_TEXT},
     info::Info,
     traits::{Leaf, VisitGroup},
-    visitors::help::SAME,
+    visitors::help::{SAME, write_row_text, write_section_header},
 };
 
 pub use crate::visitors::help::{CMD, CUSTOM, DESCR, END, FOOTER, HEADER, NAMED, POS, USAGE};
@@ -450,9 +449,9 @@ impl std::fmt::Debug for SectionItem<'_> {
 
 impl std::fmt::Display for SectionItem<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        writeln!(f, "{}", Section(self.title))?;
+        write_section_header(f, Some(CUSTOM), self.title)?;
         if let Some(descr) = self.descr {
-            f.write_str(descr)?;
+            write_row_text(f, false, descr)?;
         }
         Ok(())
     }
@@ -502,6 +501,6 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
 
 impl std::fmt::Display for Section<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        writeln!(f, "{CUSTOM}{STYLE_HEADER}{}{STYLE_TEXT}", self.0)
+        write_section_header(f, Some(CUSTOM), self.0)
     }
 }

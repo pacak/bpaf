@@ -1468,3 +1468,22 @@ Available options:
 ";
     assert_eq!(r, expected);
 }
+
+#[test]
+fn group_help_descr() {
+    let mut group = crate::pure(()).group_help("Title");
+    group.descr = Some("Description");
+    let parser = group.to_options();
+
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    let expected = "\
+Usage: app
+
+Title
+Description
+
+Available options:
+    -h, --help  Prints help information
+";
+    assert_eq!(r, expected);
+}

@@ -453,3 +453,20 @@ plain text
 ";
     assert_eq!(r, expected);
 }
+
+#[test]
+fn section_item_display_with_descr() {
+    use crate::console_writer::{HEADER, TEXT};
+    use crate::custom_help::CUSTOM;
+
+    let inner = pure(());
+    let item = crate::visitors::SectionItem {
+        title: "Title",
+        descr: Some("Line one\nLine two"),
+        inner: &inner,
+    };
+    assert_eq!(
+        format!("{item}"),
+        format!("{CUSTOM}{HEADER}Title{TEXT}\nLine one Line two\n")
+    );
+}
