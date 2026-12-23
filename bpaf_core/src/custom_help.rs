@@ -2,13 +2,10 @@ use std::borrow::Cow;
 
 use crate::{
     Ctx, Error, Name, Parser, VKind, Visited, Visitor,
-    console_writer::{
-        HEADER as STYLE_HEADER, LITERAL as STYLE_LITERAL, METAVAR as STYLE_METAVAR,
-        TEXT as STYLE_TEXT,
-    },
+    console_writer::{HEADER as STYLE_HEADER, TEXT as STYLE_TEXT},
     info::Info,
     traits::{Leaf, VisitGroup},
-    visitors::help::{Place, write_env_line, write_help_text, write_named_row},
+    visitors::help::Place,
 };
 
 pub use crate::visitors::{
@@ -284,10 +281,6 @@ impl<'a> FlagItem<'a> {
     pub fn names(&self) -> &[Name<'_>] {
         &self.named.names
     }
-
-    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
-        write_named_row(f, self.named, None, brief)
-    }
 }
 
 impl std::fmt::Display for FlagItem<'_> {
@@ -314,10 +307,6 @@ impl<'a> ArgItem<'a> {
     pub fn metavar(&self) -> &'static str {
         self.meta.0
     }
-
-    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
-        write_named_row(f, self.named, Some(self.meta), brief)
-    }
 }
 
 impl std::fmt::Display for ArgItem<'_> {
@@ -336,15 +325,6 @@ impl<'a> PositionalItem<'a> {
     /// Return the placeholder (metavar) shown for the positional item
     pub fn metavar(&self) -> &'static str {
         self.meta.0
-    }
-
-    pub(crate) fn tab_width(&self) -> usize {
-        4 + self.meta.width()
-    }
-
-    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
-        write!(f, "    {STYLE_METAVAR}{}{STYLE_TEXT}", self.meta)?;
-        write_help_text(f, self.help, brief)
     }
 }
 
@@ -369,16 +349,6 @@ impl<'a> CommandItem<'a> {
     /// Collect help entries from the subcommand parser
     pub fn items(&self) -> HelpItems<'a> {
         collect_help_items(self.inner)
-    }
-
-    pub(crate) fn tab_width(&self) -> usize {
-        crate::visitors::help::lit_name(self.names).col_width()
-    }
-
-    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
-        let name = crate::visitors::help::lit_name(self.names);
-        write!(f, "{name:#}")?;
-        write_help_text(f, self.help, brief)
     }
 }
 
@@ -411,21 +381,6 @@ impl<'a> LiteralItem<'a> {
     /// Return literal names in the order they were defined
     pub fn names(&self) -> Vec<String> {
         lit_names(self.names)
-    }
-
-    pub(crate) fn tab_width(&self) -> usize {
-        crate::visitors::help::lit_name(self.names).col_width()
-    }
-
-    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
-        let name = crate::visitors::help::lit_name(self.names);
-        write!(f, "{name:#}")?;
-        write_help_text(f, self.help, brief)?;
-        if let Some(env) = self.env.first() {
-            f.write_char('\n')?;
-            write_env_line(f, env)?;
-        }
-        Ok(())
     }
 }
 
