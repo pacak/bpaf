@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use crate::{
     Ctx, Error, Item, OsStr, Parser, VKind, VisitGroup, Visited, Visitor, error::ParseFailure,
-    macros::example_cd, positional,
+    info::Info, macros::example_cd, positional, visitors::CommandItem,
 };
 
 fn find_cmd<'a>(name: &str, parser: &'a dyn Visited) -> Option<&'a dyn Visited> {
@@ -11,17 +11,22 @@ fn find_cmd<'a>(name: &str, parser: &'a dyn Visited) -> Option<&'a dyn Visited> 
         matched: Option<&'a dyn Visited>,
     }
     impl<'a> Visitor<'a> for X<'a, '_> {
-        fn item<'t>(&mut self, item: Item<'a, 't>) {
+        fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+            if self.matched.is_none() {
+                inner.vi(self);
+            }
+        }
+
+        fn item(&mut self, item: Item<'a>) {
             if self.matched.is_some() {
                 return;
             }
             match item {
-                Item::Command { names, inner, .. } => {
+                Item::Command(CommandItem { names, inner, .. }) => {
                     if names.iter().any(|lit| lit == self.name) {
                         self.matched = Some(inner);
                     }
                 }
-                Item::OptionParser { inner, .. } => inner.vi(self),
                 _ => {}
             }
         }

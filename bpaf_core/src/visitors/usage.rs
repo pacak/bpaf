@@ -1,6 +1,10 @@
 use std::borrow::Cow;
 
-use crate::{Item, Metavar, Named, VKind, VisitGroup, Visitor};
+use crate::{
+    Item, Metavar, Named, VKind, VisitGroup, Visited, Visitor,
+    info::Info,
+    visitors::{ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem},
+};
 
 #[derive(Debug, Default)]
 pub struct Usage<'a> {
@@ -155,33 +159,40 @@ fn get_sep(stack: &[Group]) -> &'static str {
 }
 
 impl<'a> Visitor<'a> for Usage<'a> {
-    fn item<'t>(&mut self, item: Item<'a, 't>) {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        if let Some(siblings) = self.siblings_mut() {
+            *siblings += 1;
+        }
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         if let Some(siblings) = self.siblings_mut() {
             *siblings += 1;
         }
         let put: Put<'a> = match item {
-            Item::Flag { named } => match ShortOrLong::from_named(named) {
+            Item::Flag(FlagItem { named }) => match ShortOrLong::from_named(named) {
                 Some(name) => Put::Named { name, meta: None },
                 None => return,
             },
-            Item::Arg { named, meta } => match ShortOrLong::from_named(named) {
+            Item::Arg(ArgItem { named, meta }) => match ShortOrLong::from_named(named) {
                 Some(name) => Put::Named {
                     name,
                     meta: Some(meta),
                 },
                 None => return,
             },
-            Item::Positional {
+            Item::Positional(PositionalItem {
                 meta,
                 help: _,
                 strict,
-            } => Put::Pos { meta, strict },
-            Item::Command { .. } => Put::Command,
-            Item::Literal { names, .. } => match ShortOrLong::from_lits(names) {
+            }) => Put::Pos { meta, strict },
+            Item::Command(_) => Put::Command,
+            Item::Literal(LiteralItem { names, .. }) => match ShortOrLong::from_lits(names) {
                 Some(name) => Put::Literal { name },
                 None => return,
             },
-            Item::Nested { outer, inner } => {
+            Item::Nested(NestedItem { outer, inner }) => {
                 let before = self.events.len();
                 let mut vn = VisitNest {
                     events: &mut self.events,
@@ -215,15 +226,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 }
                 return;
             }
-            Item::OptionParser { inner, info: _ } => {
-                inner.vi(self);
-                return;
-            }
-            Item::Section {
-                title: _,
-                descr: _,
-                inner,
-            } => {
+            Item::Section(SectionItem { inner, .. }) => {
                 // Section (group_help) is transparent for usage, undo the sibling count increment
                 if let Some(siblings) = self.siblings_mut() {
                     *siblings -= 1;
@@ -231,9 +234,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 inner.vi(self);
                 return;
             }
-            Item::Rendered { text } => Put::Text {
-                text: Cow::Owned(text.to_owned()),
-            },
+            Item::Rendered { text } => Put::Text { text },
         };
         self.events.push(Event::Put(put))
     }
@@ -521,27 +522,27 @@ struct VisitNest<'i, 'a> {
 }
 
 impl<'a> Visitor<'a> for VisitNest<'_, 'a> {
-    fn item<'t>(&mut self, item: Item<'a, 't>) {
+    fn option_parser(&mut self, _: &'a Info, _: &'a dyn Visited) {
+        unreachable!();
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         let event = match item {
-            Item::Flag { named } => {
+            Item::Flag(FlagItem { named }) => {
                 let Some(name) = ShortOrLong::from_named(named) else {
                     return;
                 };
                 Put::Named { name, meta: None }
             }
-            Item::OptionParser { .. }
-            | Item::Arg { .. }
-            | Item::Positional { .. }
-            | Item::Nested { .. }
-            | Item::Section { .. } => unreachable!(),
-            Item::Command { .. } => Put::Command,
-            Item::Literal { names, .. } => match ShortOrLong::from_lits(names) {
+            Item::Arg(_) | Item::Positional(_) | Item::Nested(_) | Item::Section(_) => {
+                unreachable!()
+            }
+            Item::Command(_) => Put::Command,
+            Item::Literal(LiteralItem { names, .. }) => match ShortOrLong::from_lits(names) {
                 Some(name) => Put::Literal { name },
                 None => return,
             },
-            Item::Rendered { text } => Put::Text {
-                text: Cow::Owned(text.to_owned()),
-            },
+            Item::Rendered { text } => Put::Text { text },
         };
         self.events.push(Event::Put(event));
     }

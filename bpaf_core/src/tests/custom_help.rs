@@ -1,4 +1,4 @@
-use crate::{help::custom::*, *};
+use crate::*;
 
 use std::fmt::Write;
 
@@ -222,7 +222,7 @@ fn help_map_filter_flags() {
     let parser = construct!(a, b, c).help_callback(|items| {
         let mut out = String::new();
         for item in &items {
-            if let HelpItem::Flag(f) = &item {
+            if let Item::Flag(f) = &item {
                 _ = writeln!(&mut out, "{f}");
             }
         }
@@ -283,7 +283,7 @@ fn help_map_multiname() {
         let mut out = String::new();
         for item in items {
             _ = match item {
-                HelpItem::Flag(flag) => {
+                Item::Flag(flag) => {
                     _ = write!(&mut out, "{NAMED}    ");
                     for (ix, name) in flag.names().iter().enumerate() {
                         if ix > 0 {

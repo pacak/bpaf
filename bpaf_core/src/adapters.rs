@@ -8,6 +8,7 @@ use crate::{
     info::*,
     macros::{derive_ref, example_cd},
     traits::{BoxParser, Leaf, VisitGroup},
+    visitors::{CommandItem, SectionItem},
 };
 use std::{borrow::Cow, marker::PhantomData};
 
@@ -318,10 +319,7 @@ impl<T: 'static> OptionParser<T> {
 
 impl<T: 'static> Visited for OptionParser<T> {
     fn vi<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
-        visitor.item(Item::OptionParser {
-            info: &self.info,
-            inner: &self.inner,
-        });
+        visitor.option_parser(&self.info, &self.inner);
     }
 }
 
@@ -385,11 +383,11 @@ impl<T: 'static> Parser for Command<T> {
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
-        let item = Item::Command {
+        let item = Item::Command(CommandItem {
             names: &self.names.names,
             help: self.names.help,
             inner: &self.inner,
-        };
+        });
         visitor.item(item);
     }
 }
@@ -528,9 +526,9 @@ impl<P: Parser> Parser for CustomUsage<P> {
 
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
         match visitor.identify() {
-            VKind::Usage if !self.usage.is_empty() => {
-                visitor.item(Item::Rendered { text: self.usage })
-            }
+            VKind::Usage if !self.usage.is_empty() => visitor.item(Item::Rendered {
+                text: Cow::Borrowed(self.usage),
+            }),
             VKind::Usage => {}
             _ => self.inner.visit(visitor),
         }
@@ -564,8 +562,9 @@ impl<T: 'static + Clone, P: Parser<Output = T>> Parser for Fallback<T, P> {
         if let Some(f) = self.pprint
             && matches!(visitor.identify(), crate::VKind::Help)
         {
-            let text = &f(&self.value);
-            visitor.item(Item::Rendered { text });
+            visitor.item(Item::Rendered {
+                text: Cow::Owned(f(&self.value)),
+            });
         }
         visitor.pop_group();
     }
@@ -641,8 +640,9 @@ where
         if let Some(f) = self.pprint
             && matches!(visitor.identify(), crate::VKind::Help)
         {
-            let text = &f(self.fallback);
-            visitor.item(Item::Rendered { text });
+            visitor.item(Item::Rendered {
+                text: Cow::Owned(f(self.fallback)),
+            });
         }
         visitor.pop_group();
     }
@@ -730,11 +730,11 @@ impl<P: Parser> Parser for Group<P> {
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
-        visitor.item(Item::Section {
+        visitor.item(Item::Section(SectionItem {
             title: self.title,
             descr: self.descr,
             inner: &self.inner,
-        });
+        }));
     }
 }
 

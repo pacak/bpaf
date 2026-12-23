@@ -5,6 +5,7 @@ use crate::{
     error::MissingItem,
     macros::{derive_ref, example_cd},
     os_str::parse_os_str,
+    visitors::{ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem},
 };
 
 use super::*;
@@ -316,10 +317,10 @@ impl<T: 'static> Parser for Nested<T> {
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        visitor.item(Item::Nested {
+        visitor.item(Item::Nested(NestedItem {
             outer: &self.outer,
             inner: &self.inner,
-        });
+        }));
     }
 }
 
@@ -510,11 +511,11 @@ impl Visited for () {
 impl<T: Clone + 'static> Parser for Keyword<T> {
     type Output = T;
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        let item = Item::Literal {
+        let item = Item::Literal(LiteralItem {
             names: &self.named.names,
             help: self.named.help,
             env: &self.named.env,
-        };
+        });
         if self.absent.is_some() {
             visitor.push_group(VisitGroup::Optional);
             visitor.item(item);
@@ -592,10 +593,10 @@ where
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        visitor.item(Item::Nested {
+        visitor.item(Item::Nested(NestedItem {
             outer: &self.trigger,
             inner: &self.value,
-        });
+        }));
     }
 }
 
@@ -624,7 +625,7 @@ impl<T: Clone + 'static> Parser for Flag<T> {
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        let item = Item::Flag { named: &self.named };
+        let item = Item::Flag(FlagItem { named: &self.named });
         if self.absent.is_some() {
             visitor.push_group(VisitGroup::Optional);
             visitor.item(item);
@@ -814,10 +815,10 @@ where
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        let item = Item::Arg {
+        let item = Item::Arg(ArgItem {
             named: &self.named,
             meta: self.metavar,
-        };
+        });
         visitor.item(item);
     }
 }
@@ -1106,11 +1107,11 @@ where
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        let item = Item::Positional {
+        let item = Item::Positional(PositionalItem {
             meta: self.metavar,
             help: self.help,
             strict: self.mode == DDash::Strict,
-        };
+        });
         visitor.item(item);
     }
 }
@@ -1297,7 +1298,9 @@ where
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
         if visitor.identify() == VKind::Usage {
-            visitor.item(Item::Rendered { text: "..." });
+            visitor.item(Item::Rendered {
+                text: Cow::Borrowed("..."),
+            });
         }
     }
 }

@@ -7,7 +7,8 @@ use crate::{
     error::Error,
     macros::{derive_ref, example_cd},
     os_str::parse_os_str,
-    traits::{Item, Leaf, Visitor},
+    traits::{Leaf, Visitor},
+    visitors::{Item, PositionalItem},
 };
 
 #[doc = example_cd!("any")]
@@ -120,11 +121,11 @@ impl<T: 'static> Parser for Anything<T> {
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        visitor.item(Item::Positional {
+        visitor.item(Item::Positional(PositionalItem {
             meta: self.meta,
             help: self.help,
             strict: false,
-        })
+        }))
     }
 }
 

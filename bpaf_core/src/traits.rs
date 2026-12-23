@@ -3,7 +3,7 @@
 #![cfg_attr(doc, warn(unused_imports))]
 
 use crate::{
-    Ctx, Error, Exit, Named,
+    Ctx, Error, Exit,
     adapters::{
         CustomUsage, Fallback, FallbackStr, FallbackWith, Global, Group, Guard, Hide, Map,
         OptionParser, Optional, OrExit, Parse, ThenExit, WithOffset,
@@ -16,6 +16,7 @@ use crate::{
     macros::{derive_ref, example_c, example_cd},
     repeat::{Collect, Count, Last, Many, Many1},
     vault::Vault,
+    visitors::Item,
 };
 use std::{borrow::Cow, boxed::Box, ffi::OsStr, marker::PhantomData, pin::Pin, rc::Rc};
 
@@ -131,7 +132,8 @@ impl<P: Parser> Visited for P {
 
 /// Trait implemented by all parsers
 ///
-/// `bpaf` composes parsers built from consumers such as [`Named::argument`] or
+/// `bpaf` composes parsers built from consumers such as
+/// [`Named::argument`](crate::api::primitives::Named::argument) or
 /// [`positional`](crate::Positional). All the parsers implement this
 /// trait, this includes parsers transformed by methods of this trait.
 ///
@@ -696,77 +698,15 @@ pub enum VKind {
     Help,
 }
 pub trait Visitor<'a> {
-    fn item<'t>(&mut self, item: Item<'a, 't>);
+    /// Top level of the parser, should be visited just once, at the beginning of the evaluation
+    ///
+    /// `info` contains parser metadata - header, description, footer and usage.
+    /// `inner` is a way to visit the inner parser as a whole, possibly with a different visitor.
+    fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited);
+    fn item(&mut self, item: Item<'a>);
     fn identify(&self) -> VKind;
     fn push_group(&mut self, group: VisitGroup);
     fn pop_group(&mut self);
-}
-
-#[derive(Clone, Copy)]
-pub enum Item<'a, 't> {
-    /// Top level of the parser, should be visited just once, at the beginning of the evaluation
-    OptionParser {
-        /// Parser information - header, description, footer
-        info: &'a Info,
-        /// A way to visit the inner parser as a whole, possibly with a different visitor. Visitor that
-        /// generates Help uses it to extract usage information.
-        ///
-        /// After receiving this event visitor will receive events related to this parser
-        inner: &'a dyn Visited,
-    },
-    Flag {
-        named: &'a Named,
-    },
-    Arg {
-        named: &'a Named,
-        meta: Metavar,
-    },
-    Positional {
-        meta: Metavar,
-        help: Option<&'a str>,
-        /// Is the item "strict positional" that needs to be to the right of `--`?
-        // Should this expose `DDash` instead? How do I even render it in usage?
-        strict: bool,
-    },
-    Command {
-        names: &'a [Lit<'static>],
-        help: Option<&'a str>,
-        inner: &'a dyn Visited,
-    },
-    Literal {
-        names: &'a [Lit<'static>],
-        help: Option<&'a str>,
-        env: &'a [&'static str],
-    },
-
-    /// Items in this group belong to a single adjacent group and must succeed all
-    /// at once or fail. For `--help` purposes this usually means that this is a parser
-    /// that takes one named item followed by multiple positional items and should
-    /// be rendered as a block
-    ///
-    /// ```text
-    ///     --name <A> <B> <C> ... help for name part
-    ///       <A> ... help for A
-    ///       <B> ... help for B
-    ///       <C> ... help for C
-    ///     <- blank line
-    /// ```
-    ///
-    /// All the inner parsers go under "named" parsers unless [`Item::Section`] moves it elsewhere
-    Nested {
-        outer: &'a dyn Visited,
-        inner: &'a dyn Visited,
-    },
-    Section {
-        title: &'a str,
-        descr: Option<&'a str>,
-        inner: &'a dyn Visited,
-    },
-    /// Already rendered fragment to be used by Usage and Help visitors and ignored by all others
-    /// It can contain help group definitions, similar to .group_help("xxx") method
-    Rendered {
-        text: &'t str,
-    },
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]

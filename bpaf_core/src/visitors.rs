@@ -3,9 +3,12 @@ pub(crate) mod help;
 pub(crate) mod usage;
 
 use crate::{
-    Item, Name, Named, Visitor, arg::Adjacency, traits::VisitGroup, utils::damerau_levenshtein,
+    Name, Named, Visitor,
+    arg::Adjacency,
+    traits::{VisitGroup, Visited},
+    utils::damerau_levenshtein,
 };
-use std::ffi::OsStr;
+use std::{borrow::Cow, ffi::OsStr};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub(crate) enum ShortLong<'a> {
@@ -35,3 +38,124 @@ impl Named {
         }
     }
 }
+
+/// Single help entry or traversal event
+#[derive(Debug, Clone)]
+pub enum Item<'a> {
+    /// Named flag or switch
+    Flag(FlagItem<'a>),
+
+    /// Named option that takes a value
+    Arg(ArgItem<'a>),
+
+    /// Positional item
+    Positional(PositionalItem<'a>),
+
+    /// Subcommand
+    Command(CommandItem<'a>),
+
+    /// Literal argument
+    Literal(LiteralItem<'a>),
+
+    /// Parser nested inside another parser
+    ///
+    /// Items in the inner parser belong to a single adjacent group and must succeed all
+    /// at once.
+    ///
+    /// For `--help` all the inner parsers go under the trigger (name) parser in a separate block:
+    ///
+    /// ```text
+    ///     --name <A> <B> <C> ... help for name part
+    ///       <A> ... help for A
+    ///       <B> ... help for B
+    ///       <C> ... help for C
+    ///     <- blank line
+    /// ```
+    Nested(NestedItem<'a>),
+
+    /// Custom help section
+    Section(SectionItem<'a>),
+
+    /// Pre-rendered help text
+    ///
+    /// Produced by [`Parser::help_literal`](crate::Parser::help_literal) or
+    /// [`Parser::help_callback`](crate::Parser::help_callback).
+    Rendered { text: Cow<'a, str> },
+}
+
+/// Help entry for a named flag or switch
+///
+/// `Display` impl renders it in a usual way
+#[derive(Debug, Clone, Copy)]
+pub struct FlagItem<'a> {
+    pub(crate) named: &'a crate::Named,
+}
+
+/// Help entry for a named option that takes a value
+///
+/// `Display` impl renders it in a usual way
+#[derive(Debug, Clone, Copy)]
+pub struct ArgItem<'a> {
+    pub(crate) named: &'a crate::Named,
+    pub(crate) meta: crate::Metavar,
+}
+
+/// Help entry for a positional item
+///
+/// `Display` impl renders it in a usual way
+#[derive(Debug, Clone, Copy)]
+pub struct PositionalItem<'a> {
+    pub(crate) meta: crate::Metavar,
+    pub(crate) help: Option<&'a str>,
+    pub(crate) strict: bool,
+}
+
+/// Help entry for a subcommand
+///
+/// Represents a command parser with its names, help message, and nested help
+/// entries for the parser attached to the subcommand.
+///
+/// `Display` impl renders it in a usual way
+#[derive(Clone, Copy)]
+pub struct CommandItem<'a> {
+    pub(crate) names: &'a [crate::Lit<'static>],
+    pub(crate) help: Option<&'a str>,
+    pub(crate) inner: &'a dyn Visited,
+}
+
+/// Help entry for a literal argument
+///
+/// `Display` impl renders it in a usual way
+#[derive(Clone, Copy, Debug)]
+pub struct LiteralItem<'a> {
+    pub(crate) names: &'a [crate::Lit<'static>],
+    pub(crate) help: Option<&'a str>,
+    pub(crate) env: &'a [&'static str],
+}
+
+/// Help entry for a nested parser
+#[derive(Clone, Copy)]
+pub struct NestedItem<'a> {
+    pub(crate) outer: &'a dyn Visited,
+    pub(crate) inner: &'a dyn Visited,
+}
+
+/// Help entry for a custom help section
+///
+/// Represents a group of help entries with a title and optional description,
+/// created with the `group_help` API.
+#[derive(Clone, Copy)]
+pub struct SectionItem<'a> {
+    pub(crate) title: &'a str,
+    pub(crate) descr: Option<&'a str>,
+    pub(crate) inner: &'a dyn Visited,
+}
+
+/// Display helper that emits a custom section header
+///
+/// Writes a section title in the same format used for [`SectionItem`] so custom
+/// help callbacks can introduce their own sections.
+pub struct Section<'a>(
+    /// Section title text
+    pub &'a str,
+);

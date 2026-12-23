@@ -121,9 +121,9 @@ use crate::{
     os_str::OsStrExt,
     pecking::{Mixer, PeckingOrder},
     tasks::{ExitHandle, Id, JoinHandle, Kind, Parent, Task, TaskInfo, TaskState, Tasks},
-    traits::{BoxParser, Item, Leaf, Lit, Metavar, VKind, VisitGroup, Visited, Visitor},
+    traits::{BoxParser, Leaf, Lit, Metavar, VKind, VisitGroup, Visited, Visitor},
     utils::Vec1,
-    visitors::errors::IsInCommand,
+    visitors::{Item, errors::IsInCommand},
 };
 
 #[doc(inline)]
@@ -156,7 +156,8 @@ pub mod __private {
         ctx::Ctx,
         error::Error,
         tasks::{JoinHandle, Kind},
-        traits::{BoxParser, Item, Leaf, Parser, VKind, VisitGroup, Visited, Visitor},
+        traits::{BoxParser, Leaf, Parser, VKind, VisitGroup, Visited, Visitor},
+        visitors::Item,
     };
     pub use ::std::compile_error;
 }
