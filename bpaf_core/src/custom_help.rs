@@ -1,8 +1,16 @@
+use std::borrow::Cow;
+
 use crate::{
-    Ctx, Error, Item, Name, Parser, VKind, Visited, Visitor,
+    Ctx, Error, Name, Parser, VKind, Visited, Visitor,
     console_writer::{HEADER as STYLE_HEADER, TEXT as STYLE_TEXT},
+    info::Info,
     traits::{Leaf, VisitGroup},
     visitors::help::Place,
+};
+
+pub use crate::visitors::{
+    ArgItem, CommandItem, FlagItem, Item, LiteralItem, NestedItem, PositionalItem, Section,
+    SectionItem,
 };
 
 #[cfg_attr(test, derive(Eq, PartialEq))]
@@ -100,7 +108,9 @@ impl<P: Parser> Parser for HelpLiteral<P> {
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
         if visitor.identify() == VKind::Help {
-            visitor.item(Item::Rendered { text: self.text });
+            visitor.item(Item::Rendered {
+                text: Cow::Borrowed(self.text),
+            });
         } else {
             self.inner.visit(visitor)
         }
@@ -131,7 +141,7 @@ impl<P: Parser, F: Fn(HelpItems) -> String> Parser for HelpCallback<P, F> {
         if visitor.identify() == VKind::Help {
             let items = collect_help_items(&self.inner);
             visitor.item(Item::Rendered {
-                text: &(self.cb)(items),
+                text: Cow::Owned((self.cb)(items)),
             });
         } else {
             self.inner.visit(visitor)
@@ -145,7 +155,7 @@ impl<P: Parser, F: Fn(HelpItems) -> String> Parser for HelpCallback<P, F> {
 /// nested parser, section, or pre-rendered text. `HelpItems` is passed to the
 /// callback in [`Parser::help_callback`];
 ///
-/// Effectively a `Vec<HelpItem>` but with a few helpers and instances changed:
+/// Effectively a `Vec<Item>` but with a few helpers and instances changed:
 /// - `Display` instance renders all the items inside unchanged,
 ///   `.help_callback(|h| format!("{h}"))` is a no-op
 /// - [`HelpItems::flag`], etc helpers. return an inner item if it's the only one.
@@ -153,7 +163,7 @@ impl<P: Parser, F: Fn(HelpItems) -> String> Parser for HelpCallback<P, F> {
 ///   access to names and help message.
 ///
 /// [`Display`](std::fmt::Display) formatting with one entry per line.
-pub struct HelpItems<'a>(Vec<HelpItem<'a>>);
+pub struct HelpItems<'a>(Vec<Item<'a>>);
 
 impl<'a> std::fmt::Debug for HelpItems<'a> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -179,7 +189,7 @@ macro_rules! help_items_accessors {
             $(#[$meta])*
             pub fn $name(&self) -> Option<&$item> {
                 match self.0.as_slice() {
-                    [HelpItem::$variant(item)] => Some(item),
+                    [Item::$variant(item)] => Some(item),
                     _ => None,
                 }
             }
@@ -214,16 +224,16 @@ impl<'a> HelpItems<'a> {
     /// Return pre-rendered help text iff it is the only entry
     pub fn rendered(&self) -> Option<&str> {
         match self.0.as_slice() {
-            [HelpItem::Rendered(text)] => Some(text.as_str()),
+            [Item::Rendered { text }] => Some(text.as_ref()),
             _ => None,
         }
     }
 }
 
 impl<'a> IntoIterator for HelpItems<'a> {
-    type Item = HelpItem<'a>;
+    type Item = Item<'a>;
 
-    type IntoIter = <Vec<HelpItem<'a>> as IntoIterator>::IntoIter;
+    type IntoIter = <Vec<Item<'a>> as IntoIterator>::IntoIter;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()
@@ -231,17 +241,17 @@ impl<'a> IntoIterator for HelpItems<'a> {
 }
 
 impl<'a, 's> IntoIterator for &'s HelpItems<'a> {
-    type Item = &'s HelpItem<'a>;
+    type Item = &'s Item<'a>;
 
-    type IntoIter = std::slice::Iter<'s, HelpItem<'a>>;
+    type IntoIter = std::slice::Iter<'s, Item<'a>>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.iter()
     }
 }
 
-impl<'a> AsRef<[HelpItem<'a>]> for HelpItems<'a> {
-    fn as_ref(&self) -> &[HelpItem<'a>] {
+impl<'a> AsRef<[Item<'a>]> for HelpItems<'a> {
+    fn as_ref(&self) -> &[Item<'a>] {
         &self.0
     }
 }
@@ -253,7 +263,7 @@ impl<'a> std::ops::IndexMut<usize> for HelpItems<'a> {
 }
 
 impl<'a> std::ops::Index<usize> for HelpItems<'a> {
-    type Output = HelpItem<'a>;
+    type Output = Item<'a>;
 
     fn index(&self, index: usize) -> &Self::Output {
         &self.0[index]
@@ -261,46 +271,6 @@ impl<'a> std::ops::Index<usize> for HelpItems<'a> {
 }
 
 impl<P: Leaf, F> Leaf for HelpCallback<P, F> {}
-
-/// Single help entry collected from a parser
-///
-/// Each variant wraps a specific item type or pre-rendered text.
-#[derive(Debug, Clone)]
-pub enum HelpItem<'a> {
-    /// Named flag or switch
-    Flag(FlagItem<'a>),
-
-    /// Named option that takes a value
-    Arg(ArgItem<'a>),
-
-    /// Positional item
-    Positional(PositionalItem<'a>),
-
-    /// Subcommand
-    Command(CommandItem<'a>),
-
-    /// Literal argument
-    Literal(LiteralItem<'a>),
-
-    /// Parser nested inside another parser
-    Nested(NestedItem<'a>),
-
-    /// Custom help section
-    Section(SectionItem<'a>),
-
-    /// Pre-rendered help text
-    ///
-    /// Produced by [`Parser::help_literal`] or [`Parser::help_callback`].
-    Rendered(String),
-}
-
-/// Help entry for a named flag or switch
-///
-/// `Display` impl renders it in a usual way
-#[derive(Debug, Clone)]
-pub struct FlagItem<'a> {
-    pub(crate) named: &'a crate::Named,
-}
 
 impl<'a> FlagItem<'a> {
     /// Return the help message attached to the flag, if any
@@ -345,15 +315,6 @@ impl std::fmt::Display for FlagItem<'_> {
     }
 }
 
-/// Help entry for a named option that takes a value
-///
-/// `Display` impl renders it in a usual way
-#[derive(Debug, Clone)]
-pub struct ArgItem<'a> {
-    pub(crate) named: &'a crate::Named,
-    pub(crate) meta: crate::Metavar,
-}
-
 impl<'a> ArgItem<'a> {
     /// Return the help message attached to the option, if any
     pub fn help(&self) -> Option<&'static str> {
@@ -379,15 +340,6 @@ impl std::fmt::Display for ArgItem<'_> {
     }
 }
 
-/// Help entry for a positional item
-///
-/// `Display` impl renders it in a usual way
-#[derive(Debug, Clone)]
-pub struct PositionalItem<'a> {
-    pub(crate) meta: crate::Metavar,
-    pub(crate) help: Option<&'a str>,
-}
-
 impl<'a> PositionalItem<'a> {
     /// Return the help message attached to the positional item, if any
     pub fn help(&self) -> Option<&'a str> {
@@ -405,19 +357,6 @@ impl std::fmt::Display for PositionalItem<'_> {
         write!(f, "{POS}    {}", self.meta)?;
         write_help(f, self.help)
     }
-}
-
-/// Help entry for a subcommand
-///
-/// Represents a command parser with its names, help message, and nested help
-/// entries for the parser attached to the subcommand.
-///
-/// `Display` impl renders it in a usual way
-#[derive(Clone)]
-pub struct CommandItem<'a> {
-    pub(crate) names: &'a [crate::Lit<'static>],
-    pub(crate) help: Option<&'a str>,
-    pub(crate) inner: &'a dyn Visited,
 }
 
 impl<'a> CommandItem<'a> {
@@ -459,15 +398,6 @@ impl std::fmt::Display for CommandItem<'_> {
     }
 }
 
-/// Help entry for a literal argument
-///
-/// `Display` impl renders it in a usual way
-#[derive(Clone, Debug)]
-pub struct LiteralItem<'a> {
-    pub(crate) names: &'a [crate::Lit<'static>],
-    pub(crate) help: Option<&'a str>,
-}
-
 impl<'a> LiteralItem<'a> {
     /// Return the help message attached to the literal, if any
     pub fn help(&self) -> Option<&'a str> {
@@ -496,26 +426,16 @@ impl std::fmt::Display for LiteralItem<'_> {
     }
 }
 
-/// Help entry for a nested parser
-#[derive(Clone)]
-pub struct NestedItem<'a> {
-    pub(crate) outer: &'a dyn Visited,
-    pub(crate) inner: &'a dyn Visited,
-}
-
 impl<'a> Visited for NestedItem<'a> {
     fn vi<'c>(&'c self, v: &mut dyn Visitor<'c>) {
-        v.item(Item::Nested {
-            outer: self.outer,
-            inner: self.inner,
-        });
+        v.item(Item::Nested(*self));
     }
 }
 
 impl<'a> NestedItem<'a> {
     /// Collect help entries for the trigger parser
     ///
-    /// Depending on the parser - [`HelpItem::Flag`] or [`HelpItem::Literal`]
+    /// Depending on the parser - [`Item::Flag`] or [`Item::Literal`]
     pub fn trigger(&self) -> HelpItems<'a> {
         collect_help_items(self.outer)
     }
@@ -551,10 +471,12 @@ struct NestedWriter<'w, 'i> {
     usage: String,
 }
 
-impl Visitor<'_> for NestedWriter<'_, '_> {
-    fn item<'t>(&mut self, item: Item<'_, 't>) {
+impl<'v> Visitor<'v> for NestedWriter<'_, '_> {
+    fn option_parser(&mut self, _: &'v Info, _: &'v dyn Visited) {}
+
+    fn item(&mut self, item: Item<'v>) {
         match item {
-            Item::Flag { named } => {
+            Item::Flag(FlagItem { named }) => {
                 let Some(sl) = named.get_shortlong() else {
                     return;
                 };
@@ -563,7 +485,8 @@ impl Visitor<'_> for NestedWriter<'_, '_> {
                     _ = write!(self.f, "\t{help}");
                 }
             }
-            Item::Command { names, help, .. } | Item::Literal { names, help, .. } => {
+            Item::Command(CommandItem { names, help, .. })
+            | Item::Literal(LiteralItem { names, help, .. }) => {
                 let name = crate::visitors::help::lit_name(names);
                 _ = write!(self.f, "{CMD}{name:#} {}", self.usage);
                 if let Some(help) = help {
@@ -613,17 +536,6 @@ impl std::fmt::Display for NestedItem<'_> {
     }
 }
 
-/// Help entry for a custom help section
-///
-/// Represents a group of help entries with a title and optional description,
-/// created with the `group_help` API.
-#[derive(Clone)]
-pub struct SectionItem<'a> {
-    pub(crate) title: &'a str,
-    pub(crate) descr: Option<&'a str>,
-    pub(crate) inner: &'a dyn Visited,
-}
-
 impl<'a> SectionItem<'a> {
     /// Return the section title
     pub fn title(&self) -> &'a str {
@@ -660,73 +572,33 @@ impl std::fmt::Display for SectionItem<'_> {
     }
 }
 
-impl std::fmt::Display for HelpItem<'_> {
+impl std::fmt::Display for Item<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            HelpItem::Flag(i) => i.fmt(f),
-            HelpItem::Arg(i) => i.fmt(f),
-            HelpItem::Positional(i) => i.fmt(f),
-            HelpItem::Command(i) => i.fmt(f),
-            HelpItem::Literal(i) => i.fmt(f),
-            HelpItem::Nested(i) => i.fmt(f),
-            HelpItem::Section(i) => i.fmt(f),
-            HelpItem::Rendered(i) => i.fmt(f),
+            Item::Flag(i) => i.fmt(f),
+            Item::Arg(i) => i.fmt(f),
+            Item::Positional(i) => i.fmt(f),
+            Item::Command(i) => i.fmt(f),
+            Item::Literal(i) => i.fmt(f),
+            Item::Nested(i) => i.fmt(f),
+            Item::Section(i) => i.fmt(f),
+            Item::Rendered { text } => f.write_str(text),
         }
     }
 }
 
 fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
     struct Collector<'a> {
-        items: Vec<HelpItem<'a>>,
+        items: Vec<Item<'a>>,
     }
 
     impl<'a> Visitor<'a> for Collector<'a> {
-        fn item<'t>(&mut self, item: Item<'a, 't>) {
-            match item {
-                Item::OptionParser { inner, .. } => {
-                    inner.vi(self);
-                }
-                Item::Flag { named } => {
-                    self.items.push(HelpItem::Flag(FlagItem { named }));
-                }
-                Item::Arg { named, meta } => {
-                    self.items.push(HelpItem::Arg(ArgItem { named, meta }));
-                }
-                Item::Positional {
-                    meta,
-                    help,
-                    strict: _,
-                } => {
-                    self.items
-                        .push(HelpItem::Positional(PositionalItem { meta, help }));
-                }
-                Item::Command { names, help, inner } => {
-                    self.items
-                        .push(HelpItem::Command(CommandItem { names, help, inner }));
-                }
-                Item::Literal { names, help, .. } => {
-                    self.items
-                        .push(HelpItem::Literal(LiteralItem { names, help }));
-                }
-                Item::Nested { outer, inner } => {
-                    self.items
-                        .push(HelpItem::Nested(NestedItem { outer, inner }));
-                }
-                Item::Section {
-                    title,
-                    descr,
-                    inner,
-                } => {
-                    self.items.push(HelpItem::Section(SectionItem {
-                        title,
-                        descr,
-                        inner,
-                    }));
-                }
-                Item::Rendered { text } => {
-                    self.items.push(HelpItem::Rendered(text.to_string()));
-                }
-            }
+        fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+            inner.vi(self);
+        }
+
+        fn item(&mut self, item: Item<'a>) {
+            self.items.push(item);
         }
 
         fn identify(&self) -> VKind {
@@ -741,15 +613,6 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
     inner.vi(&mut collector);
     HelpItems(collector.items)
 }
-
-/// Display helper that emits a custom section header
-///
-/// Writes a section title in the same format used for [`SectionItem`] so custom
-/// help callbacks can introduce their own sections.
-pub struct Section<'a>(
-    /// Section title text
-    pub &'a str,
-);
 
 impl std::fmt::Display for Section<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

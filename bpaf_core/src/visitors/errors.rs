@@ -1,4 +1,9 @@
-use crate::{Lit, Problem, Visitor, traits::VKind};
+use crate::{
+    Lit, Problem, Visited, Visitor,
+    info::Info,
+    traits::VKind,
+    visitors::{ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem},
+};
 
 use super::*;
 
@@ -45,10 +50,13 @@ impl<'a> ProblemVisitor<'a> for IsAcceptedOnce<'a> {
 }
 
 impl<'a> Visitor<'a> for IsAcceptedOnce<'a> {
-    fn item(&mut self, item: Item<'a, '_>) {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         match item {
-            Item::OptionParser { info: _, inner } => inner.vi(self),
-            Item::Flag { named } | Item::Arg { named, .. } => {
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
                 if named.names.contains(self.name) {
                     let known = if self.in_many > 0 {
                         KnownName::Many
@@ -58,11 +66,11 @@ impl<'a> Visitor<'a> for IsAcceptedOnce<'a> {
                     self.known = self.known.max(known);
                 }
             }
-            Item::Nested { outer, .. } => outer.vi(self),
-            Item::Positional { .. }
-            | Item::Command { .. }
-            | Item::Literal { .. }
-            | Item::Section { .. }
+            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
+            Item::Positional(_)
+            | Item::Command(_)
+            | Item::Literal(_)
+            | Item::Section(_)
             | Item::Rendered { .. } => {}
         }
     }
@@ -116,10 +124,13 @@ impl<'a> ProblemVisitor<'a> for BetterName<'a> {
 }
 
 impl<'a> Visitor<'a> for BetterName<'a> {
-    fn item(&mut self, item: Item<'a, '_>) {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         match item {
-            Item::OptionParser { info: _, inner } => inner.vi(self),
-            Item::Flag { named } | Item::Arg { named, .. } => {
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
                 for name in &named.names {
                     let Name::Long(long_possible) = name else {
                         continue;
@@ -131,12 +142,12 @@ impl<'a> Visitor<'a> for BetterName<'a> {
                     }
                 }
             }
-            Item::Nested { outer, .. } => outer.vi(self),
-            Item::Section { .. }
+            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
+            Item::Section(_)
             | Item::Rendered { .. }
-            | Item::Positional { .. }
-            | Item::Command { .. }
-            | Item::Literal { .. } => {}
+            | Item::Positional(_)
+            | Item::Command(_)
+            | Item::Literal(_) => {}
         }
     }
 
@@ -155,10 +166,13 @@ pub(crate) struct ValidCommand<'a> {
 }
 
 impl<'a> Visitor<'a> for ValidCommand<'a> {
-    fn item(&mut self, item: Item<'a, '_>) {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         match item {
-            Item::OptionParser { inner, .. } => inner.vi(self),
-            Item::Command { names, .. } | Item::Literal { names, .. } => {
+            Item::Command(CommandItem { names, .. }) | Item::Literal(LiteralItem { names, .. }) => {
                 for name in names {
                     let Name::Long(name) = &name.0 else {
                         continue;
@@ -170,11 +184,11 @@ impl<'a> Visitor<'a> for ValidCommand<'a> {
                     }
                 }
             }
-            Item::Flag { .. }
-            | Item::Arg { .. }
-            | Item::Positional { .. }
-            | Item::Nested { .. }
-            | Item::Section { .. }
+            Item::Flag(_)
+            | Item::Arg(_)
+            | Item::Positional(_)
+            | Item::Nested(_)
+            | Item::Section(_)
             | Item::Rendered { .. } => {}
         }
     }
@@ -244,15 +258,20 @@ impl<'a> ProblemVisitor<'a> for IsDDash {
     }
 }
 
-impl Visitor<'_> for IsDDash {
-    fn item(&mut self, item: Item<'_, '_>) {
+impl<'a> Visitor<'a> for IsDDash {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        if !self.exists {
+            inner.vi(self);
+        }
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         if self.exists {
             return;
         }
         match item {
-            Item::OptionParser { info: _, inner } => inner.vi(self),
-            Item::Nested { outer, .. } => outer.vi(self),
-            Item::Flag { named } | Item::Arg { named, .. } => {
+            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
                 for name in &named.names {
                     if let Name::Long(actual) = name
                         && actual == &self.name
@@ -261,10 +280,10 @@ impl Visitor<'_> for IsDDash {
                     }
                 }
             }
-            Item::Positional { .. }
-            | Item::Command { .. }
-            | Item::Literal { .. }
-            | Item::Section { .. }
+            Item::Positional(_)
+            | Item::Command(_)
+            | Item::Literal(_)
+            | Item::Section(_)
             | Item::Rendered { .. } => {}
         }
     }
@@ -332,11 +351,13 @@ struct NestedCandidate<'a> {
 }
 
 impl<'a> Visitor<'a> for NestedCandidate<'a> {
-    fn item<'t>(&mut self, item: Item<'a, 't>) {
+    fn option_parser(&mut self, _: &'a Info, _: &'a dyn Visited) {}
+
+    fn item(&mut self, item: Item<'a>) {
         self.ctx = match item {
-            Item::Flag { named } => named.names.first().map(Candidate::NamedFlag),
-            Item::Command { names, .. } => names.first().map(Candidate::Keyword),
-            Item::Literal { names, .. } => names.first().map(Candidate::Keyword),
+            Item::Flag(FlagItem { named }) => named.names.first().map(Candidate::NamedFlag),
+            Item::Command(CommandItem { names, .. }) => names.first().map(Candidate::Keyword),
+            Item::Literal(LiteralItem { names, .. }) => names.first().map(Candidate::Keyword),
             _ => return,
         }
     }
@@ -351,20 +372,25 @@ impl<'a> Visitor<'a> for NestedCandidate<'a> {
 }
 
 impl<'a> Visitor<'a> for IsInCommand<'a> {
-    fn item(&mut self, item: Item<'a, '_>) {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        if self.candidate.is_none() {
+            inner.vi(self);
+        }
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         if self.candidate.is_some() {
             return;
         }
         match item {
-            Item::OptionParser { inner, .. } => inner.vi(self),
-            Item::Command { names, inner, .. } => {
+            Item::Command(CommandItem { names, inner, .. }) => {
                 if self.current_ctx.is_none() {
                     self.current_ctx = names.first().map(Candidate::Command);
                     inner.vi(self);
                     self.current_ctx = None;
                 }
             }
-            Item::Nested { outer, inner } => {
+            Item::Nested(NestedItem { outer, inner }) => {
                 if self.current_ctx.is_none() {
                     let mut v = NestedCandidate { ctx: None };
                     outer.vi(&mut v);
@@ -377,7 +403,7 @@ impl<'a> Visitor<'a> for IsInCommand<'a> {
                     inner.vi(self);
                 }
             }
-            Item::Flag { named } | Item::Arg { named, .. } => {
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
                 if !named.names.contains(self.target) {
                     return;
                 }
@@ -385,10 +411,7 @@ impl<'a> Visitor<'a> for IsInCommand<'a> {
                     self.candidate = Some(ctx);
                 }
             }
-            Item::Positional { .. }
-            | Item::Literal { .. }
-            | Item::Section { .. }
-            | Item::Rendered { .. } => {}
+            Item::Positional(_) | Item::Literal(_) | Item::Section(_) | Item::Rendered { .. } => {}
         }
     }
 
@@ -402,9 +425,15 @@ impl<'a> Visitor<'a> for IsInCommand<'a> {
 }
 
 impl<'a> Visitor<'a> for Vec<&mut dyn ProblemVisitor<'a>> {
-    fn item(&mut self, item: Item<'a, '_>) {
+    fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited) {
         for v in self.iter_mut() {
-            v.item(item);
+            v.option_parser(info, inner);
+        }
+    }
+
+    fn item(&mut self, item: Item<'a>) {
+        for v in self.iter_mut() {
+            v.item(item.clone());
         }
     }
     fn push_group(&mut self, group: VisitGroup) {

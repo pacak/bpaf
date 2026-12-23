@@ -42,6 +42,7 @@ use crate::{
     miniansi::{Frag, split},
     traits::{BoxParser, VisitGroup, Visited, Visitor},
     visitors::help::HelpSections,
+    visitors::{CommandItem, NestedItem, SectionItem},
 };
 
 use std::borrow::Cow;
@@ -240,16 +241,17 @@ fn collect_parsers<'a>(
     }
 
     impl<'a> Visitor<'a> for C<'a> {
-        fn item<'t>(&mut self, item: Item<'a, 't>) {
+        fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited) {
+            if let Some((path, visited)) = self.pending.take() {
+                let help = info.help.as_ref().unwrap_or(self.help);
+                self.entries.push((path, visited, help));
+            }
+            inner.vi(self);
+        }
+
+        fn item(&mut self, item: Item<'a>) {
             match item {
-                Item::OptionParser { inner, info } => {
-                    if let Some((path, visited)) = self.pending.take() {
-                        let help = info.help.as_ref().unwrap_or(self.help);
-                        self.entries.push((path, visited, help));
-                    }
-                    inner.vi(self);
-                }
-                Item::Command { names, inner, .. } => {
+                Item::Command(CommandItem { names, inner, .. }) => {
                     let old_len = self.path.len();
                     if !self.path.is_empty() {
                         self.path.push(' ');
@@ -259,7 +261,8 @@ fn collect_parsers<'a>(
                     inner.vi(self);
                     self.path.truncate(old_len);
                 }
-                Item::Nested { inner, .. } | Item::Section { inner, .. } => inner.vi(self),
+                Item::Nested(NestedItem { inner, .. })
+                | Item::Section(SectionItem { inner, .. }) => inner.vi(self),
                 _ => {}
             }
         }

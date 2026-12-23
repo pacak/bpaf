@@ -19,7 +19,11 @@ use crate::{
         HEADER as H, LITERAL as L, MAX_TAB, METAVAR as M, Styled, TEXT as T, char_width,
     },
     custom_help::Block,
+    info::Info,
     miniansi::Frag,
+    visitors::{
+        ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem,
+    },
     visitors::{VisitGroup, Visitor, usage::Usage},
 };
 
@@ -57,19 +61,23 @@ impl<'h> GlobalOnly<'h> {
 }
 
 impl<'a> Visitor<'a> for GlobalOnly<'a> {
-    fn item<'t>(&mut self, item: Item<'a, 't>) {
+    fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited) {
         if self.global > 0 {
-            self.help.item(item)
+            self.help.option_parser(info, inner);
         }
-        match item {
-            Item::OptionParser { inner, .. } | Item::Command { inner, .. } => inner.vi(self),
-            Item::Flag { .. }
-            | Item::Arg { .. }
-            | Item::Positional { .. }
-            | Item::Section { .. }
-            | Item::Nested { .. }
-            | Item::Literal { .. }
-            | Item::Rendered { .. } => {}
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
+        let inner = match &item {
+            Item::Command(command) => Some(command.inner),
+            _ => None,
+        };
+        if self.global > 0 {
+            self.help.item(item);
+        }
+        if let Some(inner) = inner {
+            inner.vi(self);
         }
     }
 
@@ -285,63 +293,66 @@ impl Help<'_> {
 }
 
 impl<'a> Visitor<'a> for Help<'a> {
-    fn item<'t>(&mut self, item: Item<'a, 't>) {
+    fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited) {
+        use std::fmt::Write as _;
+
+        if let Some(descr) = info.descr {
+            self.place = Place::Descr;
+            self.copy_text(false, descr);
+        }
+        self.place = Place::Usage;
+        if let Some(usage) = info.usage {
+            self.usage.push_str(usage);
+        } else {
+            if !self.path.is_empty() {
+                for seg in self.path.split(' ') {
+                    _ = write!(self.usage, "{L}{seg}{T} ");
+                }
+            }
+            let mut usage = crate::visitors::usage::Usage::default();
+            inner.vi(&mut usage);
+            usage.render_to(&mut self.usage);
+            self.usage.truncate(self.usage.trim_end().len());
+        }
+        if let Some(header) = info.header {
+            self.place = Place::Header;
+            self.copy_text(false, header);
+        }
+        if let Some(footer) = info.footer {
+            self.place = Place::Footer;
+            self.copy_text(false, footer);
+        }
+        self.place = Place::Footer;
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
         use std::fmt::Write as _;
 
         self.update_place(&item);
         match item {
-            Item::OptionParser { info, inner } => {
-                if let Some(descr) = info.descr {
-                    self.place = Place::Descr;
-                    self.copy_text(false, descr);
-                }
-                self.place = Place::Usage;
-                if let Some(usage) = info.usage {
-                    self.usage.push_str(usage);
-                } else {
-                    if !self.path.is_empty() {
-                        for seg in self.path.split(' ') {
-                            _ = write!(self.usage, "{L}{seg}{T} ");
-                        }
-                    }
-                    let mut usage = crate::visitors::usage::Usage::default();
-                    inner.vi(&mut usage);
-                    usage.render_to(&mut self.usage);
-                    self.usage.truncate(self.usage.trim_end().len());
-                }
-                if let Some(header) = info.header {
-                    self.place = Place::Header;
-                    self.copy_text(false, header);
-                }
-                if let Some(footer) = info.footer {
-                    self.place = Place::Footer;
-                    self.copy_text(false, footer);
-                }
-                self.place = Place::Footer;
-                inner.vi(self);
-            }
-            Item::Flag { named } => self.write_named_item(named, None),
-            Item::Arg { named, meta } => self.write_named_item(named, Some(meta)),
-            Item::Positional {
+            Item::Flag(FlagItem { named }) => self.write_named_item(named, None),
+            Item::Arg(ArgItem { named, meta }) => self.write_named_item(named, Some(meta)),
+            Item::Positional(PositionalItem {
                 meta,
                 help,
                 strict: _,
-            } => {
+            }) => {
                 self.write_buf(format_args!("    {M}{meta}{T}"));
                 self.track_tab(meta.width());
                 self.help(help);
             }
-            Item::Command {
+            Item::Command(CommandItem {
                 names,
                 help,
                 inner: _,
-            } => {
+            }) => {
                 let name = lit_name(names);
                 self.write_buf(format_args!("{name:#}"));
                 self.track_tab(name.col_width());
                 self.help(help);
             }
-            Item::Literal { names, help, env } => {
+            Item::Literal(LiteralItem { names, help, env }) => {
                 let name = lit_name(names);
                 self.write_buf(format_args!("{name:#}"));
                 self.track_tab(name.col_width());
@@ -350,7 +361,7 @@ impl<'a> Visitor<'a> for Help<'a> {
                     self.write_env(env);
                 }
             }
-            Item::Nested { outer, inner } => {
+            Item::Nested(NestedItem { outer, inner }) => {
                 let before = self.mut_buf().len();
 
                 let mut v = OuterNest {
@@ -389,11 +400,11 @@ impl<'a> Visitor<'a> for Help<'a> {
                 inner.vi(self);
                 self.depth -= 1;
             }
-            Item::Section {
+            Item::Section(SectionItem {
                 title,
                 descr,
                 inner,
-            } => {
+            }) => {
                 if self.depth == 0 {
                     _ = writeln!(&mut self.sections, "{H}{title}{T}");
                     self.place = Place::Section;
@@ -405,7 +416,7 @@ impl<'a> Visitor<'a> for Help<'a> {
             }
             Item::Rendered { text } => {
                 let depth = self.depth;
-                for frag in crate::miniansi::split::<Block>(text) {
+                for frag in crate::miniansi::split::<Block>(text.as_ref()) {
                     match frag {
                         Frag::Code(Block::Start(Place::Section)) => {
                             if self.depth == 0 {
@@ -482,9 +493,11 @@ struct OuterNest<'a, 'b> {
     interesting: bool,
 }
 impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
-    fn item<'t>(&mut self, item: Item<'b, 't>) {
+    fn option_parser(&mut self, _: &'b Info, _: &'b dyn Visited) {}
+
+    fn item(&mut self, item: Item<'b>) {
         match item {
-            Item::Flag { named } => {
+            Item::Flag(FlagItem { named }) => {
                 let Some(name) = named.get_shortlong() else {
                     // pure env nested parser, makes little sense.
                     return;
@@ -496,13 +509,13 @@ impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
 
                 self.interesting = true;
             }
-            Item::Command { names, help, .. } => {
+            Item::Command(CommandItem { names, help, .. }) => {
                 let name = lit_name(names);
                 self.buffers.write_buf(format_args!("{:#} ", name));
                 self.help = help;
                 self.interesting = true;
             }
-            Item::Literal { names, help, env } => {
+            Item::Literal(LiteralItem { names, help, env }) => {
                 let name = lit_name(names);
                 self.buffers.write_buf(format_args!("{:#} ", name));
                 self.help = help;
@@ -521,7 +534,7 @@ impl<'a, 'b> Visitor<'b> for OuterNest<'a, 'b> {
     fn pop_group(&mut self) {}
 }
 
-impl Help<'_> {
+impl<'a> Help<'a> {
     /// Check if tab width needs to be updated to account for `width`
     ///
     /// Width must be of the name/meta itself with no outer padding added.
@@ -557,16 +570,18 @@ impl Help<'_> {
         }
     }
 
-    fn update_place(&mut self, item: &Item) {
+    fn update_place(&mut self, item: &Item<'a>) {
         struct GetPlace {
             place: Place,
         }
-        impl Visitor<'_> for GetPlace {
-            fn item<'t>(&mut self, item: Item<'_, 't>) {
+        impl<'v> Visitor<'v> for GetPlace {
+            fn option_parser(&mut self, _: &'v Info, _: &'v dyn Visited) {}
+
+            fn item(&mut self, item: Item<'v>) {
                 self.place = match item {
-                    Item::Flag { .. } | Item::Arg { .. } => Place::Named,
-                    Item::Command { .. } | Item::Literal { .. } => Place::Command,
-                    Item::Positional { .. } => Place::Pos,
+                    Item::Flag(_) | Item::Arg(_) => Place::Named,
+                    Item::Command(_) | Item::Literal(_) => Place::Command,
+                    Item::Positional(_) => Place::Pos,
                     _ => return,
                 }
             }
@@ -583,10 +598,10 @@ impl Help<'_> {
         if self.depth == 0 {
             self.place = match item {
                 _ if self.in_global > 0 => Place::Global,
-                Item::Flag { .. } | Item::Arg { .. } => Place::Named,
-                Item::Positional { .. } => Place::Pos,
-                Item::Command { .. } | Item::Literal { .. } => Place::Command,
-                Item::Nested { outer, .. } => {
+                Item::Flag(_) | Item::Arg(_) => Place::Named,
+                Item::Positional(_) => Place::Pos,
+                Item::Command(_) | Item::Literal(_) => Place::Command,
+                Item::Nested(NestedItem { outer, .. }) => {
                     let mut gp = GetPlace { place: self.place };
                     outer.vi(&mut gp);
                     gp.place
