@@ -425,7 +425,7 @@ impl<'a> PositionalItem<'a> {
     }
 
     pub(crate) fn tab_width(&self) -> usize {
-        self.meta.width()
+        4 + self.meta.width()
     }
 
     pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
