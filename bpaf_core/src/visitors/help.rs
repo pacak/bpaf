@@ -21,7 +21,9 @@ use crate::{
     custom_help::Block,
     info::Info,
     miniansi::Frag,
-    visitors::{ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, SectionItem},
+    visitors::{
+        ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem,
+    },
     visitors::{VisitGroup, Visitor, usage::Usage},
 };
 
@@ -257,6 +259,63 @@ pub(crate) fn write_named_row(
         write_env_line(f, env)?;
     }
     Ok(())
+}
+
+fn named_tab_width(named: &crate::Named, meta: Option<crate::Metavar>) -> Option<usize> {
+    let sl = named.get_shortlong()?;
+    Some(sl.col_width() + meta.map_or(0, |m| 1 + m.width()))
+}
+
+impl<'a> FlagItem<'a> {
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        write_named_row(f, self.named, None, brief)
+    }
+}
+
+impl<'a> ArgItem<'a> {
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        write_named_row(f, self.named, Some(self.meta), brief)
+    }
+}
+
+impl<'a> PositionalItem<'a> {
+    pub(crate) fn tab_width(&self) -> usize {
+        4 + self.meta.width()
+    }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        write!(f, "    {M}{}{T}", self.meta)?;
+        write_help_text(f, self.help, brief)
+    }
+}
+
+impl<'a> CommandItem<'a> {
+    pub(crate) fn tab_width(&self) -> usize {
+        lit_name(self.names).col_width()
+    }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        let name = lit_name(self.names);
+        write!(f, "{name:#}")?;
+        write_help_text(f, self.help, brief)
+    }
+}
+
+impl<'a> LiteralItem<'a> {
+    pub(crate) fn tab_width(&self) -> usize {
+        lit_name(self.names).col_width()
+    }
+
+    pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
+        let name = lit_name(self.names);
+        write!(f, "{name:#}")?;
+        write_help_text(f, self.help, brief)?;
+        if let Some(env) = self.env.first() {
+            f.write_char('\n')?;
+            write_env_line(f, env)?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg_attr(test, derive(Eq, PartialEq))]
@@ -624,10 +683,9 @@ impl<'a> Help<'a> {
     }
 
     fn write_named_item(&mut self, named: &crate::Named, meta: Option<crate::Metavar>) {
-        let Some(sl) = named.get_shortlong() else {
+        let Some(width) = named_tab_width(named, meta) else {
             return;
         };
-        let width = sl.col_width() + meta.map_or(0, |m| 1 + m.width());
         let brief = self.detailed == crate::Help::Brief;
         write_named_row(self.mut_buf(), named, meta, brief).unwrap();
         self.mut_buf().push('\n');
