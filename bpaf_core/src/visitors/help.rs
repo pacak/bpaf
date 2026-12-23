@@ -15,9 +15,10 @@
 use super::ShortLong;
 use crate::{
     BoxParser, Item, VKind, Visited,
-    console_writer::{HEADER as H, LITERAL as L, MAX_TAB, Styled, TEXT as T, char_width},
+    console_writer::{
+        HEADER as H, LITERAL as L, MAX_TAB, METAVAR as M, Styled, TEXT as T, char_width,
+    },
     custom_help::Block,
-    custom_help::{write_env_line, write_help_text, write_named_row, write_row_text},
     info::Info,
     miniansi::Frag,
     visitors::{ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, SectionItem},
@@ -176,6 +177,86 @@ pub(crate) fn lit_name<'a>(names: &'a [crate::Lit<'a>]) -> Lit<'a> {
         (Some(s), None) => ShortLong::Short(*s),
         (Some(s), Some(l)) => ShortLong::Both(*s, l),
     })
+}
+
+pub(crate) fn write_text_lines(
+    f: &mut impl std::fmt::Write,
+    tab: bool,
+    text: &str,
+) -> std::fmt::Result {
+    // Preserve linebreaks followed by a line that starts with a space.
+    // Preserve empty lines.
+    // Linebreaks are removed otherwise.
+    let mut first = true;
+    let mut prev_empty = false;
+    for line in text.lines() {
+        if !first {
+            let join = if prev_empty || line.starts_with(' ') || line.is_empty() {
+                '\n'
+            } else {
+                ' '
+            };
+            f.write_char(join)?;
+
+            if tab && join == '\n' {
+                f.write_char('\t')?;
+            }
+        }
+        f.write_str(line)?;
+
+        prev_empty = line.is_empty();
+        first = false;
+    }
+    Ok(())
+}
+
+pub(crate) fn write_row_text(
+    f: &mut impl std::fmt::Write,
+    tab: bool,
+    text: &str,
+) -> std::fmt::Result {
+    write_text_lines(f, tab, text)?;
+    f.write_char('\n')
+}
+
+pub(crate) fn write_help_text(
+    f: &mut impl std::fmt::Write,
+    help: Option<&str>,
+    brief: bool,
+) -> std::fmt::Result {
+    f.write_char('\t')?;
+    if let Some(mut help) = help {
+        if brief {
+            help = help.split_once("\n\n").map_or(help, |h| h.0);
+        }
+        write_text_lines(f, true, help)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn write_env_line(f: &mut impl std::fmt::Write, env: &str) -> std::fmt::Result {
+    write!(f, "\tUses environment variable {L}{env}{T}")
+}
+
+pub(crate) fn write_named_row(
+    f: &mut impl std::fmt::Write,
+    named: &crate::Named,
+    meta: Option<crate::Metavar>,
+    brief: bool,
+) -> std::fmt::Result {
+    let Some(sl) = named.get_shortlong() else {
+        return Ok(());
+    };
+    write!(f, "{sl:#}")?;
+    if let Some(meta) = meta {
+        write!(f, "={M}{meta}{T}")?;
+    }
+    write_help_text(f, named.help, brief)?;
+    if let Some(env) = named.env.first() {
+        f.write_char('\n')?;
+        write_env_line(f, env)?;
+    }
+    Ok(())
 }
 
 #[cfg_attr(test, derive(Eq, PartialEq))]
