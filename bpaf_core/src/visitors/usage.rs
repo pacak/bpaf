@@ -158,6 +158,14 @@ fn get_sep(stack: &[Group]) -> &'static str {
         .unwrap_or(" ")
 }
 
+pub(crate) fn render_usage(visited: &dyn Visited) -> String {
+    let mut usage = Usage::default();
+    visited.vi(&mut usage);
+    let mut result = String::new();
+    usage.render_to(&mut result);
+    result
+}
+
 impl<'a> Visitor<'a> for Usage<'a> {
     fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
         if let Some(siblings) = self.siblings_mut() {

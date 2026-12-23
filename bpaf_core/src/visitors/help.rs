@@ -23,7 +23,7 @@ use crate::{
     visitors::{
         ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem,
     },
-    visitors::{VisitGroup, Visitor, usage::Usage},
+    visitors::{VisitGroup, Visitor, usage::render_usage},
 };
 
 impl<'a> Help<'a> {
@@ -517,9 +517,7 @@ impl<'a> Visitor<'a> for Help<'a> {
                     _ = write!(self.usage, "{L}{seg}{T} ");
                 }
             }
-            let mut usage = crate::visitors::usage::Usage::default();
-            inner.vi(&mut usage);
-            usage.render_to(&mut self.usage);
+            self.usage.push_str(&render_usage(inner));
             self.usage.truncate(self.usage.trim_end().len());
         }
         if let Some(header) = info.header {
@@ -580,9 +578,7 @@ impl<'a> Visitor<'a> for Help<'a> {
                     return;
                 }
 
-                let mut u = Usage::default();
-                inner.vi(&mut u);
-                u.render_to(self.mut_buf());
+                self.mut_buf().push_str(&render_usage(inner));
 
                 if help.is_some() {
                     self.track_tab(self.written_chars_since(before));
