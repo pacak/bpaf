@@ -8,7 +8,7 @@ use crate::{
     },
     info::Info,
     traits::{Leaf, VisitGroup},
-    visitors::help::Place,
+    visitors::help::{Place, write_env_line, write_help_text, write_named_row},
 };
 
 pub use crate::visitors::{
@@ -288,89 +288,6 @@ impl<'a> FlagItem<'a> {
     pub(crate) fn write_row(&self, f: &mut impl std::fmt::Write, brief: bool) -> std::fmt::Result {
         write_named_row(f, self.named, None, brief)
     }
-}
-
-pub(crate) fn write_text_lines(
-    f: &mut impl std::fmt::Write,
-    tab: bool,
-    text: &str,
-) -> std::fmt::Result {
-    // Preserve linebreaks followed by a line that starts with a space.
-    // Preserve empty lines.
-    // Linebreaks are removed otherwise.
-    let mut first = true;
-    let mut prev_empty = false;
-    for line in text.lines() {
-        if !first {
-            let join = if prev_empty || line.starts_with(' ') || line.is_empty() {
-                '\n'
-            } else {
-                ' '
-            };
-            f.write_char(join)?;
-
-            if tab && join == '\n' {
-                f.write_char('\t')?;
-            }
-        }
-        f.write_str(line)?;
-
-        prev_empty = line.is_empty();
-        first = false;
-    }
-    Ok(())
-}
-
-pub(crate) fn write_row_text(
-    f: &mut impl std::fmt::Write,
-    tab: bool,
-    text: &str,
-) -> std::fmt::Result {
-    write_text_lines(f, tab, text)?;
-    f.write_char('\n')
-}
-
-pub(crate) fn write_help_text(
-    f: &mut impl std::fmt::Write,
-    help: Option<&str>,
-    brief: bool,
-) -> std::fmt::Result {
-    f.write_char('\t')?;
-    if let Some(mut help) = help {
-        if brief {
-            help = help.split_once("\n\n").map_or(help, |h| h.0);
-        }
-        write_text_lines(f, true, help)?;
-    }
-    Ok(())
-}
-
-pub(crate) fn write_env_line(f: &mut impl std::fmt::Write, env: &str) -> std::fmt::Result {
-    write!(
-        f,
-        "\tUses environment variable {STYLE_LITERAL}{env}{STYLE_TEXT}"
-    )
-}
-
-pub(crate) fn write_named_row(
-    f: &mut impl std::fmt::Write,
-    named: &crate::Named,
-    meta: Option<crate::Metavar>,
-    brief: bool,
-) -> std::fmt::Result {
-    let Some(sl) = named.get_shortlong() else {
-        return Ok(());
-    };
-    write!(f, "{sl:#}")?;
-    if let Some(meta) = meta {
-        write!(f, "={STYLE_METAVAR}{meta}{STYLE_TEXT}")?;
-    }
-    write_help_text(f, named.help, brief)?;
-    if let Some(env) = named.env.first() {
-        f.write_char('\n')?;
-        write_env_line(f, env)?;
-    }
-    Ok(())
 }
 
 impl std::fmt::Display for FlagItem<'_> {
