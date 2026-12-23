@@ -1449,3 +1449,22 @@ Available commands:
 ";
     assert_eq!(r, expected);
 }
+
+#[test]
+fn long_positional_metavar_alignment() {
+    let parser = positional::<String>("LONG_METAVAR")
+        .help("help for pos")
+        .to_options();
+
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    let expected = "\
+Usage: app LONG_METAVAR
+
+Available positional items:
+    LONG_METAVAR  help for pos
+
+Available options:
+    -h, --help    Prints help information
+";
+    assert_eq!(r, expected);
+}
