@@ -116,7 +116,8 @@ Available options:
 
 #[test]
 fn nested_help_callback() {
-    use crate::custom_help::{CUSTOM, END, H, T};
+    use crate::console_writer::{HEADER as H, TEXT as T};
+    use crate::custom_help::{CUSTOM, END};
 
     let key = positional::<String>("KEY").help("Name of an option to set");
     let value = positional::<String>("VAL").help("Value to set");

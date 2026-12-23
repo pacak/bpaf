@@ -243,7 +243,8 @@ Available options:
 
 #[test]
 fn help_map_custom_prefix() {
-    use crate::custom_help::{CUSTOM, END, H, T};
+    use crate::console_writer::{HEADER as H, TEXT as T};
+    use crate::custom_help::{CUSTOM, END};
     let a = short('a')
         .help("A flag")
         .req_flag(())
