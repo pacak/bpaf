@@ -332,6 +332,17 @@ pub enum Place {
     Footer,
 }
 
+pub(crate) fn write_section_header(
+    f: &mut impl std::fmt::Write,
+    marker: Option<&str>,
+    title: &str,
+) -> std::fmt::Result {
+    if let Some(marker) = marker {
+        f.write_str(marker)?;
+    }
+    writeln!(f, "{H}{title}{T}")
+}
+
 #[cfg_attr(test, derive(Eq, PartialEq))]
 #[derive(Debug, Copy, Clone)]
 pub(crate) enum Block {
@@ -533,8 +544,6 @@ impl<'a> Visitor<'a> for Help<'a> {
     }
 
     fn item(&mut self, item: Item<'a>) {
-        use std::fmt::Write as _;
-
         self.update_place(&item);
         match item {
             Item::Flag(FlagItem { named }) => self.write_named_item(named, None),
@@ -600,13 +609,15 @@ impl<'a> Visitor<'a> for Help<'a> {
                 inner,
             }) => {
                 if self.depth == 0 {
-                    _ = writeln!(&mut self.sections, "{H}{title}{T}");
+                    _ = write_section_header(&mut self.sections, None, title);
+                    if let Some(descr) = descr {
+                        _ = write_row_text(&mut self.sections, false, descr);
+                    }
                     self.place = Place::Section;
                 }
                 self.depth += 1;
                 inner.vi(self);
                 self.depth -= 1;
-                assert_eq!(descr, None);
             }
             Item::Rendered { text } => {
                 let depth = self.depth;
