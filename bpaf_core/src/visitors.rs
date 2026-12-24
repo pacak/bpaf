@@ -39,6 +39,18 @@ impl<'a> ShortLong<'a> {
         Self::new(short, long)
     }
 
+    pub(crate) fn from_lits(names: &'a [crate::Lit<'_>]) -> Option<Self> {
+        let mut short = None;
+        let mut long = None;
+        for name in names {
+            match &name.0 {
+                Name::Short(s) => short = short.or(Some(*s)),
+                Name::Long(l) => long = long.or(Some(l.as_ref())),
+            }
+        }
+        Self::new(short, long)
+    }
+
     pub(crate) fn col_width(&self) -> usize {
         4 + match self {
             // `-f`

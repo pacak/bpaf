@@ -3,7 +3,9 @@ use std::borrow::Cow;
 use crate::{
     Item, Metavar, Named, VKind, VisitGroup, Visited, Visitor,
     info::Info,
-    visitors::{ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem},
+    visitors::{
+        ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem, ShortLong,
+    },
 };
 
 #[derive(Debug, Default)]
@@ -415,28 +417,19 @@ enum ShortOrLong<'a> {
 }
 
 impl<'a> ShortOrLong<'a> {
-    fn from_named(named: &'a Named) -> Option<Self> {
-        match named.get_short_and_long() {
-            (None, None) => None,
-            (None, Some(l)) => Some(ShortOrLong::Long(l)),
-            (Some(s), None) | (Some(s), Some(_)) => Some(ShortOrLong::Short(s)),
+    fn from_short_long(summary: ShortLong<'a>) -> Option<Self> {
+        match summary {
+            ShortLong::Short(s) | ShortLong::Both(s, _) => Some(ShortOrLong::Short(s)),
+            ShortLong::Long(l) => Some(ShortOrLong::Long(l)),
         }
     }
 
+    fn from_named(named: &'a Named) -> Option<Self> {
+        Self::from_short_long(ShortLong::from_names(&named.names)?)
+    }
+
     fn from_lits(lits: &'a [crate::Lit<'static>]) -> Option<Self> {
-        let mut short = None;
-        let mut long = None;
-        for lit in lits {
-            match &lit.0 {
-                crate::Name::Short(s) => short = short.or(Some(*s)),
-                crate::Name::Long(l) => long = long.or(Some(l.as_ref())),
-            }
-        }
-        match (short, long) {
-            (Some(s), _) => Some(ShortOrLong::Short(s)),
-            (None, Some(l)) => Some(ShortOrLong::Long(l)),
-            (None, None) => None,
-        }
+        Self::from_short_long(ShortLong::from_lits(lits)?)
     }
 }
 
