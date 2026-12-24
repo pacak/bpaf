@@ -708,15 +708,62 @@ pub enum VKind {
     Help,
 }
 
+/// Receives a traversal of a parser tree
+///
+/// `bpaf` uses this traversal to render help and usage lines, build
+/// documentation, and diagnose parsing errors. [`Parser::visit`] drives a
+/// visitor through the parser tree: traversal starts at
+/// [`Visitor::option_parser`], terminal entries are reported through
+/// [`Visitor::item`], and composite parsers bracket their children with
+/// [`Visitor::push_group`] and [`Visitor::pop_group`].
+///
+/// Parsers inspect [`Visitor::identify`] to decide what to emit for the
+/// current pass. Implementations usually collect or render the reported items
+/// and choose whether to descend into nested parsers through [`Visited::vi`].
+///
+/// This is a low-level protocol for customizing rendering. Use
+/// [`Parser::help_callback`] or [`Parser::help_literal`] to change help output
+/// without implementing a visitor.
 pub trait Visitor<'a> {
     /// Top level of the parser, should be visited just once, at the beginning of the evaluation
     ///
     /// `info` contains parser metadata - header, description, footer and usage.
     /// `inner` is a way to visit the inner parser as a whole, possibly with a different visitor.
+    ///
+    /// To continue traversal into the parser tree, call [`Visited::vi`] on `inner`.
+    /// Skipping that call visits nothing below the top level.
     fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited);
+
+    /// Reports a single item produced during traversal
+    ///
+    /// Items describe named flags and arguments, positional items, subcommands,
+    /// literals, or pre-rendered help text. The visitor decides whether to
+    /// collect, render, or ignore each item.
+    ///
+    /// Some items contain nested parsers. Call [`Visited::vi`] on their inner
+    /// parser when traversal should continue into that subtree.
     fn item(&mut self, item: Item<'a>);
+
+    /// Returns which kind of output the current traversal produces
+    ///
+    /// Parsers use this to decide whether to emit an item or choose a
+    /// pass-specific representation. See [`VKind`] for the available passes.
     fn identify(&self) -> VKind;
+
+    /// Opens a group of items produced by a composite parser
+    ///
+    /// Parsers call this method before visiting the children of the group and
+    /// call [`Visitor::pop_group`] after all of them have been visited. Calls
+    /// are properly nested, so visitors that depend on grouping can store
+    /// `group` on a stack. Visitors that don't depend on grouping may ignore
+    /// this call.
     fn push_group(&mut self, group: VisitGroup);
+
+    /// Closes the most recent group opened by [`Visitor::push_group`]
+    ///
+    /// Called after all items and nested groups inside the parser combinator
+    /// have been visited. Each call matches the most recent unmatched
+    /// [`Visitor::push_group`] call.
     fn pop_group(&mut self);
 }
 
