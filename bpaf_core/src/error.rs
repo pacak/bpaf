@@ -461,9 +461,26 @@ impl std::fmt::Display for ParseFailure {
 }
 
 #[derive(Debug, Clone)]
+/// `OptionParser` couldn't produce the result, this describes why
+///
+/// See also [`ParseFailure::exit_code`]
 pub enum ParseFailure {
+    /// Parser produced some text that should be printed to `stdout`
+    ///
+    /// Usually due to user passing `--help` or `--version` on the command line.
+    ///
+    /// This should be printed to `stdout`.
     Stdout(Styled),
+
+    /// Parser failed to produce a value and produced a textual error instead.
+    ///
+    /// Usually due to user passing something incorrect or not passing
+    /// something required.
+    ///
+    /// This should be printed to `stderr`.
     Stderr(Styled),
+
+    /// User invoked command line completion
     Console(String),
 }
 
