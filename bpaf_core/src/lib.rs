@@ -421,12 +421,7 @@ impl<'p> RawCtx<'p> {
         scope_start: u32,
     ) -> Result<T, Error> {
         let saved_current = self.shared.current_task.replace(TaskInfo::default());
-        let (handle, act) = self.make_raw_task(parser);
-        let task_info = self.make_child_info(Kind::Prod);
-        self.add_task(Task {
-            act,
-            info: task_info,
-        });
+        let handle = self.spawn(Kind::Prod, parser);
         let executor_res = self.execute(lazy, info, scope_start);
         self.shared.current_task.replace(saved_current);
         let res = handle.take();
