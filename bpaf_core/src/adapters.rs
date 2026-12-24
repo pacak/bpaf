@@ -318,7 +318,7 @@ impl<T: 'static> OptionParser<T> {
 }
 
 impl<T: 'static> Visited for OptionParser<T> {
-    fn vi<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
+    fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
         visitor.option_parser(&self.info, &self.inner);
     }
 }

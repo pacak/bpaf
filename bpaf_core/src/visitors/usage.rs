@@ -160,7 +160,7 @@ fn get_sep(stack: &[Group]) -> &'static str {
 
 pub(crate) fn render_usage(visited: &dyn Visited) -> String {
     let mut usage = Usage::default();
-    visited.vi(&mut usage);
+    visited.visit(&mut usage);
     let mut result = String::new();
     usage.render_to(&mut result);
     result
@@ -171,7 +171,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
         if let Some(siblings) = self.siblings_mut() {
             *siblings += 1;
         }
-        inner.vi(self);
+        inner.visit(self);
     }
 
     fn item(&mut self, item: Item<'a>) {
@@ -205,7 +205,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 let mut vn = VisitNest {
                     events: &mut self.events,
                 };
-                crate::Visited::vi(outer, &mut vn);
+                crate::Visited::visit(outer, &mut vn);
                 if before == self.events.len()
                     || self
                         .events
@@ -215,7 +215,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
                     return;
                 }
                 let mut u = Usage::default();
-                inner.vi(&mut u);
+                inner.visit(&mut u);
                 // Force product-style rendering at the top level inside nested:
                 // replace the outermost Sum with Prod (inner Sums stay intact)
                 if let Some(Event::Group(g)) = u.events.first_mut()
@@ -239,7 +239,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 if let Some(siblings) = self.siblings_mut() {
                     *siblings -= 1;
                 }
-                inner.vi(self);
+                inner.visit(self);
                 return;
             }
             Item::Rendered { text } => Put::Text { text },

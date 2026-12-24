@@ -13,7 +13,7 @@ fn find_cmd<'a>(name: &str, parser: &'a dyn Visited) -> Option<&'a dyn Visited> 
     impl<'a> Visitor<'a> for X<'a, '_> {
         fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
             if self.matched.is_none() {
-                inner.vi(self);
+                inner.visit(self);
             }
         }
 
@@ -39,7 +39,7 @@ fn find_cmd<'a>(name: &str, parser: &'a dyn Visited) -> Option<&'a dyn Visited> 
         matched: None,
         name: OsStr::new(name),
     };
-    parser.vi(&mut x);
+    parser.visit(&mut x);
     x.matched
 }
 

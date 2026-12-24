@@ -40,7 +40,7 @@ impl<T: 'static> Parser for Count<T> {
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
         visitor.push_group(VisitGroup::Many);
         visitor.push_group(VisitGroup::Optional);
-        self.inner.visit(visitor);
+        Parser::visit(&self.inner, visitor);
         visitor.pop_group();
         visitor.pop_group();
     }
@@ -80,7 +80,7 @@ impl<T: 'static> Parser for Last<T> {
 
     fn visit<'a>(&'a self, visitor: &mut dyn crate::traits::Visitor<'a>) {
         visitor.push_group(VisitGroup::Many);
-        self.inner.visit(visitor);
+        Parser::visit(&self.inner, visitor);
         visitor.pop_group();
     }
 }
@@ -109,10 +109,10 @@ impl<T: 'static, C: FromIterator<T> + 'static> Parser for Collect<C, T> {
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
         visitor.push_group(VisitGroup::Many);
         if self.min > 1 {
-            self.inner.visit(visitor);
+            Parser::visit(&self.inner, visitor);
         } else {
             visitor.push_group(VisitGroup::Optional);
-            self.inner.visit(visitor);
+            Parser::visit(&self.inner, visitor);
             visitor.pop_group();
         }
         visitor.pop_group();
@@ -154,7 +154,7 @@ impl<T: 'static> Parser for Many<T> {
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
         visitor.push_group(VisitGroup::Many);
         visitor.push_group(VisitGroup::Optional);
-        self.inner.visit(visitor);
+        Parser::visit(&self.inner, visitor);
         visitor.pop_group();
         visitor.pop_group();
     }
@@ -224,7 +224,7 @@ impl<T: 'static> Parser for Many1<T> {
 
     fn visit<'a>(&'a self, visitor: &mut dyn crate::Visitor<'a>) {
         visitor.push_group(VisitGroup::Many);
-        self.inner.visit(visitor);
+        Parser::visit(&self.inner, visitor);
         visitor.pop_group();
     }
 }

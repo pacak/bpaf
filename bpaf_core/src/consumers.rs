@@ -506,7 +506,7 @@ impl<K> Literal<K> {
 }
 
 impl Visited for () {
-    fn vi<'a>(&'a self, _: &mut dyn Visitor<'a>) {}
+    fn visit<'a>(&'a self, _: &mut dyn Visitor<'a>) {}
 }
 impl<T: Clone + 'static> Parser for Keyword<T> {
     type Output = T;
@@ -1143,7 +1143,7 @@ where
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        self.pos.visit(visitor)
+        Parser::visit(&self.pos, visitor)
     }
 }
 
