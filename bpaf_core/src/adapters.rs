@@ -358,14 +358,13 @@ impl<T: 'static> Command<T> {
 impl<T: 'static> Parser for Command<T> {
     type Output = T;
     async fn eval<'p>(&'p self, ctx: crate::Ctx<'p>) -> Result<T, Error> {
-        let res = ctx.parse_literal(&self.names).await?;
-        if res.is_none() {
+        let found = ctx.parse_literal(&self.names).await?;
+        if !found {
             let missing = MissingItem::Cmd {
                 _value: self.names.names[0].clone(),
             };
             return Err(Error::missing(missing));
         };
-        // TODO - can use value returned in `res` here
         let Some(Lit(Name::Long(n))) = self.names.names.first().as_ref() else {
             unreachable!("For commands first name should always be a long one, by construction");
         };

@@ -59,10 +59,6 @@ impl std::fmt::Display for Metavar {
 /// So no `-` or `--` for [`Display`](std::fmt::Display) and a helper
 pub struct Lit<'a>(pub(crate) Name<'a>);
 impl Lit<'_> {
-    pub(crate) fn into_owned(self) -> Lit<'static> {
-        Lit(self.0.into_owned())
-    }
-
     /// Check if value is a valid prefix for Name
     pub(crate) fn starts_with(&self, value: &str) -> bool {
         let mut b = [0; 4];

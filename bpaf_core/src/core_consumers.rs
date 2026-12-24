@@ -8,7 +8,7 @@
 
 use crate::{
     Arg, CReq, Conflict, Error, Id, KillReason, Lit, Literal, Metavar, Name, Named, Op, Problem,
-    RawCtx, Reason, Scope, arg,
+    RawCtx, Reason, Scope,
     complete::CompReply,
     consumers::DDash,
     error::{CV, CvKind},
@@ -189,21 +189,18 @@ impl<'p> RawCtx<'p> {
         }
     }
 
-    /// Wake up on one of the literals, return it
-    pub(crate) async fn parse_literal(
-        &self,
-        literal: &Literal,
-    ) -> Result<Option<Lit<'static>>, Error> {
+    /// Wake up on one of the literals, report whether it matched
+    pub(crate) async fn parse_literal(&self, literal: &Literal) -> Result<bool, Error> {
         self.add_named_trigger(&literal.names, |t| &mut t.literal);
         r#yield().await;
         self.remove_named_trigger(&literal.names, |t| &mut t.literal);
         match &*self.shared.wakeup_reason.borrow() {
-            Reason::Arg(Arg::Pos { value }) => {
+            Reason::Arg(Arg::Pos { .. }) => {
                 self.consume(1);
-                Ok(Some(arg::as_name(value).unwrap().into_owned()))
+                Ok(true)
             }
             Reason::Arg(_) => unreachable!(),
-            Reason::Kill(KillReason::NoMatchingInput) => Ok(None),
+            Reason::Kill(KillReason::NoMatchingInput) => Ok(false),
             Reason::Kill(KillReason::Conflict) => Err(self.record_conflicts(literal.triggers())),
             r @ (Reason::Kill(_) | Reason::Pass | Reason::Push | Reason::ChildProgress(_)) => {
                 unreachable!("non-leaf wakeup: {r:?}")
