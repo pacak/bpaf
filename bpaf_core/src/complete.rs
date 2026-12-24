@@ -490,13 +490,13 @@ impl<'p> crate::Executor<'p> {
                 .wakeup_reason
                 .replace(Reason::Complete(shell.into(), reason));
 
-            let mut task = self.ctx.shared.tasks.borrow_mut().remove(id).unwrap();
-            let r = self.ctx.poll_in_context(&mut task);
+            let mut task = self.ctx.task_get(id);
+            let done = self.ctx.poll_in_context(&mut task);
             if task.info.parent_id.is_root() {
                 continue;
             }
             self.to_propagate.push_back(task.info);
-            assert!(r);
+            assert!(done);
         }
         self.kill_in_scope(self.current_scope(), KillReason::NoMatchingInput);
         self.propagate();

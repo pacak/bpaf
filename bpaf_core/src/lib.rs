@@ -440,8 +440,7 @@ impl<'p> RawCtx<'p> {
             // can stay a dense vector
             self.shared.next_free.set(task.info.id.0);
         } else {
-            let old = self.shared.tasks.borrow_mut().insert(task.info.id, task);
-            debug_assert!(old.is_none(), "Duplicated task id?");
+            self.task_set(task);
         }
         self.shared.wakeup_reason.replace(prev);
     }
@@ -465,16 +464,11 @@ impl<'p> RawCtx<'p> {
 
     /// Poll a task by id, expecting it should not complete
     fn poll_incomplete(&self, id: Id) -> TaskInfo {
-        let mut task = self
-            .shared
-            .tasks
-            .borrow_mut()
-            .remove(id)
-            .unwrap_or_else(|| panic!("Task {id:?} not found"));
+        let mut task = self.task_get(id);
         let done = self.poll_in_context(&mut task);
         assert!(!done, "task should not finish during this stage");
         let info = task.info;
-        self.shared.tasks.borrow_mut().insert(id, task);
+        self.task_set(task);
         info
     }
 }
@@ -957,9 +951,7 @@ impl<'p> Executor<'p> {
     /// task are either allowed to run or are being terminated
     fn stage_2(&mut self, best_size: u32) {
         for id in self.to_wake.drain(..) {
-            let Some(mut task) = self.ctx.shared.tasks.borrow_mut().remove(id) else {
-                unreachable!("Second stage got a task {id:?} that isn't in tasks?");
-            };
+            let mut task = self.ctx.task_get(id);
             let term = task.info.consumed < best_size;
             self.ctx.shared.wakeup_reason.replace(if term {
                 Reason::Kill(KillReason::TooShort)
@@ -1041,13 +1033,7 @@ impl<'p> Executor<'p> {
         self.ctx.shared.wakeup_reason.replace(Reason::Push);
         while let Some(info) = self.to_propagate.pop_front() {
             let id = info.parent_id.as_id();
-            let mut task = self
-                .ctx
-                .shared
-                .tasks
-                .borrow_mut()
-                .remove(id)
-                .unwrap_or_else(|| panic!("Unknown task {id:?} in propagate?"));
+            let mut task = self.ctx.task_get(id);
             task.info.pending -= 1;
             task.info.consumed += info.consumed;
 
@@ -1064,7 +1050,7 @@ impl<'p> Executor<'p> {
             };
 
             if task.info.pending > 0 {
-                self.ctx.shared.tasks.borrow_mut().insert(id, task);
+                self.ctx.task_set(task);
                 continue;
             }
 
@@ -1079,7 +1065,7 @@ impl<'p> Executor<'p> {
                     task.info.pending > 0,
                     "{task:?} didn't exit and didn't spawn children"
                 );
-                self.ctx.shared.tasks.borrow_mut().insert(id, task);
+                self.ctx.task_set(task);
             }
         }
     }

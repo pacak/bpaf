@@ -188,4 +188,24 @@ impl<'p> RawCtx<'p> {
     pub(crate) fn cursor(&self) -> &Cell<u32> {
         &self.shared.cursor
     }
+
+    /// Remove task from a task set
+    ///
+    /// Panic if task id is invalid
+    pub(crate) fn task_get(&self, id: Id) -> crate::tasks::Task<'p> {
+        self.shared
+            .tasks
+            .borrow_mut()
+            .remove(id)
+            .unwrap_or_else(|| panic!("Task {id:?} not found"))
+    }
+
+    /// Add task to a task set
+    ///
+    /// Panics if task already exists
+    pub(crate) fn task_set(&self, task: crate::tasks::Task<'p>) {
+        let id = task.info.id;
+        let old = self.shared.tasks.borrow_mut().insert(task.info.id, task);
+        assert!(old.is_none(), "Duplicate task {id:?}");
+    }
 }
