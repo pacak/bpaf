@@ -595,9 +595,7 @@ impl<'p> Executor<'p> {
         let orig = input;
         let mut ix = 0;
 
-        while let Some((arg, rest)) = self.populate_group(input)
-            && !self.mixer.is_empty()
-        {
+        while let Some((arg, rest)) = self.populate_group(input) {
             ix += 1;
             *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::Arg(arg);
             let ids = self.mixer.for_wake(&self.ctx.shared.tasks.borrow());
