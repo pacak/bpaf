@@ -694,12 +694,20 @@ pub trait Parser {
     }
 }
 
+/// Kind of traversal performed by a [`Visitor`]
+///
+/// Parsers inspect this value through [`Visitor::identify`] to decide which
+/// items and representations to emit for the current pass.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum VKind {
+    /// Collect parser information for error messages and suggestions
     Error,
+    /// Render the compact usage line
     Usage,
+    /// Render the full help output
     Help,
 }
+
 pub trait Visitor<'a> {
     /// Top level of the parser, should be visited just once, at the beginning of the evaluation
     ///
@@ -712,6 +720,11 @@ pub trait Visitor<'a> {
     fn pop_group(&mut self);
 }
 
+/// Kind of group reported while traversing a parser tree
+///
+/// Parsers call [`Visitor::push_group`] before visiting a group of items and
+/// [`Visitor::pop_group`] after visiting it. The variant describes how the
+/// items in the group relate to each other.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum VisitGroup {
     /// inner parser can succeed multiple times, required unless made optional
