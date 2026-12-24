@@ -12,7 +12,7 @@ use crate::{
     complete::CompReply,
     consumers::DDash,
     error::{CV, CvKind},
-    lex_os_arg, r#yield,
+    lex_os_arg, yield_now,
 };
 use std::{ffi::OsStr, rc::Rc};
 
@@ -75,7 +75,7 @@ impl<'p> RawCtx<'p> {
                 .pos
                 .insert(cur.parent_id, cur.id, cur.parent_kind);
         }
-        r#yield().await;
+        yield_now().await;
         {
             let cur = *self.shared.current_task.borrow();
             self.task_triggers().pos.remove(cur.id);
@@ -143,7 +143,7 @@ impl<'p> RawCtx<'p> {
             let cur = *self.shared.current_task.borrow();
             self.task_triggers().checks.insert(cur.id, check.clone());
         }
-        r#yield().await;
+        yield_now().await;
         {
             let cur = *self.shared.current_task.borrow();
             self.task_triggers().checks.remove(&cur.id);
@@ -188,7 +188,7 @@ impl<'p> RawCtx<'p> {
     /// Wake up on one of the literals, report whether it matched
     pub(crate) async fn parse_literal(&self, literal: &Literal) -> Result<bool, Error> {
         self.add_named_trigger(&literal.names, |t| &mut t.literal);
-        r#yield().await;
+        yield_now().await;
         self.remove_named_trigger(&literal.names, |t| &mut t.literal);
         match &*self.shared.wakeup_reason.borrow() {
             Reason::Arg(Arg::Pos { .. }) => {
@@ -226,7 +226,7 @@ impl<'p> RawCtx<'p> {
         meta: Metavar,
     ) -> Result<Option<&'p OsStr>, Error> {
         self.add_named_trigger(&named.names, |t| &mut t.args);
-        r#yield().await;
+        yield_now().await;
         self.remove_named_trigger(&named.names, |t| &mut t.args);
         match &*self.shared.wakeup_reason.borrow() {
             Reason::Arg(arg) => self.parse_arg_consume(arg.clone(), meta, named.help),
@@ -359,7 +359,7 @@ impl<'p> RawCtx<'p> {
     /// - `Err(Error::Killed)` when it gets out-consumed by something else
     pub(crate) async fn parse_flag(&self, named: &Named) -> Result<bool, Error> {
         self.add_named_trigger(&named.names, |t| &mut t.flags);
-        r#yield().await;
+        yield_now().await;
         self.remove_named_trigger(&named.names, |t| &mut t.flags);
 
         match &*self.shared.wakeup_reason.borrow() {
@@ -472,7 +472,7 @@ impl<'p> RawCtx<'p> {
                 }
                 _ => break,
             }
-            r#yield().await; // end of stage 2
+            yield_now().await; // end of stage 2
         }
     }
 }

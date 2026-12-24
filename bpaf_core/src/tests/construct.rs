@@ -240,7 +240,7 @@ fn into_box_in_construct() {
         async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<Self::Output, Error> {
             let a = ctx.spawn(Kind::Prod, &self.a);
             let b = ctx.spawn(Kind::Prod, &self.b);
-            r#yield().await;
+            yield_now().await;
 
             let mut err = None;
             let a = a.take().map_err(|e| e.append_to(&mut err));
