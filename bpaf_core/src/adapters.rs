@@ -52,7 +52,7 @@ pub(crate) async fn optional<'p, T: 'static>(
     restore_to: &mut Option<u32>,
 ) -> Optionality<T> {
     let before = ctx.shared.current_task.borrow().consumed;
-    let (handle, scope) = ctx.scoped_spawn(parser, Kind::Sum);
+    let (handle, scope) = ctx.scoped_spawn(parser);
     if let Some(restore) = restore_to {
         let after = ctx.shared.next_free.get();
         assert!(

@@ -401,15 +401,13 @@ impl<'p> RawCtx<'p> {
         handle
     }
 
-    /// Spawn a parser and collect the range it occupies
+    /// Spawn a parser as a sum branch and collect the range it occupies
     fn scoped_spawn<T: 'static>(
         self: &Ctx<'p>,
         parser: &'p impl Parser<Output = T>,
-        // TODO - this is always Kind::Sum...
-        kind: Kind,
     ) -> (JoinHandle<T>, Scope) {
         let start = Id(self.shared.next_free.get());
-        let h = self.spawn(kind, parser);
+        let h = self.spawn(Kind::Sum, parser);
         let end = Id(self.shared.next_free.get());
         (h, Scope { start, end })
     }

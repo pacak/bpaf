@@ -98,7 +98,7 @@ impl<T: 'static> Parser for Sum<T> {
         let mut scopes = Vec::with_capacity(self.items.len());
         let mut handles = Vec::with_capacity(self.items.len());
         for parser in &self.items {
-            let (h, scope) = ctx.scoped_spawn(parser, Kind::Sum);
+            let (h, scope) = ctx.scoped_spawn(parser);
             scopes.push(scope);
             handles.push(h);
         }
