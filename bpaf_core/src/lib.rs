@@ -1008,6 +1008,8 @@ impl<'p> Executor<'p> {
             }
         }
         drop(sums);
+        debug_assert!(self.to_wake.windows(2).all(|w| w[0] <= w[1]));
+        self.to_wake.dedup();
         for sid in self.to_wake.drain(..) {
             self.ctx.poll_incomplete(sid);
         }
