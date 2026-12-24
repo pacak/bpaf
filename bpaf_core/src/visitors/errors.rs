@@ -7,10 +7,6 @@ use crate::{
 
 use super::*;
 
-pub(crate) trait ProblemVisitor<'a>: Visitor<'a> {
-    fn see_problem(&self) -> Option<Problem>;
-}
-
 /// Check if parser accepts a certain named item only once
 #[derive(Debug)]
 pub(crate) struct IsAcceptedOnce<'a> {
@@ -38,8 +34,8 @@ impl<'a> IsAcceptedOnce<'a> {
     }
 }
 
-impl<'a> ProblemVisitor<'a> for IsAcceptedOnce<'a> {
-    fn see_problem(&self) -> Option<Problem> {
+impl<'a> IsAcceptedOnce<'a> {
+    pub(crate) fn see_problem(&self) -> Option<Problem> {
         match self.known {
             KnownName::No | KnownName::Many => None,
             KnownName::Single => Some(Problem::OnlyOnce {
@@ -110,8 +106,8 @@ impl<'a> BetterName<'a> {
     }
 }
 
-impl<'a> ProblemVisitor<'a> for BetterName<'a> {
-    fn see_problem(&self) -> Option<Problem> {
+impl<'a> BetterName<'a> {
+    pub(crate) fn see_problem(&self) -> Option<Problem> {
         if self.distance < 0.4 {
             Some(Problem::DidYouName {
                 target: Name::Long(std::borrow::Cow::Owned(self.target.to_string())),
@@ -211,8 +207,8 @@ impl<'a> ValidCommand<'a> {
     }
 }
 
-impl<'a> ProblemVisitor<'a> for ValidCommand<'a> {
-    fn see_problem(&self) -> Option<Problem> {
+impl<'a> ValidCommand<'a> {
+    pub(crate) fn see_problem(&self) -> Option<Problem> {
         if self.distance < 0.4 {
             Some(Problem::DidYouMeanLit {
                 target: self.target.to_owned(),
@@ -250,8 +246,8 @@ impl IsDDash {
     }
 }
 
-impl<'a> ProblemVisitor<'a> for IsDDash {
-    fn see_problem(&self) -> Option<Problem> {
+impl IsDDash {
+    pub(crate) fn see_problem(&self) -> Option<Problem> {
         self.exists.then_some(Problem::TryDDash {
             name: self.name.clone(),
         })
@@ -324,8 +320,8 @@ impl<'a> IsInCommand<'a> {
     }
 }
 
-impl<'a> ProblemVisitor<'a> for IsInCommand<'a> {
-    fn see_problem(&self) -> Option<Problem> {
+impl<'a> IsInCommand<'a> {
+    pub(crate) fn see_problem(&self) -> Option<Problem> {
         let candidate = self.candidate?;
         let name = self.target.clone().into_owned();
         Some(match candidate {
@@ -420,33 +416,6 @@ impl<'a> Visitor<'a> for IsInCommand<'a> {
     fn pop_group(&mut self) {}
 
     fn identify(&self) -> crate::VKind {
-        VKind::Error
-    }
-}
-
-impl<'a> Visitor<'a> for Vec<&mut dyn ProblemVisitor<'a>> {
-    fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited) {
-        for v in self.iter_mut() {
-            v.option_parser(info, inner);
-        }
-    }
-
-    fn item(&mut self, item: Item<'a>) {
-        for v in self.iter_mut() {
-            v.item(item.clone());
-        }
-    }
-    fn push_group(&mut self, group: VisitGroup) {
-        for v in self.iter_mut() {
-            v.push_group(group);
-        }
-    }
-    fn pop_group(&mut self) {
-        for v in self.iter_mut() {
-            v.pop_group();
-        }
-    }
-    fn identify(&self) -> VKind {
         VKind::Error
     }
 }
