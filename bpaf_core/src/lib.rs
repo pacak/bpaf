@@ -114,7 +114,6 @@ use crate::{
     args::Args,
     complete::CReq,
     console_writer::Styled,
-    consumers::InnerExit,
     ctx::{Ctx, Op, RawCtx, Scope, SharedCtx, Triggers},
     error::{Error, ParseFailure, Problem},
     help::Help,
