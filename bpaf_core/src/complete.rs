@@ -19,7 +19,7 @@ use crate::{
 };
 
 pub(crate) struct CompItem<'a> {
-    value: String,
+    value: &'a str,
     help: Option<&'a str>,
 }
 
@@ -31,29 +31,29 @@ impl From<CV> for CompReply {
             return CompReply::default();
         }
         let ci = CompItem {
-            value: value.prefix_value,
+            value: &value.prefix_value,
             help: value.help,
         };
         let mut res = String::new();
-        ci.render(value.shell, &mut res);
+        ci.render("", value.shell, &mut res);
         CompReply(res)
     }
 }
 
 impl CompItem<'_> {
-    fn render(&self, shell: ShellRender, buf: &mut String) {
+    fn render(&self, prefix: &str, shell: ShellRender, buf: &mut String) {
         match shell {
-            ShellRender::Test | ShellRender::DumbTab => self.render_simple(self.help, buf),
-            ShellRender::Dumb => self.render_simple(None, buf),
-            ShellRender::Zsh => self.render_zsh(buf),
+            ShellRender::Test | ShellRender::DumbTab => self.render_simple(prefix, self.help, buf),
+            ShellRender::Dumb => self.render_simple(prefix, None, buf),
+            ShellRender::Zsh => self.render_zsh(prefix, buf),
         }
     }
 
-    fn render_simple(&self, help: Option<&str>, buf: &mut String) {
-        struct Esc<'a>(&'a str);
+    fn render_simple(&self, prefix: &str, help: Option<&str>, buf: &mut String) {
+        struct Esc<'a>(&'a str, &'a str);
         impl std::fmt::Display for Esc<'_> {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                for c in self.0.chars() {
+                for c in self.0.chars().chain(self.1.chars()) {
                     if c == '\n' {
                         f.write_char('\\')?;
                     }
@@ -63,12 +63,17 @@ impl CompItem<'_> {
             }
         }
         _ = match help {
-            Some(help) => writeln!(buf, "{v}\t{h}", v = Esc(&self.value), h = Esc(help)),
-            None => writeln!(buf, "{v}", v = Esc(&self.value)),
+            Some(help) => writeln!(
+                buf,
+                "{v}\t{h}",
+                v = Esc(prefix, self.value),
+                h = Esc("", help)
+            ),
+            None => writeln!(buf, "{v}", v = Esc(prefix, self.value)),
         }
     }
 
-    fn render_zsh(&self, buf: &mut String) {
+    fn render_zsh(&self, prefix: &str, buf: &mut String) {
         /// There's two ways to pass descriptions to `compadd`. Both rely on
         /// passing an array via `-d` flag.
         /// You can pass either a variable name: `compadd -d descrs -- values`
@@ -79,11 +84,11 @@ impl CompItem<'_> {
         /// symbols or comma. Quotes don't have special meaning.
         ///
         /// `Esc` escapes all the things `compadd` considers separators.
-        struct Esc<'a>(&'a str);
+        struct Esc<'a>(&'a str, &'a str);
 
         impl std::fmt::Display for Esc<'_> {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                for c in self.0.chars() {
+                for c in self.0.chars().chain(self.1.chars()) {
                     if c.is_whitespace() || c == ',' || c == ')' || c == '\'' {
                         f.write_char('\\')?;
                     }
@@ -97,10 +102,10 @@ impl CompItem<'_> {
             Some(help) => writeln!(
                 buf,
                 "compadd -l -d '({val}\\ \\ --\\ {help})' -- {val}",
-                help = Esc(help),
-                val = Esc(&self.value)
+                help = Esc("", help),
+                val = Esc(prefix, self.value)
             ),
-            None => writeln!(buf, "compadd -- {val}", val = Esc(&self.value)),
+            None => writeln!(buf, "compadd -- {val}", val = Esc(prefix, self.value)),
         }
     }
 }
@@ -300,15 +305,12 @@ pub(crate) fn render_completions(
 ) -> Error {
     let mut buf = String::new();
 
-    for (mut value, help) in vals {
-        if !name.is_empty() {
-            value = format!("{name}{value}");
-        }
+    for (value, help) in vals {
         let ci = CompItem {
-            value,
+            value: &value,
             help: help.as_deref(),
         };
-        ci.render(shell, &mut buf);
+        ci.render(name, shell, &mut buf);
     }
 
     Error::CompReply(CompReply(buf))
@@ -633,30 +635,25 @@ impl Completer<()> for Fs {
         }
 
         let (dir, file_prefix) = if let Some(pos) = prefix.rfind('/') {
-            let (d, f) = prefix.split_at(pos + 1);
-            (d.to_string(), f)
+            prefix.split_at(pos + 1)
         } else {
-            (String::new(), prefix)
+            ("", prefix)
         };
 
         let dir_path = if dir.is_empty() {
             std::path::Path::new(".")
         } else {
-            std::path::Path::new(&dir)
+            std::path::Path::new(dir)
         };
 
         let mut results = Vec::new();
-        let read_dir = match std::fs::read_dir(dir_path) {
-            Ok(rd) => rd,
-            Err(_) => return results,
+        let Ok(read_dir) = std::fs::read_dir(dir_path) else {
+            return results;
         };
 
         for entry in read_dir.flatten().take(100) {
-            let path = entry.path();
-            let Some(file_name) = path.file_name() else {
-                continue;
-            };
-            let file_name = file_name.to_string_lossy().into_owned();
+            let file_name = entry.file_name();
+            let file_name = file_name.to_string_lossy();
 
             if !file_name.starts_with(file_prefix) {
                 continue;
