@@ -33,18 +33,6 @@ pub struct Named<K = NoEnv> {
 }
 
 impl<K> Named<K> {
-    pub(crate) fn get_short_and_long(&self) -> (Option<char>, Option<&Cow<'static, str>>) {
-        let mut short = None;
-        let mut long = None;
-        for name in &self.names {
-            match name {
-                Name::Short(s) => short = short.or(Some(*s)),
-                Name::Long(l) => long = long.or(Some(l)),
-            }
-        }
-        (short, long)
-    }
-
     /// Iterate names with long names first
     pub(crate) fn all_names_long_first(&self) -> impl Iterator<Item = &Name<'static>> {
         self.names
