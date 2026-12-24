@@ -997,10 +997,11 @@ impl<'p> Executor<'p> {
             .replace(Reason::ChildProgress(advancing.clone()));
         assert!(self.to_wake.is_empty(), "should be left empty by stage 2");
 
+        let scope = self.current_scope();
         let sums = self.ctx.shared.sums.borrow();
         for id in advancing.as_slice().iter() {
             for (sid, range) in sums.iter() {
-                if !global_advance && !self.current_scope().contains(*sid) {
+                if !global_advance && !scope.contains(*sid) {
                     continue;
                 }
                 if range.contains(*id) {
