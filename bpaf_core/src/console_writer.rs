@@ -135,7 +135,7 @@ fn write_styled(
 
             Frag::Code(code) => {
                 if let Some(scheme) = scheme {
-                    output.push_str(scheme[code]);
+                    output.push_str(scheme.style(code));
                 } else if code == Style::MonoTick {
                     output.push('\'');
                 }
@@ -148,7 +148,7 @@ fn write_styled(
 ///
 /// Each field contains an
 /// [ANSI escape sequence](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_parameters)
-/// for the corresponding [`Style`].
+/// for the corresponding rendering style.
 /// Use [`Self::DULL`] or [`Self::BRIGHT`] for the built-in schemes or define a
 /// custom scheme for [`OptionParser::colorscheme`](crate::OptionParser::colorscheme).
 ///
@@ -199,22 +199,6 @@ pub struct Colorscheme {
     // TODO - custom1, custom2?
 }
 
-impl std::ops::Index<Style> for Colorscheme {
-    type Output = &'static str;
-
-    fn index(&self, index: Style) -> &Self::Output {
-        match index {
-            Style::Text => &self.text,
-            Style::Emphasis => &self.emphasis,
-            Style::Literal => &self.literal,
-            Style::Metavar => &self.metavar,
-            Style::Header => &self.header,
-            Style::Valid => &self.valid,
-            Style::Invalid => &self.invalid,
-            Style::MonoTick => &"",
-        }
-    }
-}
 impl std::fmt::Debug for Colorscheme {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Colorscheme {..}").finish()
@@ -222,6 +206,19 @@ impl std::fmt::Debug for Colorscheme {
 }
 
 impl Colorscheme {
+    pub(crate) fn style(&self, style: Style) -> &'static str {
+        match style {
+            Style::Text => self.text,
+            Style::Emphasis => self.emphasis,
+            Style::Literal => self.literal,
+            Style::Metavar => self.metavar,
+            Style::Header => self.header,
+            Style::Valid => self.valid,
+            Style::Invalid => self.invalid,
+            Style::MonoTick => "",
+        }
+    }
+
     /// Underline and bold decorations without colors
     ///
     /// Suitable for terminals that don't support or display colors reliably.
@@ -254,7 +251,7 @@ impl Colorscheme {
 /// the style to an ANSI sequence using [`Colorscheme`] or strip styling in
 /// monochrome mode.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
-pub enum Style {
+pub(crate) enum Style {
     /// Plain text without decorations
     ///
     /// Used as the base style and to reset formatting.
@@ -355,10 +352,10 @@ mod tests {
         assert_eq!(lines.next(), None);
 
         assert_eq!(first, "foo");
-        assert!(!first.contains(Colorscheme::DULL[Style::Emphasis]));
+        assert!(!first.contains(Colorscheme::DULL.style(Style::Emphasis)));
 
-        let em = Colorscheme::DULL[Style::Emphasis];
-        let reset = Colorscheme::DULL[Style::Text];
+        let em = Colorscheme::DULL.style(Style::Emphasis);
+        let reset = Colorscheme::DULL.style(Style::Text);
         assert!(second.starts_with(em));
         assert!(second.ends_with(&format!("{long_a}{reset}")));
     }
@@ -390,8 +387,8 @@ mod tests {
 
         let expected = format!(
             "{E}foo{T}\n",
-            E = Colorscheme::DULL[Style::Emphasis],
-            T = Colorscheme::DULL[Style::Text],
+            E = Colorscheme::DULL.style(Style::Emphasis),
+            T = Colorscheme::DULL.style(Style::Text),
         );
         assert_eq!(r, expected);
     }
