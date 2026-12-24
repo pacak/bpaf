@@ -21,13 +21,10 @@ fn find_cmd<'a>(name: &str, parser: &'a dyn Visited) -> Option<&'a dyn Visited> 
             if self.matched.is_some() {
                 return;
             }
-            match item {
-                Item::Command(CommandItem { names, inner, .. }) => {
-                    if names.iter().any(|lit| lit == self.name) {
-                        self.matched = Some(inner);
-                    }
-                }
-                _ => {}
+            if let Item::Command(CommandItem { names, inner, .. }) = item
+                && names.iter().any(|lit| lit == self.name)
+            {
+                self.matched = Some(inner);
             }
         }
 
