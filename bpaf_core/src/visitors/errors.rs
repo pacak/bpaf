@@ -7,9 +7,254 @@ use crate::{
 
 use super::*;
 
+/// Collects information about a single unexpected named argument and produces the
+/// best matching problem, if any.
+pub(crate) struct NamedErrorVisitor<'a> {
+    checks: NameChecks<'a>,
+    in_command: IsInCommand<'a>,
+    scope: Scope,
+}
+
+struct NameChecks<'a> {
+    once: IsAcceptedOnce<'a>,
+    better: Option<BetterName<'a>>,
+    ddash: Option<IsDDash>,
+}
+
+impl<'a> NameChecks<'a> {
+    fn new(unexpected: &'a Name<'a>, value: Option<&(Adjacency, &OsStr)>) -> Self {
+        let once = IsAcceptedOnce::new(unexpected);
+        let better = match unexpected {
+            Name::Short(_) => None,
+            Name::Long(cow) => Some(BetterName::new(cow)),
+        };
+        let ddash = IsDDash::attempt(unexpected, value);
+        Self {
+            once,
+            better,
+            ddash,
+        }
+    }
+
+    fn observe_named(&mut self, named: &'a Named) {
+        self.once.observe_named(named);
+        if let Some(better) = self.better.as_mut() {
+            better.observe_named(named);
+        }
+        if let Some(ddash) = self.ddash.as_mut() {
+            ddash.observe_named(named);
+        }
+    }
+
+    fn problem(&self) -> Option<Problem> {
+        self.once
+            .problem()
+            .or_else(|| self.better.as_ref().and_then(|v| v.problem()))
+            .or_else(|| self.ddash.as_ref().and_then(|v| v.problem()))
+    }
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Scope {
+    /// Regular named parsing: all checks are active and command/nested
+    /// contexts are explored for [`IsInCommand`].
+    Named,
+    /// Traversal of a nested parser's outer trigger. All name checks are active
+    /// and [`IsInCommand`] captures the trigger candidate from direct items.
+    Trigger,
+    /// Traversal of a nested outer trigger or its inner parser where only the
+    /// item-collecting checks remain active.
+    NamedOnly,
+    /// Traversal inside a command or nested inner parser for [`IsInCommand`].
+    Command,
+}
+
+impl<'a> NamedErrorVisitor<'a> {
+    pub(crate) fn new(unexpected: &'a Name<'a>, value: Option<&(Adjacency, &OsStr)>) -> Self {
+        Self {
+            checks: NameChecks::new(unexpected, value),
+            in_command: IsInCommand::new(unexpected),
+            scope: Scope::Named,
+        }
+    }
+
+    pub(crate) fn problem(&self) -> Option<Problem> {
+        self.checks.problem().or_else(|| self.in_command.problem())
+    }
+
+    fn with_scope<T>(&mut self, scope: Scope, f: impl FnOnce(&mut Self) -> T) -> T {
+        let prev = self.scope;
+        self.scope = scope;
+        let result = f(self);
+        self.scope = prev;
+        result
+    }
+
+    fn observe_named(&mut self, named: &'a Named) {
+        self.checks.observe_named(named);
+        self.in_command.observe_named(named);
+    }
+
+    fn item_named(&mut self, item: Item<'a>) {
+        match item {
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
+                self.observe_named(named);
+            }
+            Item::Nested(NestedItem { outer, inner }) => {
+                if self.in_command.candidate.is_some() {
+                    self.with_scope(Scope::NamedOnly, |v| outer.vi(v));
+                } else {
+                    self.in_command.trigger = None;
+                    self.with_scope(Scope::Trigger, |v| outer.vi(v));
+
+                    if let Some(trigger) = self.in_command.trigger.take() {
+                        self.in_command.current_ctx = Some(trigger);
+                        self.with_scope(Scope::Command, |v| inner.vi(v));
+                        self.in_command.current_ctx = None;
+                    }
+                }
+            }
+            Item::Command(CommandItem { names, inner, .. }) => {
+                if self.in_command.candidate.is_none() && self.in_command.current_ctx.is_none() {
+                    self.in_command.current_ctx = names.first().map(Candidate::Command);
+                    self.with_scope(Scope::Command, |v| inner.vi(v));
+                    self.in_command.current_ctx = None;
+                }
+            }
+            Item::Positional(_) | Item::Literal(_) | Item::Section(_) | Item::Rendered { .. } => {}
+        }
+    }
+
+    fn item_trigger(&mut self, item: Item<'a>) {
+        match item {
+            Item::Flag(FlagItem { named }) => {
+                self.checks.observe_named(named);
+                self.in_command.trigger = named.names.first().map(Candidate::NamedFlag);
+            }
+            Item::Arg(ArgItem { named, .. }) => {
+                self.checks.observe_named(named);
+            }
+            Item::Command(CommandItem { names, .. }) | Item::Literal(LiteralItem { names, .. }) => {
+                self.in_command.trigger = names.first().map(Candidate::Keyword);
+            }
+            Item::Nested(NestedItem { outer, .. }) => {
+                self.with_scope(Scope::NamedOnly, |v| outer.vi(v));
+            }
+            Item::Positional(_) | Item::Section(_) | Item::Rendered { .. } => {}
+        }
+    }
+
+    fn item_named_only(&mut self, item: Item<'a>) {
+        match item {
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
+                self.checks.observe_named(named);
+            }
+            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
+            Item::Literal(_)
+            | Item::Command(_)
+            | Item::Positional(_)
+            | Item::Section(_)
+            | Item::Rendered { .. } => {}
+        }
+    }
+
+    fn item_command(&mut self, item: Item<'a>) {
+        if self.in_command.candidate.is_some() {
+            return;
+        }
+        match item {
+            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
+                self.in_command.observe_named(named);
+            }
+            Item::Nested(NestedItem { inner, .. }) => inner.vi(self),
+            Item::Positional(_)
+            | Item::Command(_)
+            | Item::Literal(_)
+            | Item::Section(_)
+            | Item::Rendered { .. } => {}
+        }
+    }
+}
+
+impl<'a> Visitor<'a> for NamedErrorVisitor<'a> {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        match self.scope {
+            Scope::Named | Scope::NamedOnly => inner.vi(self),
+            Scope::Trigger => self.with_scope(Scope::NamedOnly, |v| inner.vi(v)),
+            Scope::Command if self.in_command.candidate.is_none() => inner.vi(self),
+            Scope::Command => {}
+        }
+    }
+
+    fn item(&mut self, item: Item<'a>) {
+        match self.scope {
+            Scope::Named => self.item_named(item),
+            Scope::Trigger => self.item_trigger(item),
+            Scope::NamedOnly => self.item_named_only(item),
+            Scope::Command => self.item_command(item),
+        }
+    }
+
+    fn push_group(&mut self, group: VisitGroup) {
+        if self.scope != Scope::Command {
+            self.checks.once.push_group(group);
+        }
+    }
+
+    fn pop_group(&mut self) {
+        if self.scope != Scope::Command {
+            self.checks.once.pop_group();
+        }
+    }
+
+    fn identify(&self) -> VKind {
+        VKind::Error
+    }
+}
+
+/// Collects information about a single unexpected positional argument and produces
+/// the best matching problem, if any.
+pub(crate) struct PositionalErrorVisitor<'a> {
+    valid: ValidLiteral<'a>,
+}
+
+impl<'a> PositionalErrorVisitor<'a> {
+    pub(crate) fn new(target: &'a str) -> Self {
+        Self {
+            valid: ValidLiteral::new(target),
+        }
+    }
+
+    pub(crate) fn problem(&self) -> Option<Problem> {
+        self.valid.problem()
+    }
+}
+
+impl<'a> Visitor<'a> for PositionalErrorVisitor<'a> {
+    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
+        inner.vi(self);
+    }
+
+    fn item(&mut self, item: Item<'a>) {
+        if let Item::Command(CommandItem { names, .. }) | Item::Literal(LiteralItem { names, .. }) =
+            item
+        {
+            self.valid.observe_names(names);
+        }
+    }
+
+    fn push_group(&mut self, _: VisitGroup) {}
+
+    fn pop_group(&mut self) {}
+
+    fn identify(&self) -> VKind {
+        VKind::Error
+    }
+}
+
 /// Check if parser accepts a certain named item only once
 #[derive(Debug)]
-pub(crate) struct IsAcceptedOnce<'a> {
+struct IsAcceptedOnce<'a> {
     name: &'a Name<'a>,
     known: KnownName,
     stack: Vec<VisitGroup>,
@@ -24,7 +269,7 @@ enum KnownName {
 }
 
 impl<'a> IsAcceptedOnce<'a> {
-    pub(crate) fn new(name: &'a Name<'a>) -> Self {
+    fn new(name: &'a Name<'a>) -> Self {
         Self {
             name,
             known: KnownName::No,
@@ -32,10 +277,33 @@ impl<'a> IsAcceptedOnce<'a> {
             in_many: 0,
         }
     }
-}
 
-impl<'a> IsAcceptedOnce<'a> {
-    pub(crate) fn see_problem(&self) -> Option<Problem> {
+    fn observe_named(&mut self, named: &'a Named) {
+        if named.names.contains(self.name) {
+            let known = if self.in_many > 0 {
+                KnownName::Many
+            } else {
+                KnownName::Single
+            };
+            self.known = self.known.max(known);
+        }
+    }
+
+    fn push_group(&mut self, group: VisitGroup) {
+        self.stack.push(group);
+        if group == VisitGroup::Many {
+            self.in_many += 1;
+        }
+    }
+
+    fn pop_group(&mut self) {
+        let group = self.stack.pop().expect("unbalanced visit groups");
+        if group == VisitGroup::Many {
+            self.in_many -= 1;
+        }
+    }
+
+    fn problem(&self) -> Option<Problem> {
         match self.known {
             KnownName::No | KnownName::Many => None,
             KnownName::Single => Some(Problem::OnlyOnce {
@@ -45,191 +313,99 @@ impl<'a> IsAcceptedOnce<'a> {
     }
 }
 
-impl<'a> Visitor<'a> for IsAcceptedOnce<'a> {
-    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        inner.vi(self);
-    }
-
-    fn item(&mut self, item: Item<'a>) {
-        match item {
-            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
-                if named.names.contains(self.name) {
-                    let known = if self.in_many > 0 {
-                        KnownName::Many
-                    } else {
-                        KnownName::Single
-                    };
-                    self.known = self.known.max(known);
-                }
-            }
-            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
-            Item::Positional(_)
-            | Item::Command(_)
-            | Item::Literal(_)
-            | Item::Section(_)
-            | Item::Rendered { .. } => {}
-        }
-    }
-
-    fn push_group(&mut self, group: VisitGroup) {
-        self.stack.push(group);
-        if matches!(group, VisitGroup::Many) {
-            self.in_many += 1;
-        }
-    }
-
-    fn pop_group(&mut self) {
-        let group = self.stack.pop().unwrap();
-        if matches!(group, VisitGroup::Many) {
-            self.in_many -= 1;
-        }
-    }
-
-    fn identify(&self) -> crate::VKind {
-        VKind::Error
-    }
-}
-
-pub(crate) struct BetterName<'a> {
+struct BestMatch<'a> {
     target: &'a str,
     best: &'a str,
     distance: f32,
 }
 
-impl<'a> BetterName<'a> {
-    pub(crate) fn new(target: &'a str) -> Self {
+impl<'a> BestMatch<'a> {
+    const MAX_DISTANCE: f32 = 0.4;
+
+    fn new(target: &'a str) -> Self {
         Self {
             target,
-            distance: f32::INFINITY,
             best: "",
+            distance: f32::INFINITY,
         }
     }
+
+    fn observe(&mut self, candidate: &'a str) {
+        let distance = damerau_levenshtein(self.target, candidate);
+        if distance < self.distance {
+            self.distance = distance;
+            self.best = candidate;
+        }
+    }
+
+    fn best(&self) -> Option<&'a str> {
+        (self.distance < Self::MAX_DISTANCE).then_some(self.best)
+    }
+}
+
+struct BetterName<'a> {
+    matcher: BestMatch<'a>,
 }
 
 impl<'a> BetterName<'a> {
-    pub(crate) fn see_problem(&self) -> Option<Problem> {
-        if self.distance < 0.4 {
-            Some(Problem::DidYouName {
-                target: Name::Long(std::borrow::Cow::Owned(self.target.to_string())),
-                best: Name::Long(std::borrow::Cow::Owned(self.best.to_string())),
-            })
-        } else {
-            None
-        }
-    }
-}
-
-impl<'a> Visitor<'a> for BetterName<'a> {
-    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        inner.vi(self);
-    }
-
-    fn item(&mut self, item: Item<'a>) {
-        match item {
-            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
-                for name in &named.names {
-                    let Name::Long(long_possible) = name else {
-                        continue;
-                    };
-                    let dist = damerau_levenshtein(self.target, long_possible);
-                    if self.distance > dist {
-                        self.distance = dist;
-                        self.best = long_possible;
-                    }
-                }
-            }
-            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
-            Item::Section(_)
-            | Item::Rendered { .. }
-            | Item::Positional(_)
-            | Item::Command(_)
-            | Item::Literal(_) => {}
-        }
-    }
-
-    fn push_group(&mut self, _group: VisitGroup) {}
-    fn pop_group(&mut self) {}
-
-    fn identify(&self) -> crate::VKind {
-        VKind::Error
-    }
-}
-
-pub(crate) struct ValidCommand<'a> {
-    target: &'a str,
-    distance: f32,
-    best: &'a str,
-}
-
-impl<'a> Visitor<'a> for ValidCommand<'a> {
-    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        inner.vi(self);
-    }
-
-    fn item(&mut self, item: Item<'a>) {
-        match item {
-            Item::Command(CommandItem { names, .. }) | Item::Literal(LiteralItem { names, .. }) => {
-                for name in names {
-                    let Name::Long(name) = &name.0 else {
-                        continue;
-                    };
-                    let dist = damerau_levenshtein(self.target, name);
-                    if self.distance > dist {
-                        self.distance = dist;
-                        self.best = name;
-                    }
-                }
-            }
-            Item::Flag(_)
-            | Item::Arg(_)
-            | Item::Positional(_)
-            | Item::Nested(_)
-            | Item::Section(_)
-            | Item::Rendered { .. } => {}
-        }
-    }
-
-    fn push_group(&mut self, _group: VisitGroup) {}
-    fn pop_group(&mut self) {}
-
-    fn identify(&self) -> crate::VKind {
-        VKind::Error
-    }
-}
-
-impl<'a> ValidCommand<'a> {
-    pub(crate) fn new(target: &'a str) -> Self {
+    fn new(target: &'a str) -> Self {
         Self {
-            target,
-            distance: f32::INFINITY,
-            best: "",
+            matcher: BestMatch::new(target),
         }
+    }
+
+    fn observe_named(&mut self, named: &'a Named) {
+        for name in &named.names {
+            if let Name::Long(long_possible) = name {
+                self.matcher.observe(long_possible);
+            }
+        }
+    }
+
+    fn problem(&self) -> Option<Problem> {
+        let best = self.matcher.best()?;
+        Some(Problem::DidYouName {
+            target: Name::Long(Cow::Owned(self.matcher.target.to_owned())),
+            best: Name::Long(Cow::Owned(best.to_owned())),
+        })
     }
 }
 
-impl<'a> ValidCommand<'a> {
-    pub(crate) fn see_problem(&self) -> Option<Problem> {
-        if self.distance < 0.4 {
-            Some(Problem::DidYouMeanLit {
-                target: self.target.to_owned(),
-                best: self.best.to_owned(),
-            })
-        } else {
-            None
+struct ValidLiteral<'a> {
+    matcher: BestMatch<'a>,
+}
+
+impl<'a> ValidLiteral<'a> {
+    fn new(target: &'a str) -> Self {
+        Self {
+            matcher: BestMatch::new(target),
         }
+    }
+
+    fn observe_names(&mut self, names: &'a [Lit<'static>]) {
+        for name in names {
+            if let Name::Long(name) = &name.0 {
+                self.matcher.observe(name);
+            }
+        }
+    }
+
+    fn problem(&self) -> Option<Problem> {
+        let best = self.matcher.best()?;
+        Some(Problem::DidYouMeanLit {
+            target: self.matcher.target.to_owned(),
+            best: best.to_owned(),
+        })
     }
 }
 
-pub(crate) struct IsDDash {
+struct IsDDash {
     name: String,
     exists: bool,
 }
 
 impl IsDDash {
-    pub(crate) fn attempt(
-        unexpected: &Name<'_>,
-        value: Option<&(Adjacency, &OsStr)>,
-    ) -> Option<Self> {
+    fn attempt(unexpected: &Name<'_>, value: Option<&(Adjacency, &OsStr)>) -> Option<Self> {
         let (adj, value) = value?;
         let (Name::Short(prefix), Adjacency::Immediate) = (unexpected, adj) else {
             return None;
@@ -244,63 +420,34 @@ impl IsDDash {
             exists: false,
         })
     }
-}
 
-impl IsDDash {
-    pub(crate) fn see_problem(&self) -> Option<Problem> {
-        self.exists.then_some(Problem::TryDDash {
+    fn observe_named(&mut self, named: &Named) {
+        if !self.exists {
+            self.exists = named
+                .names
+                .iter()
+                .any(|name| matches!(name, Name::Long(actual) if actual == &self.name));
+        }
+    }
+
+    fn problem(&self) -> Option<Problem> {
+        self.exists.then(|| Problem::TryDDash {
             name: self.name.clone(),
         })
     }
 }
 
-impl<'a> Visitor<'a> for IsDDash {
-    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        if !self.exists {
-            inner.vi(self);
-        }
-    }
-
-    fn item(&mut self, item: Item<'a>) {
-        if self.exists {
-            return;
-        }
-        match item {
-            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
-            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
-                for name in &named.names {
-                    if let Name::Long(actual) = name
-                        && actual == &self.name
-                    {
-                        self.exists = true;
-                    }
-                }
-            }
-            Item::Positional(_)
-            | Item::Command(_)
-            | Item::Literal(_)
-            | Item::Section(_)
-            | Item::Rendered { .. } => {}
-        }
-    }
-
-    fn push_group(&mut self, _: VisitGroup) {}
-
-    fn pop_group(&mut self) {}
-
-    fn identify(&self) -> crate::VKind {
-        VKind::Error
-    }
-}
-
 /// Given a named item, check if there's a command or nested parser at the
 /// current level that accepts it, and remember the name.
-pub(crate) struct IsInCommand<'a> {
+struct IsInCommand<'a> {
     /// name we are looking for
     target: &'a Name<'a>,
     /// A candidate, if we found it
     candidate: Option<Candidate<'a>>,
+    /// Context currently being explored
     current_ctx: Option<Candidate<'a>>,
+    /// Candidate collected while traversing a nested parser's outer trigger
+    trigger: Option<Candidate<'a>>,
 }
 
 #[derive(Clone, Copy)]
@@ -310,21 +457,9 @@ enum Candidate<'a> {
     Keyword(&'a Lit<'static>),
 }
 
-impl<'a> IsInCommand<'a> {
-    pub(crate) fn new(target: &'a Name<'a>) -> Self {
-        Self {
-            target,
-            candidate: None,
-            current_ctx: None,
-        }
-    }
-}
-
-impl<'a> IsInCommand<'a> {
-    pub(crate) fn see_problem(&self) -> Option<Problem> {
-        let candidate = self.candidate?;
-        let name = self.target.clone().into_owned();
-        Some(match candidate {
+impl<'a> Candidate<'a> {
+    fn into_problem(self, name: Name<'static>) -> Problem {
+        match self {
             Candidate::Command(cmd) => Problem::TryInCommand {
                 cmd: cmd.clone(),
                 name,
@@ -337,85 +472,31 @@ impl<'a> IsInCommand<'a> {
                 outer: l.to_string(),
                 name,
             },
-        })
+        }
     }
 }
 
-/// Collect information about nested label for "is in command" visitor
-struct NestedCandidate<'a> {
-    ctx: Option<Candidate<'a>>,
-}
-
-impl<'a> Visitor<'a> for NestedCandidate<'a> {
-    fn option_parser(&mut self, _: &'a Info, _: &'a dyn Visited) {}
-
-    fn item(&mut self, item: Item<'a>) {
-        self.ctx = match item {
-            Item::Flag(FlagItem { named }) => named.names.first().map(Candidate::NamedFlag),
-            Item::Command(CommandItem { names, .. }) => names.first().map(Candidate::Keyword),
-            Item::Literal(LiteralItem { names, .. }) => names.first().map(Candidate::Keyword),
-            _ => return,
+impl<'a> IsInCommand<'a> {
+    fn new(target: &'a Name<'a>) -> Self {
+        Self {
+            target,
+            candidate: None,
+            current_ctx: None,
+            trigger: None,
         }
     }
 
-    fn identify(&self) -> VKind {
-        VKind::Error
-    }
-
-    fn push_group(&mut self, _: VisitGroup) {}
-
-    fn pop_group(&mut self) {}
-}
-
-impl<'a> Visitor<'a> for IsInCommand<'a> {
-    fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        if self.candidate.is_none() {
-            inner.vi(self);
-        }
-    }
-
-    fn item(&mut self, item: Item<'a>) {
-        if self.candidate.is_some() {
+    fn observe_named(&mut self, named: &'a Named) {
+        if self.candidate.is_some() || !named.names.contains(self.target) {
             return;
         }
-        match item {
-            Item::Command(CommandItem { names, inner, .. }) => {
-                if self.current_ctx.is_none() {
-                    self.current_ctx = names.first().map(Candidate::Command);
-                    inner.vi(self);
-                    self.current_ctx = None;
-                }
-            }
-            Item::Nested(NestedItem { outer, inner }) => {
-                if self.current_ctx.is_none() {
-                    let mut v = NestedCandidate { ctx: None };
-                    outer.vi(&mut v);
-                    if v.ctx.is_some() {
-                        self.current_ctx = v.ctx;
-                        inner.vi(self);
-                        self.current_ctx = None;
-                    }
-                } else {
-                    inner.vi(self);
-                }
-            }
-            Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
-                if !named.names.contains(self.target) {
-                    return;
-                }
-                if let Some(ctx) = self.current_ctx {
-                    self.candidate = Some(ctx);
-                }
-            }
-            Item::Positional(_) | Item::Literal(_) | Item::Section(_) | Item::Rendered { .. } => {}
+        if let Some(ctx) = self.current_ctx {
+            self.candidate = Some(ctx);
         }
     }
 
-    fn push_group(&mut self, _: VisitGroup) {}
-
-    fn pop_group(&mut self) {}
-
-    fn identify(&self) -> crate::VKind {
-        VKind::Error
+    fn problem(&self) -> Option<Problem> {
+        let candidate = self.candidate?;
+        Some(candidate.into_problem(self.target.clone().into_owned()))
     }
 }

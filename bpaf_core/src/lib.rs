@@ -817,9 +817,7 @@ impl<'p> Executor<'p> {
     }
 
     fn complain_about(&self, unexpected: &OsStr) -> Problem {
-        use crate::visitors::errors::{
-            BetterName, IsAcceptedOnce, IsDDash, IsInCommand, ValidCommand,
-        };
+        use crate::visitors::errors::{NamedErrorVisitor, PositionalErrorVisitor};
 
         // Check for caught errors first - errors that were stored by .catch()
         let pos = self.ctx.cursor().get();
@@ -868,34 +866,9 @@ impl<'p> Executor<'p> {
                 }
 
                 // is this an only once name or a typo?
-                let mut once = IsAcceptedOnce::new(&unexpected);
-                self.ctx.visited.vi(&mut once);
-                if let Some(problem) = once.see_problem() {
-                    return problem;
-                }
-
-                let mut better = match &unexpected {
-                    Name::Short(_) => None,
-                    Name::Long(cow) => Some(BetterName::new(cow)),
-                };
-                if let Some(better) = better.as_mut() {
-                    self.ctx.visited.vi(better);
-                    if let Some(problem) = better.see_problem() {
-                        return problem;
-                    }
-                }
-
-                let mut is_ddash = IsDDash::attempt(&unexpected, value.as_ref());
-                if let Some(is_ddash) = is_ddash.as_mut() {
-                    self.ctx.visited.vi(is_ddash);
-                    if let Some(problem) = is_ddash.see_problem() {
-                        return problem;
-                    }
-                }
-
-                let mut vc = IsInCommand::new(&unexpected);
-                self.ctx.visited.vi(&mut vc);
-                if let Some(problem) = vc.see_problem() {
+                let mut visitor = NamedErrorVisitor::new(&unexpected, value.as_ref());
+                self.ctx.visited.vi(&mut visitor);
+                if let Some(problem) = visitor.problem() {
                     return problem;
                 }
             }
@@ -936,9 +909,9 @@ impl<'p> Executor<'p> {
                 }
 
                 if let Some(target) = value.to_str() {
-                    let mut is_command = ValidCommand::new(target);
-                    self.ctx.visited.vi(&mut is_command);
-                    if let Some(problem) = is_command.see_problem() {
+                    let mut visitor = PositionalErrorVisitor::new(target);
+                    self.ctx.visited.vi(&mut visitor);
+                    if let Some(problem) = visitor.problem() {
                         return problem;
                     }
                 }
