@@ -927,8 +927,8 @@ impl<'p> Executor<'p> {
             self.ctx.shared.wakeup_reason.replace(Reason::Kill(reason));
 
             let done = self.ctx.poll_in_context(&mut task);
-            killed_anything |= done;
-            assert!(done);
+            debug_assert!(done, "Task didn't finish when killed: {task:?}");
+            killed_anything = true;
             // there's no more pushing to be done
             if task.info.parent_id.is_root() {
                 continue;
