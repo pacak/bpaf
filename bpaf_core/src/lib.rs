@@ -412,6 +412,9 @@ impl<'p> RawCtx<'p> {
     }
 
     /// Run a `parser` in an inner executor
+    ///
+    /// `full_parser` enables help and global triggers for the parsed scope.
+    /// `lazy` ignores trailing unconsumed input errors.
     fn run_inner_executor<T: 'static>(
         self: &Ctx<'p>,
         lazy: bool,
