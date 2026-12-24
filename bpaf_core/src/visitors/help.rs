@@ -19,6 +19,7 @@ use crate::{
         HEADER as H, LITERAL as L, MAX_TAB, METAVAR as M, Styled, TEXT as T, char_width,
     },
     info::Info,
+    macros::marker_codes,
     miniansi::Frag,
     visitors::{
         ArgItem, CommandItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem,
@@ -352,30 +353,9 @@ pub(crate) enum Block {
     Same,
 }
 
-macro_rules! block_codes {
-    ($(
-        $(#[$meta:meta])*
-        $vis:vis const $name:ident = $code:literal => $block:expr;
-    )*) => {
-        $(
-            $(#[$meta])*
-            $vis const $name: &str = concat!("\u{1B}[", $code, "m");
-        )*
+marker_codes! {
+    Block;
 
-        impl TryFrom<u32> for Block {
-            type Error = ();
-
-            fn try_from(value: u32) -> Result<Self, Self::Error> {
-                match value {
-                    $($code => Ok($block),)*
-                    _ => Err(()),
-                }
-            }
-        }
-    };
-}
-
-block_codes! {
     /// Switch rendering to the named options section
     ///
     /// Custom help text after this marker is placed with options and arguments.
