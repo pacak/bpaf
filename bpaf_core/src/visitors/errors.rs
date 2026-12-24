@@ -317,21 +317,23 @@ struct BestMatch<'a> {
     target: &'a str,
     best: &'a str,
     distance: f32,
+    prefix_len: usize,
 }
 
 impl<'a> BestMatch<'a> {
     const MAX_DISTANCE: f32 = 0.4;
 
-    fn new(target: &'a str) -> Self {
+    fn new(target: &'a str, prefix_len: usize) -> Self {
         Self {
             target,
             best: "",
             distance: f32::INFINITY,
+            prefix_len,
         }
     }
 
     fn observe(&mut self, candidate: &'a str) {
-        let distance = damerau_levenshtein(self.target, candidate);
+        let distance = damerau_levenshtein(self.target, candidate, self.prefix_len);
         if distance < self.distance {
             self.distance = distance;
             self.best = candidate;
@@ -339,7 +341,7 @@ impl<'a> BestMatch<'a> {
     }
 
     fn best(&self) -> Option<&'a str> {
-        (self.distance < Self::MAX_DISTANCE).then_some(self.best)
+        (self.distance <= Self::MAX_DISTANCE).then_some(self.best)
     }
 }
 
@@ -350,7 +352,7 @@ struct BetterName<'a> {
 impl<'a> BetterName<'a> {
     fn new(target: &'a str) -> Self {
         Self {
-            matcher: BestMatch::new(target),
+            matcher: BestMatch::new(target, 2),
         }
     }
 
@@ -378,7 +380,7 @@ struct ValidLiteral<'a> {
 impl<'a> ValidLiteral<'a> {
     fn new(target: &'a str) -> Self {
         Self {
-            matcher: BestMatch::new(target),
+            matcher: BestMatch::new(target, 0),
         }
     }
 
