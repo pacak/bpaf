@@ -469,8 +469,8 @@ impl<'p> RawCtx<'p> {
     /// Check if task is done
     ///
     /// Polls a [`Task`] with shared [`TaskInfo`] set to the right value.
-    /// For global tasks, swaps local and global trigger sets so trigger
-    /// operations operate on the global set.
+    /// [`task_triggers`](RawCtx::task_triggers) uses `current_task.global`
+    /// to pick the trigger set while the task runs.
     fn poll_in_context(&self, task: &mut Task) -> bool {
         use std::task::{Context, Waker};
         const NOOP: Context<'static> = Context::from_waker(Waker::noop());
