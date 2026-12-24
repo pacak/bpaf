@@ -7,7 +7,7 @@ use crate::{
 
 fn usage(visited: &impl Visited) -> String {
     let mut u = Usage::default();
-    visited.vi(&mut u);
+    visited.visit(&mut u);
     let mut out = String::new();
     u.render_to(&mut out);
 

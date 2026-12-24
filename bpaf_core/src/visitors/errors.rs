@@ -102,14 +102,14 @@ impl<'a> NamedErrorVisitor<'a> {
             }
             Item::Nested(NestedItem { outer, inner }) => {
                 if self.in_command.candidate.is_some() {
-                    self.with_scope(Scope::NamedOnly, |v| outer.vi(v));
+                    self.with_scope(Scope::NamedOnly, |v| outer.visit(v));
                 } else {
                     self.in_command.trigger = None;
-                    self.with_scope(Scope::Trigger, |v| outer.vi(v));
+                    self.with_scope(Scope::Trigger, |v| outer.visit(v));
 
                     if let Some(trigger) = self.in_command.trigger.take() {
                         self.in_command.current_ctx = Some(trigger);
-                        self.with_scope(Scope::Command, |v| inner.vi(v));
+                        self.with_scope(Scope::Command, |v| inner.visit(v));
                         self.in_command.current_ctx = None;
                     }
                 }
@@ -117,7 +117,7 @@ impl<'a> NamedErrorVisitor<'a> {
             Item::Command(CommandItem { names, inner, .. }) => {
                 if self.in_command.candidate.is_none() && self.in_command.current_ctx.is_none() {
                     self.in_command.current_ctx = names.first().map(Candidate::Command);
-                    self.with_scope(Scope::Command, |v| inner.vi(v));
+                    self.with_scope(Scope::Command, |v| inner.visit(v));
                     self.in_command.current_ctx = None;
                 }
             }
@@ -138,7 +138,7 @@ impl<'a> NamedErrorVisitor<'a> {
                 self.in_command.trigger = names.first().map(Candidate::Keyword);
             }
             Item::Nested(NestedItem { outer, .. }) => {
-                self.with_scope(Scope::NamedOnly, |v| outer.vi(v));
+                self.with_scope(Scope::NamedOnly, |v| outer.visit(v));
             }
             Item::Positional(_) | Item::Section(_) | Item::Rendered { .. } => {}
         }
@@ -149,7 +149,7 @@ impl<'a> NamedErrorVisitor<'a> {
             Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
                 self.checks.observe_named(named);
             }
-            Item::Nested(NestedItem { outer, .. }) => outer.vi(self),
+            Item::Nested(NestedItem { outer, .. }) => outer.visit(self),
             Item::Literal(_)
             | Item::Command(_)
             | Item::Positional(_)
@@ -166,7 +166,7 @@ impl<'a> NamedErrorVisitor<'a> {
             Item::Flag(FlagItem { named }) | Item::Arg(ArgItem { named, .. }) => {
                 self.in_command.observe_named(named);
             }
-            Item::Nested(NestedItem { inner, .. }) => inner.vi(self),
+            Item::Nested(NestedItem { inner, .. }) => inner.visit(self),
             Item::Positional(_)
             | Item::Command(_)
             | Item::Literal(_)
@@ -179,9 +179,9 @@ impl<'a> NamedErrorVisitor<'a> {
 impl<'a> Visitor<'a> for NamedErrorVisitor<'a> {
     fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
         match self.scope {
-            Scope::Named | Scope::NamedOnly => inner.vi(self),
-            Scope::Trigger => self.with_scope(Scope::NamedOnly, |v| inner.vi(v)),
-            Scope::Command if self.in_command.candidate.is_none() => inner.vi(self),
+            Scope::Named | Scope::NamedOnly => inner.visit(self),
+            Scope::Trigger => self.with_scope(Scope::NamedOnly, |v| inner.visit(v)),
+            Scope::Command if self.in_command.candidate.is_none() => inner.visit(self),
             Scope::Command => {}
         }
     }
@@ -232,7 +232,7 @@ impl<'a> PositionalErrorVisitor<'a> {
 
 impl<'a> Visitor<'a> for PositionalErrorVisitor<'a> {
     fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        inner.vi(self);
+        inner.visit(self);
     }
 
     fn item(&mut self, item: Item<'a>) {

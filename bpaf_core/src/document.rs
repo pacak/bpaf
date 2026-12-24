@@ -246,7 +246,7 @@ fn collect_parsers<'a>(
                 let help = info.help.as_ref().unwrap_or(self.help);
                 self.entries.push((path, visited, help));
             }
-            inner.vi(self);
+            inner.visit(self);
         }
 
         fn item(&mut self, item: Item<'a>) {
@@ -258,11 +258,11 @@ fn collect_parsers<'a>(
                     }
                     self.path.push_str(&long_or_short(names));
                     self.pending = Some((self.path.clone(), inner));
-                    inner.vi(self);
+                    inner.visit(self);
                     self.path.truncate(old_len);
                 }
                 Item::Nested(NestedItem { inner, .. })
-                | Item::Section(SectionItem { inner, .. }) => inner.vi(self),
+                | Item::Section(SectionItem { inner, .. }) => inner.visit(self),
                 _ => {}
             }
         }
@@ -280,7 +280,7 @@ fn collect_parsers<'a>(
         pending: Some((String::new(), parser)),
         help,
     };
-    parser.vi(&mut c);
+    parser.visit(&mut c);
     c.entries
 }
 

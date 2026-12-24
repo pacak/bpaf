@@ -124,12 +124,12 @@ impl Name<'_> {
 /// An implementation detail, pay no attention to the man behind the curtain
 pub trait Visited {
     /// An equivalent of [`Parser::visit`]
-    fn vi<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
+    fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
 }
 
 impl<P: Parser> Visited for P {
-    fn vi<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
-        self.visit(visitor)
+    fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
+        Parser::visit(self, visitor)
     }
 }
 
@@ -719,7 +719,7 @@ pub enum VKind {
 ///
 /// Parsers inspect [`Visitor::identify`] to decide what to emit for the
 /// current pass. Implementations usually collect or render the reported items
-/// and choose whether to descend into nested parsers through [`Visited::vi`].
+/// and choose whether to descend into nested parsers through [`Visited::visit`].
 ///
 /// This is a low-level protocol for customizing rendering. Use
 /// [`Parser::help_callback`] or [`Parser::help_literal`] to change help output
@@ -730,7 +730,7 @@ pub trait Visitor<'a> {
     /// `info` contains parser metadata - header, description, footer and usage.
     /// `inner` is a way to visit the inner parser as a whole, possibly with a different visitor.
     ///
-    /// To continue traversal into the parser tree, call [`Visited::vi`] on `inner`.
+    /// To continue traversal into the parser tree, call [`Visited::visit`] on `inner`.
     /// Skipping that call visits nothing below the top level.
     fn option_parser(&mut self, info: &'a Info, inner: &'a dyn Visited);
 
@@ -740,7 +740,7 @@ pub trait Visitor<'a> {
     /// literals, or pre-rendered help text. The visitor decides whether to
     /// collect, render, or ignore each item.
     ///
-    /// Some items contain nested parsers. Call [`Visited::vi`] on their inner
+    /// Some items contain nested parsers. Call [`Visited::visit`] on their inner
     /// parser when traversal should continue into that subtree.
     fn item(&mut self, item: Item<'a>);
 

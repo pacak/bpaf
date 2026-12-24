@@ -867,7 +867,7 @@ impl<'p> Executor<'p> {
 
                 // is this an only once name or a typo?
                 let mut visitor = NamedErrorVisitor::new(&unexpected, value.as_ref());
-                self.ctx.visited.vi(&mut visitor);
+                self.ctx.visited.visit(&mut visitor);
                 if let Some(problem) = visitor.problem() {
                     return problem;
                 }
@@ -910,7 +910,7 @@ impl<'p> Executor<'p> {
 
                 if let Some(target) = value.to_str() {
                     let mut visitor = PositionalErrorVisitor::new(target);
-                    self.ctx.visited.vi(&mut visitor);
+                    self.ctx.visited.visit(&mut visitor);
                     if let Some(problem) = visitor.problem() {
                         return problem;
                     }

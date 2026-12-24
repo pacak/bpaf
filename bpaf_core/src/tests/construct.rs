@@ -254,8 +254,8 @@ fn into_box_in_construct() {
 
         fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
             visitor.push_group(VisitGroup::Prod);
-            self.a.visit(visitor);
-            self.b.visit(visitor);
+            Parser::visit(&self.a, visitor);
+            Parser::visit(&self.b, visitor);
             visitor.pop_group();
         }
     }

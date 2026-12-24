@@ -65,7 +65,7 @@ impl<'a> Visitor<'a> for GlobalOnly<'a> {
         if self.global > 0 {
             self.help.option_parser(info, inner);
         }
-        inner.vi(self);
+        inner.visit(self);
     }
 
     fn item(&mut self, item: Item<'a>) {
@@ -77,7 +77,7 @@ impl<'a> Visitor<'a> for GlobalOnly<'a> {
             self.help.item(item);
         }
         if let Some(inner) = inner {
-            inner.vi(self);
+            inner.visit(self);
         }
     }
 
@@ -111,10 +111,10 @@ impl crate::RawCtx<'_> {
         let h = Help::new(&self.path, detailed);
         let mut g = GlobalOnly::new(h);
         for p in self.shared.parsers.borrow().iter() {
-            p.vi(&mut g);
+            p.visit(&mut g);
         }
-        self.visited.vi(&mut g.help);
-        self.shared.help.vi(&mut g.help);
+        self.visited.visit(&mut g.help);
+        self.shared.help.visit(&mut g.help);
         crate::error::ParseFailure::Stdout(g.help.render())
     }
 }
@@ -416,8 +416,8 @@ impl HelpSections {
         path: &str,
     ) -> Self {
         let mut h = Help::new(path, crate::Help::Full);
-        parser.vi(&mut h);
-        help.vi(&mut h);
+        parser.visit(&mut h);
+        help.visit(&mut h);
         HelpSections {
             named: h.named,
             pos: h.pos,
@@ -520,7 +520,7 @@ impl<'a> Visitor<'a> for Help<'a> {
             self.copy_text(false, footer);
         }
         self.place = Place::Footer;
-        inner.vi(self);
+        inner.visit(self);
     }
 
     fn item(&mut self, item: Item<'a>) {
@@ -551,7 +551,7 @@ impl<'a> Visitor<'a> for Help<'a> {
                 self.mut_buf().push('\n');
 
                 self.depth += 1;
-                inner.vi(self);
+                inner.visit(self);
                 self.depth -= 1;
             }
             Item::Section(SectionItem {
@@ -567,7 +567,7 @@ impl<'a> Visitor<'a> for Help<'a> {
                     self.place = Place::Section;
                 }
                 self.depth += 1;
-                inner.vi(self);
+                inner.visit(self);
                 self.depth -= 1;
             }
             Item::Rendered { text } => {
@@ -723,7 +723,7 @@ pub(crate) fn collect_nest_trigger<'a>(outer: &'a dyn Visited) -> Option<NestTri
     }
 
     let mut collector = TriggerCollector { trigger: None };
-    outer.vi(&mut collector);
+    outer.visit(&mut collector);
     collector.trigger
 }
 

@@ -320,7 +320,7 @@ impl std::fmt::Display for LiteralItem<'_> {
 }
 
 impl<'a> Visited for NestedItem<'a> {
-    fn vi<'c>(&'c self, v: &mut dyn Visitor<'c>) {
+    fn visit<'c>(&'c self, v: &mut dyn Visitor<'c>) {
         v.item(Item::Nested(*self));
     }
 }
@@ -433,7 +433,7 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
 
     impl<'a> Visitor<'a> for Collector<'a> {
         fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-            inner.vi(self);
+            inner.visit(self);
         }
 
         fn item(&mut self, item: Item<'a>) {
@@ -449,7 +449,7 @@ fn collect_help_items<'a>(inner: &'a dyn Visited) -> HelpItems<'a> {
     }
 
     let mut collector = Collector { items: vec![] };
-    inner.vi(&mut collector);
+    inner.visit(&mut collector);
     HelpItems(collector.items)
 }
 
