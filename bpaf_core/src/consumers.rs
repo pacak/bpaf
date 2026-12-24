@@ -10,6 +10,21 @@ use crate::{
 
 use super::*;
 
+fn select_value<T: Clone>(
+    present: bool,
+    present_value: &T,
+    absent_value: Option<&T>,
+    missing: impl FnOnce() -> Error,
+) -> Result<T, Error> {
+    if present {
+        Ok(present_value.clone())
+    } else if let Some(absent_value) = absent_value {
+        Ok(absent_value.clone())
+    } else {
+        Err(missing())
+    }
+}
+
 /// Marker: an environment variable was attached to a parser
 #[derive(Debug, Clone)]
 pub enum HasEnv {}
@@ -515,16 +530,16 @@ impl<T: Clone + 'static> Parser for Keyword<T> {
     }
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
         let present = ctx.parse_literal(&self.named).await?;
-        let value = if present || self.named.get_env().is_some() {
-            &self.present
-        } else if let Some(absent) = &self.absent {
-            absent
-        } else {
-            return Err(Error::missing(MissingItem::Lit {
-                value: self.named.names[0].clone(),
-            }));
-        };
-        Ok(value.clone())
+        select_value(
+            present || self.named.get_env().is_some(),
+            &self.present,
+            self.absent.as_ref(),
+            || {
+                Error::missing(MissingItem::Lit {
+                    value: self.named.names[0].clone(),
+                })
+            },
+        )
     }
 }
 
@@ -603,14 +618,13 @@ pub struct Flag<T> {
 impl<T: Clone + 'static> Parser for Flag<T> {
     type Output = T;
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
-        let res = ctx.parse_flag(&self.named).await?;
-        if res || self.named.get_env().is_some() {
-            Ok(self.present.clone())
-        } else if let Some(absent) = &self.absent {
-            Ok(absent.clone())
-        } else {
-            Err(Error::missing(self.named.missing_item(None)))
-        }
+        let present = ctx.parse_flag(&self.named).await?;
+        select_value(
+            present || self.named.get_env().is_some(),
+            &self.present,
+            self.absent.as_ref(),
+            || Error::missing(self.named.missing_item(None)),
+        )
     }
 
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>) {
