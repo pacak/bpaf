@@ -525,8 +525,8 @@ impl<T: Clone + 'static> Parser for Keyword<T> {
         }
     }
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
-        let res = ctx.parse_literal(&self.named).await?;
-        let value = if res.is_some() || self.named.get_env().is_some() {
+        let present = ctx.parse_literal(&self.named).await?;
+        let value = if present || self.named.get_env().is_some() {
             &self.present
         } else if let Some(absent) = &self.absent {
             absent
@@ -567,7 +567,7 @@ where
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
         let saved = ctx.cursor().get();
         let found = ctx.parse_literal(&self.trigger.named).await?;
-        if found.is_some() {
+        if found {
             let inner = ctx.fork(None, &self.value);
             let scope_start = inner.shared.next_free.get();
             ctx.cursor().set(saved + 1);
