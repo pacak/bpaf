@@ -304,54 +304,46 @@ impl<'p> RawCtx<'p> {
                     ));
                 };
                 let pos = self.cursor().get();
-
-                match lex_os_arg(next) {
-                    Arg::Named { .. } => Err(Error::Problem(
+                let value = match lex_os_arg(next) {
+                    Arg::Named { .. } => None,
+                    Arg::Pos { value } if value == "--" => None,
+                    Arg::Pos { value } => Some(value),
+                };
+                let Some(value) = value else {
+                    return Err(Error::Problem(
                         pos,
                         Problem::WrongArgument {
                             meta,
                             name: name.into_owned(),
                             value: Some(next.to_string_lossy().into_owned()),
                         },
-                    )),
-                    Arg::Pos { value } => {
-                        if value == "--" {
-                            return Err(Error::Problem(
-                                pos,
-                                Problem::WrongArgument {
-                                    meta,
-                                    name: name.into_owned(),
-                                    value: Some(next.to_string_lossy().into_owned()),
-                                },
-                            ));
-                        }
-                        self.consume(2);
-                        // Unlike most of the parsers, arguments can trigger completions
-                        // in two possible ways: to complete the name and to complete the value.
-                        // Second case becomes active when user types the name, a space and, then
-                        // tries to complete the value
-                        if cursor + 1 == self.shared.args.len()
-                            && let Some(shell) = self.shared.args.complete
-                        {
-                            let prefix_value = if value.is_empty() {
-                                meta.to_string()
-                            } else {
-                                value.to_string_lossy().into_owned()
-                            };
-                            let cv = CV {
-                                prefix_value,
-                                prefix_len: 0,
-                                kind: CvKind::Value,
-                                help: truncate_help(help),
-                                shell: shell.into(),
-                                meta_only: value.is_empty(),
-                            };
-                            return Err(Error::CompValue(cv));
-                        }
-                        *self.current_value.borrow_mut() = Some(value);
-                        Ok(Some(value))
-                    }
+                    ));
+                };
+                self.consume(2);
+                // Unlike most of the parsers, arguments can trigger completions
+                // in two possible ways: to complete the name and to complete the value.
+                // Second case becomes active when user types the name, a space and, then
+                // tries to complete the value
+                if cursor + 1 == self.shared.args.len()
+                    && let Some(shell) = self.shared.args.complete
+                {
+                    let prefix_value = if value.is_empty() {
+                        meta.to_string()
+                    } else {
+                        value.to_string_lossy().into_owned()
+                    };
+                    let cv = CV {
+                        prefix_value,
+                        prefix_len: 0,
+                        kind: CvKind::Value,
+                        help: truncate_help(help),
+                        shell: shell.into(),
+                        meta_only: value.is_empty(),
+                    };
+                    return Err(Error::CompValue(cv));
                 }
+                *self.current_value.borrow_mut() = Some(value);
+                Ok(Some(value))
             }
             Arg::Named {
                 name: _,
