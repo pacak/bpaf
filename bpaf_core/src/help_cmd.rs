@@ -52,10 +52,7 @@ fn walk<'a>(mut stack: &[String], mut ctx: Ctx<'a>) -> ParseFailure {
                 ctx = ctx.fork(Some(name), new_cmd);
             }
             None => {
-                use crate::console_writer::Style;
-                const I: &str = Style::Invalid.ansi();
-                const R: &str = Style::Text.ansi();
-                const Q: &str = Style::MonoTick.ansi();
+                use crate::console_writer::{INVALID as I, MONO_TICK as Q, TEXT as R};
                 return ParseFailure::stderr(format!(
                     "Unrecognized command {Q}{I}{name}{R}{Q} at {Q}{}{Q}",
                     ctx.path
