@@ -108,6 +108,8 @@ impl std::fmt::Debug for Task<'_> {
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
+#[doc(hidden)]
+/// Kind of a task's parent
 pub enum Kind {
     Sum,
     Prod,
