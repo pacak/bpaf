@@ -439,25 +439,16 @@ impl<'p> crate::Executor<'p> {
         };
 
         let mut m = BTreeMap::<Id, Vec<CReq<'p>>>::default();
+        let local = self.ctx.triggers.borrow();
+        let global_triggers = self.ctx.shared.global_triggers.borrow();
+        let global = self.full_parser.then_some(&*global_triggers);
+
         // Normally we traverse each pecking order at once since only sum items can run
         // in parallel, but for autocomplete any item from a prod can run so we'll run
-        // orders independent from each other
-        for (req, order) in orders_by_prefix(&arg, &self.ctx.triggers.borrow(), strict_pos) {
-            self.mixer.push_peck(order);
-            self.to_wake
-                .extend(self.mixer.for_wake(&self.ctx.shared.tasks.borrow()));
-
-            for id in self.to_wake.drain(..) {
-                m.entry(id).or_default().push(req.clone());
-            }
-        }
-
-        // Also collect from global triggers - they should show up in autocomplete
-        // alongside local triggers, unlike stage_1 where global takes priority.
-        if self.full_parser {
-            for (req, order) in
-                orders_by_prefix(&arg, &self.ctx.shared.global_triggers.borrow(), strict_pos)
-            {
+        // orders independent from each other. Global triggers show up alongside local
+        // triggers, unlike stage_1 where global takes priority.
+        for triggers in std::iter::once(&*local).chain(global) {
+            for (req, order) in orders_by_prefix(&arg, triggers, strict_pos) {
                 self.mixer.push_peck(order);
                 self.to_wake
                     .extend(self.mixer.for_wake(&self.ctx.shared.tasks.borrow()));
@@ -468,15 +459,13 @@ impl<'p> crate::Executor<'p> {
             }
         }
 
-        for id in self.ctx.triggers.borrow().checks.keys() {
-            m.entry(*id).or_default().push(CReq::Value { value });
-        }
-
-        if self.full_parser {
-            for id in self.ctx.shared.global_triggers.borrow().checks.keys() {
+        for triggers in std::iter::once(&*local).chain(global) {
+            for id in triggers.checks.keys() {
                 m.entry(*id).or_default().push(CReq::Value { value });
             }
         }
+        drop(local);
+        drop(global_triggers);
 
         // even if there's nothing to return - let's produce an empty set of results so we
         // get a completion instead of the result
