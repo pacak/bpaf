@@ -424,9 +424,8 @@ impl<'p> RawCtx<'p> {
         let handle = self.spawn(Kind::Prod, parser);
         let executor_res = self.execute(lazy, info, scope_start);
         self.shared.current_task.replace(saved_current);
-        let res = handle.take();
-        match (res, executor_res) {
-            (res @ Ok(_), Ok(_)) => Ok(res?),
+        match (handle.take(), executor_res) {
+            (Ok(value), Ok(())) => Ok(value),
             (Ok(_), Err(e)) | (Err(e), Ok(_)) => Err(e),
             (Err(e1), Err(e2)) => Err(e1.with_executor(e2)),
         }
