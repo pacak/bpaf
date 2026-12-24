@@ -40,7 +40,7 @@ impl Named {
 }
 
 /// Single help entry or traversal event
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub enum Item<'a> {
     /// Named flag or switch
     Flag(FlagItem<'a>),
