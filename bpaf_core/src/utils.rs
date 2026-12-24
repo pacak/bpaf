@@ -118,16 +118,20 @@ impl<T> std::ops::Add for Vec1<T> {
 }
 
 /// Damerau-Levenshtein distance function
-pub(crate) fn damerau_levenshtein(a: &str, b: &str) -> f32 {
+///
+/// `extra_len` extends both strings with a common prefix that is not part of the
+/// inputs, such as the `--` prefix of long flag names.
+pub(crate) fn damerau_levenshtein(a: &str, b: &str, extra_len: usize) -> f32 {
     #![allow(clippy::many_single_char_names)]
     // working with bytes should give results that is close enough while avoiding bloat
     // from utf8 parsing machinery
     let (a, b) = (a.as_bytes(), b.as_bytes());
     let (a_len, b_len) = (a.len(), b.len());
 
-    let mut d = vec![0; (a_len + 1) * (b_len + 1)];
+    let stride = a_len + 1;
+    let mut d = vec![0; stride * (b_len + 1)];
 
-    let ix = |ib, ia| a_len * ia + ib;
+    let ix = |ib, ia| ia * stride + ib;
 
     for i in 0..=a_len {
         d[ix(i, 0)] = i;
@@ -153,5 +157,37 @@ pub(crate) fn damerau_levenshtein(a: &str, b: &str) -> f32 {
         pa = ca;
     }
 
-    d[ix(a_len, b_len)] as f32 / a_len.max(b_len) as f32
+    d[ix(a_len, b_len)] as f32 / (a_len.max(b_len) + extra_len) as f32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::damerau_levenshtein;
+
+    fn assert_distance(a: &str, b: &str, expected: f32) {
+        let actual = damerau_levenshtein(a, b, 0);
+        assert!(
+            (actual - expected).abs() < f32::EPSILON,
+            "{a:?} vs {b:?}: expected {expected}, got {actual}"
+        );
+    }
+
+    #[test]
+    fn damerau_levenshtein_transpositions_and_edits() {
+        assert_distance("quiet", "quite", 0.2);
+        assert_distance("verbose", "verbos", 1.0 / 7.0);
+    }
+
+    #[test]
+    fn damerau_levenshtein_unequal_lengths() {
+        assert_distance("a", "aaa", 2.0 / 3.0);
+        assert_distance("a", "abc", 2.0 / 3.0);
+        assert_distance("fl", "flag", 0.5);
+    }
+
+    #[test]
+    fn damerau_levenshtein_extra_prefix() {
+        assert_eq!(damerau_levenshtein("a", "arg", 2), 0.4);
+        assert_eq!(damerau_levenshtein("a", "b", 2), 1.0 / 3.0);
+    }
 }
