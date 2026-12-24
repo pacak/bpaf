@@ -959,19 +959,20 @@ impl<'p> Executor<'p> {
                 Reason::Pass
             });
 
-            if self.ctx.poll_in_context(&mut task) {
-                let consumed = if term { 0 } else { task.info.consumed };
-                if task.info.parent_id.is_root() {
-                    // the parent is root = there's no task to wake up
-                    continue;
-                }
-                self.to_propagate.push_back(TaskInfo {
-                    consumed,
-                    ..task.info
-                });
-            } else {
-                unreachable!("Task failed to exit during the second stage?");
+            let done = self.ctx.poll_in_context(&mut task);
+            assert!(
+                done,
+                "Task failed to exit during the second stage: {task:?}"
+            );
+            let consumed = if term { 0 } else { task.info.consumed };
+            if task.info.parent_id.is_root() {
+                // the parent is root = there's no task to wake up
+                continue;
             }
+            self.to_propagate.push_back(TaskInfo {
+                consumed,
+                ..task.info
+            });
         }
     }
 
