@@ -123,7 +123,7 @@ use crate::{
     tasks::{ExitHandle, Id, JoinHandle, Kind, Parent, Task, TaskInfo, TaskState, Tasks},
     traits::{BoxParser, Leaf, Lit, Metavar, VKind, VisitGroup, Visited, Visitor},
     utils::Vec1,
-    visitors::{Item, errors::IsInCommand},
+    visitors::Item,
 };
 
 #[doc(inline)]
@@ -818,7 +818,7 @@ impl<'p> Executor<'p> {
 
     fn complain_about(&self, unexpected: &OsStr) -> Problem {
         use crate::visitors::errors::{
-            BetterName, IsAcceptedOnce, IsDDash, ProblemVisitor, ValidCommand,
+            BetterName, IsAcceptedOnce, IsDDash, IsInCommand, ValidCommand,
         };
 
         // Check for caught errors first - errors that were stored by .catch()
@@ -869,25 +869,33 @@ impl<'p> Executor<'p> {
 
                 // is this an only once name or a typo?
                 let mut once = IsAcceptedOnce::new(&unexpected);
+                self.ctx.visited.vi(&mut once);
+                if let Some(problem) = once.see_problem() {
+                    return problem;
+                }
+
                 let mut better = match &unexpected {
                     Name::Short(_) => None,
                     Name::Long(cow) => Some(BetterName::new(cow)),
                 };
+                if let Some(better) = better.as_mut() {
+                    self.ctx.visited.vi(better);
+                    if let Some(problem) = better.see_problem() {
+                        return problem;
+                    }
+                }
+
                 let mut is_ddash = IsDDash::attempt(&unexpected, value.as_ref());
+                if let Some(is_ddash) = is_ddash.as_mut() {
+                    self.ctx.visited.vi(is_ddash);
+                    if let Some(problem) = is_ddash.see_problem() {
+                        return problem;
+                    }
+                }
+
                 let mut vc = IsInCommand::new(&unexpected);
-
-                let mut visitors: Vec<&mut dyn ProblemVisitor<'_>> = Vec::new();
-                visitors.push(&mut once);
-                if let Some(b) = better.as_mut() {
-                    visitors.push(b);
-                }
-                if let Some(d) = is_ddash.as_mut() {
-                    visitors.push(d);
-                }
-                visitors.push(&mut vc);
-
-                self.ctx.visited.vi(&mut visitors);
-                if let Some(problem) = visitors.iter().find_map(|v| v.see_problem()) {
+                self.ctx.visited.vi(&mut vc);
+                if let Some(problem) = vc.see_problem() {
                     return problem;
                 }
             }
