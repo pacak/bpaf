@@ -30,6 +30,7 @@ mod tasks;
 mod traits;
 mod utils;
 pub mod vault;
+pub mod visit;
 mod visitors;
 
 pub mod api {

@@ -5,7 +5,7 @@ use crate::{
     traits::BoxParser,
 };
 
-/// Information about the option parser, exposed via [`Visitor`](crate::traits::Visitor)
+/// Information about the option parser, exposed via [`Visitor`](crate::visit::Visitor)
 ///
 /// This struct gives information about the parser, but doesn't let to set anything.
 #[non_exhaustive]
