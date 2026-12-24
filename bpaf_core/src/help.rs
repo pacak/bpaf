@@ -19,10 +19,7 @@
 //! 4. Linebreaks are removed otherwise
 
 use crate::{BoxParser, Parser, long, macros::example_cd, short};
-pub use crate::{
-    console_writer::{Colorscheme, Style},
-    help_cmd::help_command as command,
-};
+pub use crate::{console_writer::Colorscheme, help_cmd::help_command as command};
 
 pub mod custom {
     //! Types for customizing the `--help` output with callbacks and literal text
