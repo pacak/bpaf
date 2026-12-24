@@ -1181,17 +1181,7 @@ impl<'p> RawCtx<'p> {
         full_parser: bool,
         scope_start: u32,
     ) -> Result<(), Error> {
-        let mut hh = None;
-        if full_parser {
-            let (h, act) = self.make_raw_task(self.shared.help);
-            hh = Some(h);
-            let task = Task {
-                act,
-                info: self.make_child_info(Kind::Prod),
-            };
-
-            self.add_task(task);
-        }
+        let help_handle = full_parser.then(|| self.spawn(Kind::Prod, self.shared.help));
         self.shared.parsers.borrow_mut().push(self.visited);
 
         // Save wakeup_reason so that nested executor runs don't leak
@@ -1203,8 +1193,8 @@ impl<'p> RawCtx<'p> {
 
         self.shared.parsers.borrow_mut().pop();
 
-        if let Some(h) = hh {
-            r = match h.take() {
+        if let Some(help_handle) = help_handle {
+            r = match help_handle.take() {
                 Ok(help) => Err(Error::Final(self.render_help(help))),
                 Err(Error::Silent(_) | Error::Problem(_, _) | Error::Missing(_)) => r,
                 Err(e @ (Error::Final(_) | Error::CompReply(_) | Error::CompValue(_))) => Err(e),
