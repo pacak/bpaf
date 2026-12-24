@@ -117,7 +117,6 @@ use crate::{
     ctx::{Ctx, Op, RawCtx, Scope, SharedCtx, Triggers},
     error::{Error, ParseFailure, Problem},
     help::Help,
-    info::Info,
     os_str::OsStrExt,
     pecking::{Mixer, PeckingOrder},
     tasks::{ExitHandle, Id, JoinHandle, Kind, Parent, Task, TaskInfo, TaskState, Tasks},
@@ -417,12 +416,12 @@ impl<'p> RawCtx<'p> {
         self: &Ctx<'p>,
         lazy: bool,
         parser: &'p impl Parser<Output = T>,
-        info: Option<&Info>,
+        full_parser: bool,
         scope_start: u32,
     ) -> Result<T, Error> {
         let saved_current = self.shared.current_task.replace(TaskInfo::default());
         let handle = self.spawn(Kind::Prod, parser);
-        let executor_res = self.execute(lazy, info, scope_start);
+        let executor_res = self.execute(lazy, full_parser, scope_start);
         self.shared.current_task.replace(saved_current);
         match (handle.take(), executor_res) {
             (Ok(value), Ok(())) => Ok(value),
@@ -1179,11 +1178,11 @@ impl<'p> RawCtx<'p> {
     fn execute(
         self: &Ctx<'p>,
         lazy: bool,
-        info: Option<&Info>,
+        full_parser: bool,
         scope_start: u32,
     ) -> Result<(), Error> {
         let mut hh = None;
-        if info.is_some() {
+        if full_parser {
             let (h, act) = self.make_raw_task(self.shared.help);
             hh = Some(h);
             let task = Task {
@@ -1199,7 +1198,7 @@ impl<'p> RawCtx<'p> {
         // their modifications back to the parent.
         let saved_reason =
             std::mem::replace(&mut *self.shared.wakeup_reason.borrow_mut(), Reason::Pass);
-        let mut r = Executor::new(self.clone(), Id(scope_start), info.is_some()).execute();
+        let mut r = Executor::new(self.clone(), Id(scope_start), full_parser).execute();
         *self.shared.wakeup_reason.borrow_mut() = saved_reason;
 
         self.shared.parsers.borrow_mut().pop();

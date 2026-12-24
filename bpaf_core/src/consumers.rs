@@ -281,7 +281,7 @@ impl<T: 'static> Parser for Nested<T> {
         let saved = ctx.cursor().get();
         ctx.cursor().set(saved + 1);
 
-        let r = inner.run_inner_executor(true, &self.inner, None, scope_start);
+        let r = inner.run_inner_executor(true, &self.inner, false, scope_start);
 
         let end = ctx.cursor().get();
         let consumed = end - saved - 1;
@@ -575,7 +575,7 @@ where
             let inner = ctx.fork(None, &self.value);
             let scope_start = inner.shared.next_free.get();
             ctx.cursor().set(saved + 1);
-            let res = inner.run_inner_executor(true, &self.value, None, scope_start);
+            let res = inner.run_inner_executor(true, &self.value, false, scope_start);
             let end = ctx.cursor().get();
             ctx.consume(end - saved - 1);
             ctx.cursor().set(saved);
