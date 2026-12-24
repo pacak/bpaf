@@ -200,7 +200,7 @@ impl<T: 'static> OptionParser<T> {
     fn run_in_ctx<'p>(&'p self, lazy: bool, ctx: crate::Ctx<'p>) -> Result<T, Error> {
         let scope_start = ctx.shared.next_free.get();
         let no_input = ctx.shared.args.len() == ctx.cursor().get();
-        let result = ctx.run_inner_executor(lazy, &self.inner, Some(&self.info), scope_start);
+        let result = ctx.run_inner_executor(lazy, &self.inner, true, scope_start);
         if self.info.fallback_to_usage && no_input && matches!(&result, Err(Error::Missing(_))) {
             Err(Error::Final(ctx.render_help(crate::Help::Brief)))
         } else {
@@ -826,7 +826,7 @@ impl<P: Parser> Parser for AnchorStart<P> {
         let scope_start = inner.shared.next_free.get();
         let saved = ctx.cursor().get();
 
-        let r = inner.run_inner_executor(true, &self.inner, None, scope_start);
+        let r = inner.run_inner_executor(true, &self.inner, false, scope_start);
         if r.is_err() {
             ctx.cursor().set(saved);
         }
