@@ -94,6 +94,11 @@ impl std::fmt::Display for Lit<'_> {
     }
 }
 
+/// Short or long name used by the parser
+///
+/// Long name has an implied double dash at the front and
+/// can have multiple characters, short name has a single dash
+/// and can contain just one character.
 #[derive(Debug, Clone, Eq, PartialEq, PartialOrd, Ord, Hash)]
 pub enum Name<'a> {
     Short(char),
