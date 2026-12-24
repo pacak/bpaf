@@ -798,20 +798,10 @@ impl<P: Parser> Parser for OrExit<P> {
     type Output = P::Output;
     async fn eval<'p>(&'p self, ctx: crate::Ctx<'p>) -> Result<Self::Output, Error> {
         match self.inner.eval(ctx.clone()).await {
-            Err(e) => match (self.exit)(ParseFailure::from(e)).0 {
-                crate::InnerExit::Whole { code, msg } => {
-                    let msg = msg.clone();
-                    Err(Error::Final(if code == 0 {
-                        ParseFailure::Stdout(msg)
-                    } else {
-                        ParseFailure::Stderr(msg)
-                    }))
-                }
-                crate::InnerExit::Current { value } => {
-                    ctx.shared.stop.set(true);
-                    Ok(value)
-                }
-            },
+            Err(e) => {
+                let exit = (self.exit)(ParseFailure::from(e));
+                exit.run_inner(ctx)
+            }
             ok => ok,
         }
     }
