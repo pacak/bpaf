@@ -450,7 +450,34 @@ macro_rules! derive_ref {
     };
 }
 
+macro_rules! marker_codes {
+    (
+        $ty:ident;
+        $(
+            $(#[$meta:meta])*
+            $vis:vis const $name:ident = $code:literal => $value:expr;
+        )*
+    ) => {
+        $(
+            $(#[$meta])*
+            $vis const $name: &str = concat!("\u{1B}[", $code, "m");
+        )*
+
+        impl ::core::convert::TryFrom<u32> for $ty {
+            type Error = ();
+
+            fn try_from(value: u32) -> ::core::result::Result<Self, Self::Error> {
+                match value {
+                    $($code => ::core::result::Result::Ok($value),)*
+                    _ => ::core::result::Result::Err(()),
+                }
+            }
+        }
+    };
+}
+
 pub(crate) use derive_ref;
+pub(crate) use marker_codes;
 #[allow(unused_imports)]
 pub(crate) use {example_c, example_cd, example_d};
 #[cfg(feature = "extradocs")]
