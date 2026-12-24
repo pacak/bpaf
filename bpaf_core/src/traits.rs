@@ -118,12 +118,25 @@ impl Name<'_> {
     }
 }
 
-/// This mostly there to avoid monomorphization of the context for various
-/// parser and instead work with dynamic dispatch.
+/// Dyn compatible view of a parser tree used by [`Visitor`] traversal
 ///
-/// An implementation detail, pay no attention to the man behind the curtain
+/// [`Parser::visit`] and [`Visited::visit`] perform the same traversal.
+///
+/// All [`Parser`] implementations implement `Visited` through a blanket
+/// implementation.
+///
+/// When both `Parser` and `Visited` are in scope, use qualified syntax to disambiguate:
+///
+/// ```diff
+/// -self.visit(visitor)
+/// +Parser::visit(&self, visitor)
+/// ```
 pub trait Visited {
-    /// An equivalent of [`Parser::visit`]
+    /// Walk the parser tree and report its entries to `visitor`
+    ///
+    /// Equivalent to [`Parser::visit`] for parser values. Call this method on
+    /// the inner `&dyn Visited` passed to [`Visitor::option_parser`] or
+    /// [`Visitor::item`] to continue traversal into nested parsers.
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
 }
 
@@ -150,7 +163,12 @@ pub trait Parser {
     #[doc(hidden)]
     fn eval<'p>(&'p self, ctx: Ctx<'p>) -> impl Future<Output = Result<Self::Output, Error>> + 'p;
 
-    #[doc(hidden)]
+    /// Walk the parser tree and report its entries to `visitor`
+    ///
+    /// This is the entry point for a [`Visitor`] traversal. See the
+    /// [`visit` module](crate::visit).
+    ///
+    /// [`Visited::visit`] provides the same operation in a dyn compatible way.
     fn visit<'a>(&'a self, visitor: &mut dyn Visitor<'a>);
 
     /// Replace how this parser renders in the `--help` output with a static string
@@ -727,7 +745,7 @@ pub enum VKind {
 pub trait Visitor<'a> {
     /// Top level of the parser, should be visited just once, at the beginning of the evaluation
     ///
-    /// `info` contains parser metadata - header, description, footer and usage.
+    /// `info` contains parser metadata - header, description, footer and a custom usage.
     /// `inner` is a way to visit the inner parser as a whole, possibly with a different visitor.
     ///
     /// To continue traversal into the parser tree, call [`Visited::visit`] on `inner`.
