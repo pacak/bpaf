@@ -135,7 +135,6 @@ pub enum Shell {
     Bash,
     Zsh,
     Fish,
-    Elvish,
 }
 
 /// How to render shell completion
@@ -160,7 +159,6 @@ impl From<Shell> for ShellRender {
             Shell::Bash => Self::Dumb,
             Shell::Zsh => Self::Zsh,
             Shell::Fish => Self::DumbTab,
-            Shell::Elvish => Self::Dumb,
         }
     }
 }
@@ -173,7 +171,6 @@ impl std::str::FromStr for Shell {
             "bash" => Ok(Self::Bash),
             "zsh" => Ok(Self::Zsh),
             "fish" => Ok(Self::Fish),
-            "elvish" => Ok(Self::Elvish),
             _ => {
                 let msg = format!("`{s}` is not a shell supported for completion"); // TODO - colors
                 Err(ParseFailure::Stderr(msg.into()))
@@ -183,6 +180,7 @@ impl std::str::FromStr for Shell {
 }
 
 impl Shell {
+    /// render completion snippet for this shell for the app name
     pub fn render_for(self, name: &str) -> String {
         match self {
             Shell::Bash => format!(
@@ -207,28 +205,12 @@ end
 complete --command {name} --no-files --arguments '(_bpaf_{name}_dynamic_completion)'
 "#
             ),
-            Shell::Elvish => format!(
-                "\
-set edit:completion:arg-completer[{name}] = {{ |@args| var args = $args[1..];
-     var @lines = ( {name} --bpaf-complete-rev=1 $@args );
-     use str;
-     for line $lines {{
-         var @arg = (str:split \"\\t\" $line)
-         try {{
-             edit:complex-candidate $arg[0] &display=( printf \"%-19s %s\" $arg[0] $arg[1] )
-         }} catch {{
-             edit:complex-candidate $line
-         }}
-     }}
-}}",
-            ),
             Shell::Test => format!("dummy completion for app {name}"),
         }
     }
 
     pub(crate) fn from_rev(rev: usize) -> Result<Self, ParseFailure> {
         match rev {
-            1 => Ok(Self::Elvish),
             7 => Ok(Self::Zsh),
             8 => Ok(Self::Bash),
             9 => Ok(Self::Fish),
