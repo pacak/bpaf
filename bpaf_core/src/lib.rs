@@ -785,13 +785,17 @@ impl<'p> Executor<'p> {
             .borrow_mut()
             .assert_no_tasks_past_end(self.scope_start.0);
 
-        let sums = self.ctx.shared.sums.borrow();
-        let in_scope: Vec<_> = sums.keys().filter(|k| scope.contains(**k)).collect();
-        assert!(
-            in_scope.is_empty(),
-            "All sums in executor scope should be removed, {:?}",
-            in_scope
-        );
+        #[cfg(test)]
+        {
+            let leftover_sum = {
+                let sums = self.ctx.shared.sums.borrow();
+                sums.keys().find(|k| scope.contains(**k)).copied()
+            };
+            assert!(
+                leftover_sum.is_none(),
+                "All sums in executor scope should be removed, {leftover_sum:?}"
+            );
+        }
 
         // Clear conflicts created within this executor's scope
         self.ctx
