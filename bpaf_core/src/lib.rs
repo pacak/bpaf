@@ -122,6 +122,7 @@ use crate::{
     os_str::OsStrExt,
     pecking::{Mixer, PeckingOrder},
     tasks::{ExitHandle, Id, JoinHandle, Kind, Parent, Task, TaskInfo, TaskState, Tasks},
+    traits::Name,
     traits::{BoxParser, Leaf, Lit, Metavar, VKind, VisitGroup, Visited, Visitor},
     utils::Vec1,
     visitors::Item,
@@ -136,7 +137,7 @@ pub use crate::{
         positional, pure, pure_with, short,
     },
     helpers::cargo_helper,
-    traits::{Name, Parser},
+    traits::Parser,
 };
 
 use std::{

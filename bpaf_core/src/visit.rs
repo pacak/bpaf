@@ -41,7 +41,7 @@
 
 pub use crate::{
     info::Info,
-    traits::{VKind, VisitGroup, Visited, Visitor},
+    traits::{Name, VKind, VisitGroup, Visited, Visitor},
     visitors::{
         ArgItem, CommandItem, FlagItem, Item, LiteralItem, NestedItem, PositionalItem, Section,
         SectionItem,
