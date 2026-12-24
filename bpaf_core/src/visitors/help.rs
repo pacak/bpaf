@@ -246,7 +246,7 @@ pub(crate) fn write_named_row(
     meta: Option<crate::Metavar>,
     brief: bool,
 ) -> std::fmt::Result {
-    let Some(sl) = named.get_shortlong() else {
+    let Some(sl) = ShortLong::from_names(&named.names) else {
         return Ok(());
     };
     write!(f, "{sl:#}")?;
@@ -262,7 +262,7 @@ pub(crate) fn write_named_row(
 }
 
 fn named_tab_width(named: &crate::Named, meta: Option<crate::Metavar>) -> Option<usize> {
-    let sl = named.get_shortlong()?;
+    let sl = ShortLong::from_names(&named.names)?;
     Some(sl.col_width() + meta.map_or(0, |m| 1 + m.width()))
 }
 
@@ -695,11 +695,13 @@ pub(crate) fn collect_nest_trigger<'a>(outer: &'a dyn Visited) -> Option<NestTri
                 return;
             }
             self.trigger = match item {
-                Item::Flag(FlagItem { named }) => named.get_shortlong().map(|name| NestTrigger {
-                    name: NestName::Named(name),
-                    help: named.help,
-                    env: named.env.first().copied(),
-                }),
+                Item::Flag(FlagItem { named }) => {
+                    ShortLong::from_names(&named.names).map(|name| NestTrigger {
+                        name: NestName::Named(name),
+                        help: named.help,
+                        env: named.env.first().copied(),
+                    })
+                }
                 Item::Command(CommandItem { names, help, .. }) => Some(NestTrigger {
                     name: NestName::Literal(lit_name(names)),
                     help,

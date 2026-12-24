@@ -17,24 +17,34 @@ pub(crate) enum ShortLong<'a> {
     Both(char, &'a str),
 }
 
-impl ShortLong<'_> {
+impl<'a> ShortLong<'a> {
+    fn new(short: Option<char>, long: Option<&'a str>) -> Option<Self> {
+        match (short, long) {
+            (None, None) => None,
+            (Some(s), None) => Some(ShortLong::Short(s)),
+            (None, Some(l)) => Some(ShortLong::Long(l)),
+            (Some(s), Some(l)) => Some(ShortLong::Both(s, l)),
+        }
+    }
+
+    pub(crate) fn from_names(names: &'a [Name<'_>]) -> Option<Self> {
+        let mut short = None;
+        let mut long = None;
+        for name in names {
+            match name {
+                Name::Short(s) => short = short.or(Some(*s)),
+                Name::Long(l) => long = long.or(Some(l.as_ref())),
+            }
+        }
+        Self::new(short, long)
+    }
+
     pub(crate) fn col_width(&self) -> usize {
         4 + match self {
             // `-f`
             ShortLong::Short(_) => 2,
             // `-f, --foo` or `    --foo`
             ShortLong::Both(_, l) | ShortLong::Long(l) => 6 + crate::console_writer::char_width(l),
-        }
-    }
-}
-
-impl Named {
-    pub(crate) fn get_shortlong<'a>(&'a self) -> Option<ShortLong<'a>> {
-        match self.get_short_and_long() {
-            (None, None) => None,
-            (None, Some(l)) => Some(ShortLong::Long(l)),
-            (Some(s), None) => Some(ShortLong::Short(s)),
-            (Some(s), Some(l)) => Some(ShortLong::Both(s, l)),
         }
     }
 }

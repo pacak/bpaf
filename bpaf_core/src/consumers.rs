@@ -5,7 +5,7 @@ use crate::{
     error::MissingItem,
     macros::{derive_ref, example_cd},
     os_str::parse_os_str,
-    visitors::{ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem},
+    visitors::{ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem, ShortLong},
 };
 
 use super::*;
@@ -55,10 +55,11 @@ impl<K> Named<K> {
 
     /// Get [`Name`] with a preference to long
     pub(crate) fn name_long_or_short(&self) -> Option<Name<'static>> {
-        match self.get_short_and_long() {
-            (None, None) => None,
-            (_, Some(l)) => Some(Name::Long(l.clone())),
-            (Some(s), None) => Some(Name::Short(s)),
+        match ShortLong::from_names(&self.names)? {
+            ShortLong::Short(s) => Some(Name::Short(s)),
+            ShortLong::Long(l) | ShortLong::Both(_, l) => {
+                Some(Name::Long(Cow::Owned(l.to_owned())))
+            }
         }
     }
 
