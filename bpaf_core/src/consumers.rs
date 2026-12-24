@@ -1188,7 +1188,7 @@ impl<T: 'static + Clone> Parser for Pure<T> {
             end: Id(id.0 + 1),
         };
         ctx.early_exit.borrow_mut().insert(scope);
-        r#yield().await;
+        yield_now().await;
         ctx.early_exit.borrow_mut().remove(&scope);
 
         Ok(self.value.clone())
@@ -1227,7 +1227,7 @@ impl<T: 'static, E: ToString + 'static, F: Fn() -> Result<T, E>> Parser for Pure
             end: Id(id.0 + 1),
         };
         ctx.early_exit.borrow_mut().insert(scope);
-        r#yield().await;
+        yield_now().await;
         ctx.early_exit.borrow_mut().remove(&scope);
         (self.act)().map_err(|err| {
             let problem = Problem::Dynamic {
@@ -1270,7 +1270,7 @@ where
             end: Id(id.0 + 1),
         };
         ctx.early_exit.borrow_mut().insert(scope);
-        r#yield().await;
+        yield_now().await;
         ctx.early_exit.borrow_mut().remove(&scope);
         let start = ctx.cursor().get();
         let leftovers = if matches!(

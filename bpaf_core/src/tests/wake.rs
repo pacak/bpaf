@@ -99,7 +99,7 @@ fn arrange<T: 'static>(
             ctx.add_task(Task { act, info });
 
             ctx.add_task(Task {
-                act: Box::pin(async { r#yield().await }),
+                act: Box::pin(async { yield_now().await }),
                 info: TaskInfo {
                     pending: 2,
                     parent_id: info1234.id.as_parent(),
@@ -108,7 +108,7 @@ fn arrange<T: 'static>(
             });
 
             ctx.add_task(Task {
-                act: Box::pin(async { r#yield().await }),
+                act: Box::pin(async { yield_now().await }),
                 info: TaskInfo {
                     pending: 2,
                     parent_id: info1234.id.as_parent(),
@@ -117,7 +117,7 @@ fn arrange<T: 'static>(
             });
 
             ctx.add_task(Task {
-                act: Box::pin(async { r#yield().await }),
+                act: Box::pin(async { yield_now().await }),
                 info: TaskInfo {
                     pending: 2,
                     ..info1234

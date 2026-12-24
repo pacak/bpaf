@@ -164,11 +164,11 @@ pub mod __private {
 
 /// A future that yields on the first poll and returns on the second one
 ///
-/// Created with [`r#yield`], one of the key building blocks responsible
+/// Created with [`yield_now`], one of the key building blocks responsible
 /// for cooperative multitasking
 struct Yield(bool);
 
-fn r#yield() -> Yield {
+fn yield_now() -> Yield {
     Yield(false)
 }
 
@@ -284,7 +284,7 @@ impl<'p> RawCtx<'p> {
             self.shared.current_task.borrow_mut().consumed = 0;
         }
 
-        r#yield().await; // between stage_1 and stage_2
+        yield_now().await; // between stage_1 and stage_2
         // surviving gets Pass, one that consumed less - `TooShort`, but we want to preserve the
         // error message so return true only when there's a result we don't want.
         let killed = matches!(
@@ -1084,7 +1084,7 @@ impl<'p> Executor<'p> {
 impl<'p> RawCtx<'p> {
     pub async fn wait_for_children(&self) {
         if self.shared.current_task.borrow().pending > 0 {
-            Yield(false).await;
+            yield_now().await;
         }
     }
 }
