@@ -767,10 +767,11 @@ impl<'p> Executor<'p> {
 
             self.ctx.cursor().update(|c| c + best_size);
         }
-        self.cleanup()
+        self.cleanup();
+        Ok(())
     }
 
-    fn cleanup(&mut self) -> Result<(), Error> {
+    fn cleanup(&mut self) {
         // terminate all the currently active tasks
         self.kill_in_scope(self.current_scope(), KillReason::NoMatchingInput);
         self.process_scheduled();
@@ -804,7 +805,6 @@ impl<'p> Executor<'p> {
 
         // reset next_free to reclaim the ID range for this executor
         self.ctx.shared.next_free.set(self.scope_start.0);
-        Ok(())
     }
 
     fn complain_about(&self, unexpected: &OsStr) -> Problem {
