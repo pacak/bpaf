@@ -772,8 +772,10 @@ impl<'p> Executor<'p> {
     }
 
     fn cleanup(&mut self) {
+        let scope = self.current_scope();
+
         // terminate all the currently active tasks
-        self.kill_in_scope(self.current_scope(), KillReason::NoMatchingInput);
+        self.kill_in_scope(scope, KillReason::NoMatchingInput);
         self.process_scheduled();
 
         assert!(self.ctx.shared.pending_ops.borrow().is_empty());
@@ -784,10 +786,7 @@ impl<'p> Executor<'p> {
             .assert_no_tasks_past_end(self.scope_start.0);
 
         let sums = self.ctx.shared.sums.borrow();
-        let in_scope: Vec<_> = sums
-            .keys()
-            .filter(|k| self.current_scope().contains(**k))
-            .collect();
+        let in_scope: Vec<_> = sums.keys().filter(|k| scope.contains(**k)).collect();
         assert!(
             in_scope.is_empty(),
             "All sums in executor scope should be removed, {:?}",
@@ -795,8 +794,6 @@ impl<'p> Executor<'p> {
         );
 
         // Clear conflicts created within this executor's scope
-
-        let scope = self.current_scope();
         self.ctx
             .shared
             .conflicts
