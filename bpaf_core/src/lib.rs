@@ -601,12 +601,11 @@ impl<'p> Executor<'p> {
             let ids = self.mixer.for_wake(&self.ctx.shared.tasks.borrow());
             for id in ids {
                 let info = self.ctx.poll_incomplete(id);
-                if info.consumed != 1 {
-                    // but this is a problem, should generate an error message that we can't parse
-                    // current argument...
-                    todo!("should have consumed a single item, it did {info:?}")
-                }
-                self.to_wake.push(info.id);
+                assert_eq!(
+                    info.consumed, 1,
+                    "stacked short flag should consume a single item: {info:?}"
+                );
+                self.to_wake.push(id);
             }
 
             self.stage_2(1);
