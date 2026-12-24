@@ -480,15 +480,17 @@ impl<'p> RawCtx<'p> {
 /// invariant violation.
 struct ProgressTracker<'p> {
     prev_pos: u32,
-    duds: u32,
+    stalled: u32,
     ctx: Ctx<'p>,
 }
 
 impl<'p> ProgressTracker<'p> {
+    const MAX_STALLED_ITERATIONS: u32 = 10;
+
     fn new(ctx: &Ctx<'p>) -> Self {
         Self {
             prev_pos: ctx.cursor().get(),
-            duds: 0,
+            stalled: 0,
             ctx: ctx.clone(),
         }
     }
@@ -496,8 +498,8 @@ impl<'p> ProgressTracker<'p> {
     fn tick(&mut self) {
         let current_pos = self.ctx.cursor().get();
         if self.prev_pos == current_pos {
-            self.duds += 1;
-            if self.duds == 10 {
+            self.stalled += 1;
+            if self.stalled == Self::MAX_STALLED_ITERATIONS {
                 let front = self
                     .ctx
                     .shared
@@ -506,11 +508,11 @@ impl<'p> ProgressTracker<'p> {
                     .expect("cursor past end of args during infinite loop detection");
                 unreachable!(
                     "We made a lot of iterations trying to parse {front:?} but made no progress. \
-                              This shouldn't be reachable, please report it as a bug."
+                     This shouldn't be reachable, please report it as a bug."
                 );
             }
         } else {
-            self.duds = 0;
+            self.stalled = 0;
         }
         self.prev_pos = current_pos;
     }
