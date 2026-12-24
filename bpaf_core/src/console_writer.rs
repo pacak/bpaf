@@ -1,3 +1,5 @@
+use crate::macros::marker_codes;
+
 pub(crate) const MAX_WIDTH: usize = 100;
 pub(crate) const MAX_TAB: usize = 28;
 
@@ -246,73 +248,11 @@ impl Colorscheme {
     };
 }
 
-impl Style {
-    const ALL: [Style; 8] = [
-        Style::Text,
-        Style::Emphasis,
-        Style::Literal,
-        Style::Metavar,
-        Style::Header,
-        Style::Valid,
-        Style::Invalid,
-        Style::MonoTick,
-    ];
-
-    const ANSI: [&'static str; 8] = [
-        "\u{1B}[0m", // reset/normal
-        "\u{1B}[1m", // bold
-        "\u{1B}[2m", // faint
-        "\u{1B}[3m", // italic
-        "\u{1B}[4m", // underline
-        "\u{1B}[5m", // rapid blink
-        "\u{1B}[6m", // crossed-out
-        "\u{1B}[7m", // reverse video
-    ];
-
-    /// Return the internal marker sequence used to tag this style
-    ///
-    /// These ANSI escape code-like sequences are used by bpaf for internal
-    /// representation at runtime and will be mapped to the final color
-    /// with the corresponding [`Colorscheme`] entry or stripped in monochrome
-    /// mode. They are not final terminal colors.
-    ///
-    /// # Example
-    ///
-    /// ```no_run
-    /// use bpaf::help::Style;
-    ///
-    /// assert_eq!(Style::Header.ansi(), "\u{1B}[4m");
-    /// ```
-    ///
-    /// Codes are stable, so it is safe to use string values in help messages
-    /// or [`Parser::help_literal`](crate::Parser::help_literal) strings.
-    ///
-    /// ```no_run
-    /// use bpaf::*;
-    /// // values are taken from `Style::Emphasis.ansi()` and `Style::Text.ansi()`
-    ///
-    /// let parser = short('p').switch().help("Help with \u{1B}[1memphasis\u{1B}[0m");
-    /// ```
-    pub const fn ansi(&self) -> &'static str {
-        // https://en.wikipedia.org/wiki/ANSI_escape_code?useskin=vector#SGR
-        Self::ANSI[*self as usize]
-    }
-}
-
-impl TryFrom<u32> for Style {
-    type Error = ();
-
-    fn try_from(value: u32) -> Result<Self, Self::Error> {
-        Style::ALL.get(value as usize).copied().ok_or(())
-    }
-}
-
 /// Semantic category of rendered help or error output
 ///
 /// Each fragment of help or error output is tagged with a `Style`. Renderers map
 /// the style to an ANSI sequence using [`Colorscheme`] or strip styling in
 /// monochrome mode.
-#[repr(u8)]
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub enum Style {
     /// Plain text without decorations
@@ -357,13 +297,26 @@ pub enum Style {
     MonoTick,
 }
 
-pub(crate) const TEXT: &str = Style::Text.ansi();
-pub(crate) const LITERAL: &str = Style::Literal.ansi();
-pub(crate) const METAVAR: &str = Style::Metavar.ansi();
-pub(crate) const HEADER: &str = Style::Header.ansi();
-pub(crate) const VALID: &str = Style::Valid.ansi();
-pub(crate) const INVALID: &str = Style::Invalid.ansi();
-pub(crate) const MONO_TICK: &str = Style::MonoTick.ansi();
+marker_codes! {
+    Style;
+
+    /// Marker for plain text and resetting style
+    pub const TEXT = 0 => Style::Text;
+    /// Marker for emphasized words such as help headings and labels
+    pub const EMPHASIS = 1 => Style::Emphasis;
+    /// Marker for literal tokens the user should type
+    pub const LITERAL = 2 => Style::Literal;
+    /// Marker for value placeholders such as `FILE` or `ARG`
+    pub const METAVAR = 3 => Style::Metavar;
+    /// Marker for section headers
+    pub const HEADER = 4 => Style::Header;
+    /// Marker for valid user input
+    pub const VALID = 5 => Style::Valid;
+    /// Marker for invalid user input
+    pub const INVALID = 6 => Style::Invalid;
+    /// Marker for the quote inserted only in monochrome output
+    pub(crate) const MONO_TICK = 7 => Style::MonoTick;
+}
 
 #[inline(never)]
 pub(crate) fn char_width(s: &str) -> usize {
@@ -372,7 +325,12 @@ pub(crate) fn char_width(s: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Colorscheme, MAX_WIDTH, Style, apply_style};
+    use super::{
+        Colorscheme, EMPHASIS, HEADER, INVALID, LITERAL, MAX_WIDTH, METAVAR, MONO_TICK, Style,
+        TEXT, VALID, apply_style,
+    };
+    use crate::miniansi::{Frag, split};
+
     #[test]
     fn render_simple() {
         let r = apply_style("a\tb", 10, None, MAX_WIDTH);
@@ -388,11 +346,7 @@ mod tests {
     #[test]
     fn code_stays_with_adjacent_word_on_wrap() {
         let long_a = "a".repeat(120);
-        let input = format!(
-            "foo {E}{long_a}{T}",
-            E = Style::Emphasis.ansi(),
-            T = Style::Text.ansi()
-        );
+        let input = format!("foo {EMPHASIS}{long_a}{TEXT}");
         let r = apply_style(&input, 0, Some(&Colorscheme::DULL), MAX_WIDTH);
 
         let mut lines = r.lines();
@@ -411,17 +365,27 @@ mod tests {
 
     #[test]
     fn style_codes_roundtrip() {
-        for (code, style) in Style::ALL.iter().enumerate() {
-            assert_eq!(*style as usize, code);
-            assert_eq!(style.ansi(), Style::ANSI[code]);
-            assert_eq!(Style::try_from(code as u32), Ok(*style));
+        let cases = [
+            (TEXT, 0, Style::Text),
+            (EMPHASIS, 1, Style::Emphasis),
+            (LITERAL, 2, Style::Literal),
+            (METAVAR, 3, Style::Metavar),
+            (HEADER, 4, Style::Header),
+            (VALID, 5, Style::Valid),
+            (INVALID, 6, Style::Invalid),
+            (MONO_TICK, 7, Style::MonoTick),
+        ];
+        for (marker, code, style) in cases {
+            assert_eq!(marker, format!("\u{1B}[{code}m"));
+            assert_eq!(Style::try_from(code), Ok(style));
+            assert_eq!(split::<Style>(marker).next(), Some(Frag::Code(style)));
         }
-        assert_eq!(Style::try_from(Style::ALL.len() as u32), Err(()));
+        assert_eq!(Style::try_from(cases.len() as u32), Err(()));
     }
 
     #[test]
     fn code_stays_with_word_when_word_fits() {
-        let input = format!("{}foo{}", Style::Emphasis.ansi(), Style::Text.ansi());
+        let input = format!("{EMPHASIS}foo{TEXT}");
         let r = apply_style(&input, 0, Some(&Colorscheme::DULL), MAX_WIDTH);
 
         let expected = format!(

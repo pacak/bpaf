@@ -35,6 +35,28 @@ pub mod custom {
     pub use crate::custom_help::*;
 }
 
+pub mod style {
+    //! Marker snippets for styling help and error text
+    //!
+    //! These ANSI escape code-like sequences are used by bpaf for internal
+    //! representation at runtime and will be mapped to the final color with the
+    //! corresponding [`Colorscheme`](crate::help::Colorscheme) entry or stripped
+    //! in monochrome mode. They are not final terminal colors.
+    //!
+    //! Codes are stable, so it is safe to use the string values in help messages
+    //! or [`Parser::help_literal`](crate::Parser::help_literal) strings.
+    //!
+    //! # Example
+    //!
+    //! ```
+    //! use bpaf::help::style::{EMPHASIS, TEXT};
+    //!
+    //! assert_eq!(EMPHASIS, "\u{1B}[1m");
+    //! assert_eq!(TEXT, "\u{1B}[0m");
+    //! ```
+    pub use crate::console_writer::{EMPHASIS, HEADER, INVALID, LITERAL, METAVAR, TEXT, VALID};
+}
+
 /// How much of the help to print
 ///
 /// Make a parser that produces this type and use it with
