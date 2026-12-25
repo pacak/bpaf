@@ -452,19 +452,18 @@ impl<'p> RawCtx<'p> {
 
     #[inline(never)]
     fn add_task(&self, mut task: Task<'p>) {
-        let prev = std::mem::replace(&mut *self.shared.wakeup_reason.borrow_mut(), Reason::Pass);
+        let prev = self.shared.wakeup_reason.replace(Reason::Pass);
         if self.poll_in_context(&mut task) {
-            *self.shared.wakeup_reason.borrow_mut() = prev;
             let mut cur = self.shared.current_task.borrow_mut();
             cur.pending -= 1;
             // Task finished immediately without spawning children. Reclaim its Id so tasks
             // can stay a dense vector
             self.shared.next_free.set(task.info.id.0);
         } else {
-            *self.shared.wakeup_reason.borrow_mut() = prev;
             let old = self.shared.tasks.borrow_mut().insert(task.info.id, task);
             debug_assert!(old.is_none(), "Duplicated task id?");
         }
+        self.shared.wakeup_reason.replace(prev);
     }
 
     /// Check if task is done
@@ -597,7 +596,7 @@ impl<'p> Executor<'p> {
 
         while let Some((arg, rest)) = self.populate_group(input) {
             ix += 1;
-            *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::Arg(arg);
+            self.ctx.shared.wakeup_reason.replace(Reason::Arg(arg));
             let ids = self.mixer.for_wake(&self.ctx.shared.tasks.borrow());
             for id in ids {
                 let info = self.ctx.poll_incomplete(id);
@@ -924,7 +923,7 @@ impl<'p> Executor<'p> {
         self.process_scheduled();
         while let Some(mut task) = { self.ctx.shared.tasks.borrow_mut().drain_next(&mut state) } {
             assert!(self.ctx.shared.pending_ops.borrow().is_empty());
-            *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::Kill(reason);
+            self.ctx.shared.wakeup_reason.replace(Reason::Kill(reason));
 
             let done = self.ctx.poll_in_context(&mut task);
             killed_anything |= done;
@@ -969,7 +968,7 @@ impl<'p> Executor<'p> {
             self.mixer.populate(front, &arg, &self.ctx, false);
         }
 
-        *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::Arg(arg);
+        self.ctx.shared.wakeup_reason.replace(Reason::Arg(arg));
 
         let mut best_size = 0;
         let to_wake = self.mixer.for_wake(&self.ctx.shared.tasks.borrow());
@@ -992,11 +991,11 @@ impl<'p> Executor<'p> {
                 unreachable!("Second stage got a task {id:?} that isn't in tasks?");
             };
             let term = task.info.consumed < best_size;
-            *self.ctx.shared.wakeup_reason.borrow_mut() = if term {
+            self.ctx.shared.wakeup_reason.replace(if term {
                 Reason::Kill(KillReason::TooShort)
             } else {
                 Reason::Pass
-            };
+            });
 
             if self.ctx.poll_in_context(&mut task) {
                 let consumed = if term { 0 } else { task.info.consumed };
@@ -1022,7 +1021,10 @@ impl<'p> Executor<'p> {
         // This should be cheap. `advancing` should have just one item, notifying
         // iterates through all the sums in the current level - should be small and we
         // are not even checking all of them
-        *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::ChildProgress(advancing.clone());
+        self.ctx
+            .shared
+            .wakeup_reason
+            .replace(Reason::ChildProgress(advancing.clone()));
         assert!(self.to_wake.is_empty(), "should be left empty by stage 2");
 
         let sums = self.ctx.shared.sums.borrow();
@@ -1065,7 +1067,7 @@ impl<'p> Executor<'p> {
         self.notify_sums(&advancing, global_advance);
 
         // part 2, pushing parsed results up
-        *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::Push;
+        self.ctx.shared.wakeup_reason.replace(Reason::Push);
         while let Some(info) = self.to_propagate.pop_front() {
             let id = info.parent_id.as_id();
             let mut task = self
@@ -1084,10 +1086,10 @@ impl<'p> Executor<'p> {
                 && info.parent_kind == Kind::Sum
                 && task.info.pending > 0
             {
-                *self.ctx.shared.wakeup_reason.borrow_mut() =
-                    Reason::ChildProgress(Vec1::new(info.id));
+                let progress = Reason::ChildProgress(Vec1::new(info.id));
+                self.ctx.shared.wakeup_reason.replace(progress);
                 self.ctx.poll_in_context(&mut task);
-                *self.ctx.shared.wakeup_reason.borrow_mut() = Reason::Push;
+                self.ctx.shared.wakeup_reason.replace(Reason::Push);
             };
 
             if task.info.pending > 0 {
@@ -1186,10 +1188,9 @@ impl<'p> RawCtx<'p> {
 
         // Save wakeup_reason so that nested executor runs don't leak
         // their modifications back to the parent.
-        let saved_reason =
-            std::mem::replace(&mut *self.shared.wakeup_reason.borrow_mut(), Reason::Pass);
+        let saved_reason = self.shared.wakeup_reason.replace(Reason::Pass);
         let mut r = Executor::new(self.clone(), Id(scope_start), full_parser).execute();
-        *self.shared.wakeup_reason.borrow_mut() = saved_reason;
+        self.shared.wakeup_reason.replace(saved_reason);
 
         self.shared.parsers.borrow_mut().pop();
 
