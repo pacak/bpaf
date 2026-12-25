@@ -191,48 +191,28 @@ impl Future for Yield {
 
 #[derive(Debug)]
 /// "we could have been consume `name`, but we consumed whatever was at `pos` instead"
-enum Conflict {
+struct Conflict {
+    pos: u32,
+    id: Id,
+    global: bool,
+    kind: ConflictKind,
+}
+
+#[derive(Debug)]
+enum ConflictKind {
     /// Named item - flag, argument
-    Named {
-        pos: u32,
-        name: Name<'static>,
-        id: Id,
-        global: bool,
-    },
+    Named(Name<'static>),
     /// Literal - command
-    Lit {
-        pos: u32,
-        name: Lit<'static>,
-        id: Id,
-        global: bool,
-    },
+    Lit(Lit<'static>),
     /// Positional item
-    Pos { pos: u32, id: Id, global: bool },
+    Pos,
     /// An error caught by `.catch()` that should be displayed if there's no alternative
-    Caught {
-        pos: u32,
-        msg: String,
-        id: Id,
-        global: bool,
-    },
+    Caught(String),
 }
 
 impl Conflict {
-    fn id(&self) -> Id {
-        match self {
-            Conflict::Named { id, .. }
-            | Conflict::Lit { id, .. }
-            | Conflict::Pos { id, .. }
-            | Conflict::Caught { id, .. } => *id,
-        }
-    }
-    fn global(&self) -> bool {
-        match self {
-            Conflict::Named { global, .. }
-            | Conflict::Lit { global, .. }
-            | Conflict::Pos { global, .. }
-            | Conflict::Caught { global, .. } => *global,
-        }
+    fn in_scope(&self, scope: Scope) -> bool {
+        scope.contains(self.id) || self.global
     }
 }
 
@@ -372,11 +352,11 @@ impl<'p> RawCtx<'p> {
                 && let cur = ctx.shared.current_task.borrow()
                 && cur.global
             {
-                let problem = Conflict::Caught {
+                let problem = Conflict {
                     pos: *pos,
-                    msg: p.to_string(),
                     id: cur.id,
                     global: cur.global,
+                    kind: ConflictKind::Caught(p.to_string()),
                 };
                 ctx.shared.conflicts.borrow_mut().push(problem);
             }
@@ -802,7 +782,7 @@ impl<'p> Executor<'p> {
             .shared
             .conflicts
             .borrow_mut()
-            .retain(|c| !scope.contains(c.id()));
+            .retain(|c| !scope.contains(c.id));
 
         // reset next_free to reclaim the ID range for this executor
         self.ctx.shared.next_free.set(self.scope_start.0);
@@ -815,14 +795,9 @@ impl<'p> Executor<'p> {
         let pos = self.ctx.cursor().get();
         let scope = self.current_scope();
         for conflict in self.ctx.shared.conflicts.borrow().iter() {
-            if let Conflict::Caught {
-                pos: caught_pos,
-                msg,
-                id,
-                global,
-            } = conflict
-                && *caught_pos == pos
-                && (scope.contains(*id) || *global)
+            if let ConflictKind::Caught(msg) = &conflict.kind
+                && conflict.pos == pos
+                && conflict.in_scope(scope)
             {
                 return Problem::Dynamic { err: msg.clone() };
             }
@@ -841,17 +816,14 @@ impl<'p> Executor<'p> {
             } => {
                 // is it a conflict?
                 for conflict in self.ctx.shared.conflicts.borrow().iter() {
-                    if let Conflict::Named {
-                        pos,
-                        name: dropped,
-                        id,
-                        global,
-                    } = conflict
+                    if let ConflictKind::Named(dropped) = &conflict.kind
                         && &unexpected == dropped
-                        && (scope.contains(*id) || *global)
+                        && conflict.in_scope(scope)
                     {
                         return Problem::Conflict {
-                            accepted: self.ctx.shared.args[*pos].to_string_lossy().into_owned(),
+                            accepted: self.ctx.shared.args[conflict.pos]
+                                .to_string_lossy()
+                                .into_owned(),
                             unexpected: unexpected.into_owned(),
                         };
                     }
@@ -868,32 +840,29 @@ impl<'p> Executor<'p> {
                 let unexpected_name = arg::as_name(value);
                 // is it a conflict?
                 for conflict in self.ctx.shared.conflicts.borrow().iter() {
-                    if !scope.contains(conflict.id()) && !conflict.global() {
+                    if !conflict.in_scope(scope) {
                         continue;
                     }
-                    match conflict {
-                        Conflict::Named { .. } => {}
-                        Conflict::Caught { .. } => {}
-                        Conflict::Lit {
-                            pos,
-                            name: conflicted_name,
-                            ..
-                        } => {
+                    match &conflict.kind {
+                        ConflictKind::Named(_) | ConflictKind::Caught(_) => {}
+                        ConflictKind::Lit(conflicted_name) => {
                             if unexpected_name
                                 .as_ref()
                                 .is_some_and(|n| n == conflicted_name)
                             {
                                 return Problem::ConflictPos {
-                                    accepted: self.ctx.shared.args[*pos]
+                                    accepted: self.ctx.shared.args[conflict.pos]
                                         .to_string_lossy()
                                         .into_owned(),
                                     unexpected: value.to_string_lossy().into_owned(),
                                 };
                             }
                         }
-                        Conflict::Pos { pos, .. } => {
+                        ConflictKind::Pos => {
                             return Problem::ConflictPos {
-                                accepted: self.ctx.shared.args[*pos].to_string_lossy().into_owned(),
+                                accepted: self.ctx.shared.args[conflict.pos]
+                                    .to_string_lossy()
+                                    .into_owned(),
                                 unexpected: value.to_string_lossy().into_owned(),
                             };
                         }
@@ -1257,11 +1226,11 @@ impl Mixer {
                     };
                     let msg = problem.to_string();
 
-                    let conflict = Conflict::Caught {
+                    let conflict = Conflict {
                         pos: ctx.cursor().get(),
-                        msg,
                         id,
                         global,
+                        kind: ConflictKind::Caught(msg),
                     };
                     ctx.shared.conflicts.borrow_mut().push(conflict);
                 } else {

@@ -103,15 +103,12 @@ impl<P: Parser> Parser for Optional<P> {
                     let pos = ctx.cursor().get();
                     let msg = problem.to_string();
                     let cur = ctx.shared.current_task.borrow();
-                    ctx.shared
-                        .conflicts
-                        .borrow_mut()
-                        .push(crate::Conflict::Caught {
-                            pos,
-                            msg,
-                            id: cur.id,
-                            global: cur.global,
-                        });
+                    ctx.shared.conflicts.borrow_mut().push(crate::Conflict {
+                        pos,
+                        id: cur.id,
+                        global: cur.global,
+                        kind: crate::ConflictKind::Caught(msg),
+                    });
                 }
                 Ok(None)
             }
