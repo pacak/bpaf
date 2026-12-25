@@ -294,15 +294,12 @@ impl<T: 'static> Parser for Nested<T> {
             };
             if let Some(msg) = msg {
                 let cur = ctx.shared.current_task.borrow();
-                ctx.shared
-                    .conflicts
-                    .borrow_mut()
-                    .push(crate::Conflict::Caught {
-                        pos: saved,
-                        msg,
-                        id: cur.id,
-                        global: cur.global,
-                    });
+                ctx.shared.conflicts.borrow_mut().push(crate::Conflict {
+                    pos: saved,
+                    id: cur.id,
+                    global: cur.global,
+                    kind: crate::ConflictKind::Caught(msg),
+                });
             }
         }
 

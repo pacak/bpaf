@@ -7,8 +7,8 @@
 //! Everything here is either fixed type or (in rare cases &dyn...)
 
 use crate::{
-    Arg, CReq, Conflict, Error, Id, KillReason, Lit, Literal, Metavar, Name, Named, Op, Problem,
-    RawCtx, Reason, Scope,
+    Arg, CReq, Conflict, ConflictKind, Error, Id, KillReason, Lit, Literal, Metavar, Name, Named,
+    Op, Problem, RawCtx, Reason, Scope,
     complete::CompReply,
     consumers::DDash,
     error::{CV, CvKind},
@@ -37,20 +37,16 @@ impl std::fmt::Debug for TTarget {
 
 impl TTarget {
     fn into_conflict(self, pos: u32, id: Id, global: bool) -> Conflict {
-        match self {
-            TTarget::Arg(name) | TTarget::Flag(name) => Conflict::Named {
-                pos,
-                name,
-                id,
-                global,
-            },
-            TTarget::Pos => Conflict::Pos { pos, id, global },
-            TTarget::Literal(name) => Conflict::Lit {
-                pos,
-                name,
-                id,
-                global,
-            },
+        let kind = match self {
+            TTarget::Arg(name) | TTarget::Flag(name) => ConflictKind::Named(name),
+            TTarget::Pos => ConflictKind::Pos,
+            TTarget::Literal(name) => ConflictKind::Lit(name),
+        };
+        Conflict {
+            pos,
+            id,
+            global,
+            kind,
         }
     }
 }
