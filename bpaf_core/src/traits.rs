@@ -151,7 +151,7 @@ impl<P: Parser> Visited for P {
 ///
 /// `bpaf` composes parsers built from consumers such as
 /// [`Named::argument`](crate::api::primitives::Named::argument) or
-/// [`positional`](crate::Positional). All the parsers implement this
+/// [`positional`](crate::api::primitives::Positional). All the parsers implement this
 /// trait, this includes parsers transformed by methods of this trait.
 ///
 /// Individual parser types are rarely named, most values can be kept as
