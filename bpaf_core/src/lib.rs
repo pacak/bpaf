@@ -114,6 +114,7 @@ use crate::{
     args::Args,
     complete::CReq,
     console_writer::Styled,
+    consumers::{Literal, Named},
     ctx::{Ctx, KillScope, RawCtx, Scope, SharedCtx, Triggers},
     error::{Error, ParseFailure, Problem},
     help::Help,
@@ -130,10 +131,7 @@ use crate::{
 pub use crate::{
     adapters::OptionParser,
     anything::{any, any_from_str},
-    consumers::{
-        Argument, Exit, Literal, Named, Positional, env, fail, leftovers, literal, long,
-        positional, pure, pure_with, short,
-    },
+    consumers::{Exit, env, fail, leftovers, literal, long, positional, pure, pure_with, short},
     helpers::cargo_helper,
     traits::Parser,
 };
