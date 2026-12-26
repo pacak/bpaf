@@ -404,7 +404,7 @@ impl<'p> RawCtx<'p> {
     ) -> Result<T, Error> {
         let saved_current = self.shared.current_task.replace(TaskInfo::default());
         let handle = self.spawn(Kind::Prod, parser);
-        let executor_res = self.execute(lazy, full_parser, scope_start);
+        let executor_res = self.execute_scope(lazy, full_parser, scope_start);
         self.shared.current_task.replace(saved_current);
         match (handle.take(), executor_res) {
             (Ok(value), Ok(())) => Ok(value),
@@ -1145,7 +1145,7 @@ impl<'p> RawCtx<'p> {
     }
 
     #[inline(never)]
-    fn execute(
+    fn execute_scope(
         self: &Ctx<'p>,
         lazy: bool,
         full_parser: bool,
@@ -1163,6 +1163,9 @@ impl<'p> RawCtx<'p> {
         self.shared.parsers.borrow_mut().pop();
 
         if let Some(help_handle) = help_handle {
+            // The help task only overrides the result when it produced rendered
+            // help or an exit/completion signal; ordinary failures belong to
+            // the parser result.
             r = match help_handle.take() {
                 Ok(help) => Err(Error::Final(self.render_help(help))),
                 Err(Error::Silent(_) | Error::Problem(_, _) | Error::Missing(_)) => r,
