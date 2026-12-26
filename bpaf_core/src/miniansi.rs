@@ -39,7 +39,13 @@ impl<'a, T: TryFrom<u32>> Iterator for CodeSplitter<'a, T> {
                 }
                 (S::Second, _) => S::Start,
                 (S::Number(acc), n) if n.is_ascii_digit() => {
-                    S::Number(acc * 10 + (n - b'0') as u32)
+                    match acc
+                        .checked_mul(10)
+                        .and_then(|acc| acc.checked_add((n - b'0') as u32))
+                    {
+                        Some(acc) => S::Number(acc),
+                        None => S::Start,
+                    }
                 }
                 (S::Number(acc), b'm') => match T::try_from(acc).ok() {
                     Some(t) => {
@@ -177,5 +183,12 @@ mod tests {
     fn escape_in_second_state() {
         let result: Vec<_> = split::<Style>("\u{1B}\u{1B}[0m").collect();
         assert_eq!(result, [Frag::Str("\u{1B}"), Frag::Code(Style::Text),]);
+    }
+
+    #[test]
+    fn overly_long_number_is_not_overflowing() {
+        let input = format!("foo\u{1B}[{}mbar", "9".repeat(40));
+        let result: Vec<_> = split::<Style>(&input).collect();
+        assert_eq!(result, [Frag::Str(&input)]);
     }
 }
