@@ -226,13 +226,21 @@ complete --command {name} --no-files --arguments '(_bpaf_{name}_dynamic_completi
     }
 }
 
+fn parse_rev(rev: &str) -> Result<usize, ParseFailure> {
+    rev.parse().map_err(|_| {
+        ParseFailure::stderr(format!(
+            "Unsupported complete revision ({rev:?}), \
+            try to regenerate completion stub for your shell?"
+        ))
+    })
+}
+
 impl crate::args::Args {
     #[inline(never)]
     pub(crate) fn check_complete(&mut self) -> Result<(), ParseFailure> {
         if let Ok(rev) = std::env::var("BPAF_COMPLETE_REV") {
-            self.complete = Some(Shell::from_rev(
-                rev.parse().expect("Rev should be numeric"),
-            )?);
+            let rev = parse_rev(&rev)?;
+            self.complete = Some(Shell::from_rev(rev)?);
             Ok(())
         } else if let Some(crate::arg::Arg::Named {
             name: Name::Long(name),
