@@ -68,10 +68,10 @@ pub(crate) struct SharedCtx<'p> {
     /// Active sum parsers and their scopes
     pub(crate) sums: RefCell<BTreeMap<Id, Scope>>,
 
-    /// Scheduled ops
+    /// Scheduled scope termination requests
     ///
-    /// Holds other operations that might need access to tasks or other internal structures
-    pub(crate) pending_ops: RefCell<VecDeque<Op>>,
+    /// Holds operations that need access to tasks or other internal structures
+    pub(crate) pending_ops: RefCell<VecDeque<KillScope>>,
 
     /// Conflict records - early terminated branches saved for error reporting
     pub(crate) conflicts: RefCell<Vec<Conflict>>,
@@ -117,12 +117,10 @@ pub struct RawCtx<'p> {
 pub type Ctx<'p> = Rc<RawCtx<'p>>;
 
 #[derive(Debug)]
-pub(crate) enum Op {
-    KillScope {
-        cursor: u32,
-        scope: Scope,
-        reason: KillReason,
-    },
+pub(crate) struct KillScope {
+    pub(crate) cursor: u32,
+    pub(crate) scope: Scope,
+    pub(crate) reason: KillReason,
 }
 
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd)]

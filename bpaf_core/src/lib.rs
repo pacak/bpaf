@@ -114,7 +114,7 @@ use crate::{
     args::Args,
     complete::CReq,
     console_writer::Styled,
-    ctx::{Ctx, Op, RawCtx, Scope, SharedCtx, Triggers},
+    ctx::{Ctx, KillScope, RawCtx, Scope, SharedCtx, Triggers},
     error::{Error, ParseFailure, Problem},
     help::Help,
     os_str::OsStrExt,
@@ -604,18 +604,15 @@ impl<'p> Executor<'p> {
 
     /// Process scheduled operations
     fn process_scheduled(&mut self) {
-        while let Some(op) = { self.ctx.shared.pending_ops.borrow_mut().pop_front() } {
-            match op {
-                Op::KillScope {
-                    scope,
-                    cursor,
-                    reason,
-                } => {
-                    let old = self.ctx.cursor().replace(cursor);
-                    self.kill_in_scope(scope, reason);
-                    self.ctx.cursor().set(old);
-                }
-            }
+        while let Some(KillScope {
+            scope,
+            cursor,
+            reason,
+        }) = { self.ctx.shared.pending_ops.borrow_mut().pop_front() }
+        {
+            let old = self.ctx.cursor().replace(cursor);
+            self.kill_in_scope(scope, reason);
+            self.ctx.cursor().set(old);
         }
     }
 
