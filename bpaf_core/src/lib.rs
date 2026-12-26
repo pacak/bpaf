@@ -679,6 +679,12 @@ impl<'p> Executor<'p> {
     }
 
     fn execute(&mut self) -> Result<(), Error> {
+        let result = self.execute_inner();
+        self.cleanup();
+        result
+    }
+
+    fn execute_inner(&mut self) -> Result<(), Error> {
         let mut progress = ProgressTracker::new(&self.ctx);
 
         // We'll stop once there's no more data or no more candidates to run
@@ -741,7 +747,6 @@ impl<'p> Executor<'p> {
 
             self.ctx.cursor().update(|c| c + best_size);
         }
-        self.cleanup();
         Ok(())
     }
 
