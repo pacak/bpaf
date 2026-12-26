@@ -452,11 +452,10 @@ impl<'p> RawCtx<'p> {
     /// to pick the trigger set while the task runs.
     fn poll_in_context(&self, task: &mut Task) -> bool {
         use std::task::{Context, Waker};
-        const NOOP: Context<'static> = Context::from_waker(Waker::noop());
+        let mut cx = Context::from_waker(Waker::noop());
 
         std::mem::swap(&mut task.info, &mut self.shared.current_task.borrow_mut());
-        #[expect(const_item_mutation)]
-        let done = task.act.as_mut().poll(&mut NOOP).is_ready();
+        let done = task.act.as_mut().poll(&mut cx).is_ready();
         std::mem::swap(&mut task.info, &mut self.shared.current_task.borrow_mut());
 
         done
