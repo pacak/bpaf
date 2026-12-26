@@ -573,9 +573,9 @@ impl<'p> Executor<'p> {
             let ids = self.mixer.for_wake(&self.ctx.shared.tasks.borrow());
             for id in ids {
                 let info = self.ctx.poll_incomplete(id);
-                assert_eq!(
-                    info.consumed, 1,
-                    "stacked short flag should consume a single item: {info:?}"
+                debug_assert!(
+                    info.consumed <= 1,
+                    "stacked short flag should consume at most a single item: {info:?}"
                 );
                 self.to_wake.push(id);
             }

@@ -93,6 +93,21 @@ fn parse_optional_temp() {
 }
 
 #[test]
+fn stacked_short_flag_with_argument_value() {
+    let a = short('a').switch();
+    let b = short('b').argument::<i32>("B");
+    let parser = construct!(a, b).optional().to_options();
+    let r = parser.run_inner("-ab").unwrap_err().unwrap_stderr();
+    assert_eq!(
+        r,
+        "couldn't parse '\"\"': cannot parse integer from empty string\n"
+    );
+
+    let r = parser.run_inner("-ab3").unwrap();
+    assert_eq!(r, Some((true, 3)));
+}
+
+#[test]
 fn many_of_global_product_renders_usage() {
     let a = short('a').switch();
     let b = short('b').switch();
