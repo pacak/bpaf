@@ -179,11 +179,10 @@ impl Future for Yield {
         mut self: Pin<&mut Self>,
         _: &mut std::task::Context<'_>,
     ) -> std::task::Poll<Self::Output> {
-        let mut val = self.as_mut();
-        if val.0 {
+        if self.0 {
             Poll::Ready(())
         } else {
-            val.0 = true;
+            self.0 = true;
             Poll::Pending
         }
     }
