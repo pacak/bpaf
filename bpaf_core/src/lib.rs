@@ -992,17 +992,18 @@ impl<'p> Executor<'p> {
 
         let scope = self.current_scope();
         let sums = self.ctx.shared.sums.borrow();
-        for id in advancing.as_slice().iter() {
+        for &id in advancing.as_slice() {
             for (sid, range) in sums.iter() {
                 if !global_advance && !scope.contains(*sid) {
                     continue;
                 }
-                if range.contains(*id) {
+
+                if range.contains(id) {
                     self.to_wake.push(*sid);
                 }
                 // we don't have to go though the whole sums set, once
                 // sum ids start after current id - they can't possibly contain the item.
-                if *sid > *id {
+                if *sid > id {
                     break;
                 }
             }
