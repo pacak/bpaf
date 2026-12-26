@@ -7,8 +7,8 @@
 //! Everything here is either fixed type or (in rare cases &dyn...)
 
 use crate::{
-    Arg, CReq, Conflict, ConflictKind, Error, Id, KillReason, Lit, Literal, Metavar, Name, Named,
-    Op, Problem, RawCtx, Reason, Scope,
+    Arg, CReq, Conflict, ConflictKind, Error, Id, KillReason, KillScope, Lit, Literal, Metavar,
+    Name, Named, Problem, RawCtx, Reason, Scope,
     complete::CompReply,
     consumers::DDash,
     error::{CV, CvKind},
@@ -446,7 +446,7 @@ impl<'p> RawCtx<'p> {
                     scopes.retain(|scope| {
                         let lives = ids.as_slice().iter().any(|id| scope.contains(*id));
                         if !lives {
-                            let op = Op::KillScope {
+                            let op = KillScope {
                                 scope: *scope,
                                 cursor: self.cursor().get(),
                                 reason: KillReason::Conflict,
