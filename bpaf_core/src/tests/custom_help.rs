@@ -316,6 +316,17 @@ Available options:
 }
 
 #[test]
+fn custom_help_unmatched_end_marker_does_not_panic() {
+    let a = short('a')
+        .help("A flag")
+        .req_flag(())
+        .help_literal("\u{1b}[16mplain text");
+    let parser = a.to_options();
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    assert!(r.contains("plain text"));
+}
+
+#[test]
 fn custom_help_unclosed_group() {
     let a = short('a')
         .help("A flag")

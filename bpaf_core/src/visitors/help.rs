@@ -570,7 +570,7 @@ impl<'a> Visitor<'a> for Help<'a> {
                             self.depth += 1;
                         }
                         Frag::Code(Block::EndSection) => {
-                            self.depth -= 1;
+                            self.depth = self.depth.saturating_sub(1);
                         }
                         Frag::Code(Block::Start(p)) => {
                             if self.depth == 0 {
