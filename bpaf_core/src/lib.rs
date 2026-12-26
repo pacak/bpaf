@@ -253,11 +253,12 @@ enum Reason<'p> {
 
 impl<'p> RawCtx<'p> {
     #[inline(never)]
-    /// is_final includes both "Ok" result and an error that can be caught.
+    /// Finish a leaf task and report whether its result should be replaced
+    /// with [`Error::OUTCONSUMED`].
     ///
-    /// TODO: this whole function is a mess, starting from a name and up to
-    /// control flow...
-    pub(crate) async fn is_outconsumed_leaf(&self, success: bool) -> bool {
+    /// `final_result` is true for a produced value or a terminal
+    /// [`Error::Final`], which count as a successful task state.
+    pub(crate) async fn should_outconsume(&self, final_result: bool) -> bool {
         // If killed by TooShort or Conflict, it means another branch consumed and this one was
         // killed as a result. Mark as outconsumed if parser succeeded.
         // Note: NoMatchingInput is NOT outconsumed - it just means there's no more input.
@@ -268,37 +269,37 @@ impl<'p> RawCtx<'p> {
             let mut st = self.shared.current_task.borrow_mut();
             st.state = TaskState::Failure;
             st.consumed = 0;
-            return success;
+            return final_result;
         }
 
         // The only possible scenario for a consuming leaf is getting an `Arg`
         if !matches!(&*self.shared.wakeup_reason.borrow(), Reason::Arg(_)) {
-            self.shared.current_task.borrow_mut().state = TaskState::from(success);
+            self.shared.current_task.borrow_mut().state = TaskState::from(final_result);
             return false;
         }
         // if parser fails to produce a result due to validation or `FromStr`
         // we reset `consumed` back to zero so more conservative parallel branches
         // that did manage to produce a result can succeed
-        if !success {
+        if !final_result {
             self.shared.current_task.borrow_mut().consumed = 0;
         }
 
         r#yield().await; // between stage_1 and stage_2
-        // surviving gets Pass, one that consumed less - `NoPass`, but we want to preserve the
-        // error message so return true only when there's an OK result we don't want.
+        // surviving gets Pass, one that consumed less - `TooShort`, but we want to preserve the
+        // error message so return true only when there's a result we don't want.
         let killed = matches!(
             &*self.shared.wakeup_reason.borrow(),
             Reason::Kill(KillReason::TooShort)
         );
 
         let mut st = self.shared.current_task.borrow_mut();
-        st.state = TaskState::from(success && !killed);
+        st.state = TaskState::from(final_result && !killed);
 
         if killed {
             st.consumed = 0;
         }
 
-        killed && success
+        killed && final_result
     }
 
     /// After consumption when called from a leaf node returns what was consumed
@@ -341,7 +342,7 @@ impl<'p> RawCtx<'p> {
         let ctx = self.clone();
         Box::pin(async move {
             let mut res: Result<T, Error> = parser.eval(ctx.clone()).await;
-            let is_final = matches!(res, Ok(_) | Err(Error::Final(_)));
+            let final_result = matches!(res, Ok(_) | Err(Error::Final(_)));
 
             // For global parsers we need to stash the error in case it fails
             // to parse in the inner context so inner context can access it.
@@ -361,7 +362,7 @@ impl<'p> RawCtx<'p> {
                 ctx.shared.conflicts.borrow_mut().push(problem);
             }
 
-            if ctx.is_outconsumed_leaf(is_final).await {
+            if ctx.should_outconsume(final_result).await {
                 res = Err(Error::OUTCONSUMED);
             }
             out.exit(res)
