@@ -616,6 +616,22 @@ fn global_optional_sum_in_sum() {
 }
 
 #[test]
+fn global_with_no_visible_items_in_product() {
+    let a = short('a').switch().hide_usage().global();
+    let b = short('b').switch();
+    let parser = construct!(a, b).to_options();
+    assert_eq!(usage(&parser), "[-b]");
+}
+
+#[test]
+fn empty_global_group_in_product() {
+    let a = pure(()).global();
+    let b = short('b').switch();
+    let parser = construct!(a, b).to_options();
+    assert_eq!(usage(&parser), "[-b]");
+}
+
+#[test]
 fn literal_can_be_long() {
     let a = literal("alpha").switch();
     let parser = a.to_options();

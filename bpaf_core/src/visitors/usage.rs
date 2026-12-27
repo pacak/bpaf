@@ -322,6 +322,10 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 .map(|i| i.as_group().unwrap());
 
             let keep = match (parent.group, child.group) {
+                _ if child.children == 0 => {
+                    parent.children -= 1;
+                    false
+                }
                 (_, VG::Global) => {
                     // Global is transparent - its children belong to the parent
                     parent.children += child.children - 1;
@@ -344,10 +348,6 @@ impl<'a> Visitor<'a> for Usage<'a> {
                     // parent is Global, child's items should propagate up
                     parent.children += child.children - 1;
                     parent.optional = child.optional;
-                    false
-                }
-                _ if child.children == 0 => {
-                    parent.children -= 1;
                     false
                 }
                 (VG::Sum, VG::Optional) => {
