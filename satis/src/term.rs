@@ -19,7 +19,7 @@ pub(crate) const SCROLLBACK: usize = 60;
 
 #[derive(Default)]
 struct RejectUnknown {
-    cnt: usize,
+    replies: Vec<u8>,
 }
 
 impl RejectUnknown {
@@ -28,14 +28,27 @@ impl RejectUnknown {
 impl vt100::Callbacks for RejectUnknown {
     fn unhandled_csi(
         &mut self,
-        _: &mut vt100::Screen,
-        _i1: Option<u8>,
-        _i2: Option<u8>,
-        _params: &[&[u16]],
-        _c: char,
+        screen: &mut vt100::Screen,
+        i1: Option<u8>,
+        i2: Option<u8>,
+        params: &[&[u16]],
+        c: char,
     ) {
-        self.cnt += 1;
+        // Nushell's line editor queries the cursor position before drawing its prompt.
+        if (i1, i2, c) == (None, None, 'n') && params == [&[6][..]] {
+            let (row, col) = screen.cursor_position();
+            write!(self.replies, "\x1b[{};{}R", row + 1, col + 1).unwrap();
+        } else {
+            self.replies.extend_from_slice(Self::MSG);
+        }
     }
+}
+
+#[test]
+fn cursor_position_report() {
+    let mut term = Parser::new_with_callbacks(HEIGHT, WIDTH, SCROLLBACK, RejectUnknown::default());
+    term.process(b"\x1b[6n\x1b[3;5H\x1b[6n");
+    assert_eq!(term.callbacks().replies, b"\x1b[1;1R\x1b[3;5R");
 }
 
 pub struct Terminal {
@@ -130,11 +143,11 @@ impl Terminal {
             self.output.extend_from_slice(&buf[..len]);
             self.term.process(&buf[..len]);
             let cb = self.term.callbacks_mut();
-            while cb.cnt > 0 {
+            if !cb.replies.is_empty() {
                 self.stream
-                    .write_all(RejectUnknown::MSG)
-                    .context("Rejecting unknown sequence")?;
-                cb.cnt -= 1;
+                    .write_all(&cb.replies)
+                    .context("Replying to terminal queries")?;
+                cb.replies.clear();
             }
         }
     }
