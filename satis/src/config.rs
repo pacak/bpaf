@@ -35,6 +35,7 @@ pub enum Shell {
     Bash,
     Zsh,
     Fish,
+    Nushell,
 }
 
 #[derive(Debug, Copy, Clone)]
@@ -64,6 +65,13 @@ impl Cli {
                     Shell::Fish,
                     MkComplete {
                         arg: String::from("--bpaf-complete-style-fish"),
+                        to_config: String::new(),
+                    },
+                ),
+                (
+                    Shell::Nushell,
+                    MkComplete {
+                        arg: String::from("--bpaf-complete-style-nushell"),
                         to_config: String::new(),
                     },
                 ),
