@@ -128,3 +128,42 @@ Positional:
 zsh% complete_tests pos-comp A<TAB>
 zsh% complete_tests pos-comp Alice
 ```
+
+## Nushell
+
+For Nushell 0.116 or newer, run `complete_tests --bpaf-complete-style-nushell | save completions.nu`
+and then `source completions.nu` to load the completions for this example.
+
+Complete a flag and a nested command.
+```console
+nu> complete_tests flag-sum --a<TAB>
+nu> complete_tests flag-sum --alpha
+```
+
+```console
+nu> complete_tests commands al<TAB>
+nu> complete_tests commands alpha
+```
+
+Complete a positional value.
+```console
+nu> complete_tests pos-comp A<TAB>
+nu> complete_tests pos-comp Alice
+```
+
+Preserve the option prefix when completing an attached value.
+```console
+nu> complete_tests arg-comp --value=B<TAB>
+nu> complete_tests arg-comp --value=Bob
+```
+
+Complete the empty word after an option and show the descriptions.
+```console
+nu> complete_tests arg-comp --value <TAB>
+nu| complete_tests arg-comp --value
+Alice   Sends a message
+Bob     Receives a message
+Carol   Unrelated third party
+Carlos  A different unrelated third party
+Grace   Government representative
+```
