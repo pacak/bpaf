@@ -9,6 +9,7 @@ arg-comp  -- Argument value completion
 commands  -- A set of conflicting commands
 flag-prod  -- A set of non-conflicting short and long flags
 flag-sum  -- A set of conflicting short and long flags
+--help  -- Prints help information
 pos-comp  -- Positional value completion
 ```
 
@@ -33,6 +34,7 @@ zsh% complete_tests flag-sum --alpha
 --alpha  -- Alpha: α
 --beta  -- Beta: β
 --gamma  -- Gamma: γ
+--help  -- Prints help information
 -z  -- Zetta: ζ
 ```
 
@@ -43,6 +45,7 @@ zsh% complete_tests flag-sum --beta
 --alpha  -- Alpha: α
 --beta  -- Beta: β
 --gamma  -- Gamma: γ
+--help  -- Prints help information
 ```
 
 
@@ -52,10 +55,10 @@ zsh% complete_tests flag-sum --a<TAB>
 zsh% complete_tests flag-sum --alpha
 ```
 
-And there's no other flags since it's a sum
+After choosing a variant, only the built-in help flag remains.
 ```console
-zsh% complete_tests flag-sum --alpha <TAB><TAB>
-zsh% complete_tests flag-sum --alpha
+zsh% complete_tests flag-sum --alpha <TAB>
+zsh% complete_tests flag-sum --alpha --help
 ```
 
 
@@ -71,6 +74,7 @@ zsh% complete_tests flag-prod --alpha <TAB><TAB>
 zsh% complete_tests flag-prod --alpha -
 --beta  -- Beta: β
 --gamma  -- Gamma: γ
+--help  -- Prints help information
 -z  -- Zetta: ζ
 ```
 
@@ -82,6 +86,7 @@ alpha  -- Alpha: α
 bak-kut-teh  -- Bak Kut Teh: 肉骨茶
 beta  -- Beta: β
 gamma  -- Gamma: γ
+--help  -- Prints help information
 ```
 
 Commands: show common prefix
@@ -107,6 +112,7 @@ Bob  -- Receives a message
 Carlos  -- A different unrelated third party
 Carol  -- Unrelated third party
 Grace  -- Government representative
+--help  -- Prints help information
 ```
 
 Positional:
