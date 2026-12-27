@@ -135,6 +135,7 @@ pub enum Shell {
     Bash,
     Zsh,
     Fish,
+    Nushell,
 }
 
 /// How to render shell completion
@@ -144,7 +145,7 @@ pub enum Shell {
 pub(crate) enum ShellRender {
     /// Prefixes each line with a short description, but behaves like a `DumbTab` otherwise
     Test,
-    /// For shells that can separate completed value from a hint - `fish`
+    /// For shells that can separate completed value from a hint - `fish` and `nu`
     DumbTab,
     /// Only render the completed value, never the help - used in shells like `bash`
     Dumb,
@@ -158,7 +159,7 @@ impl From<Shell> for ShellRender {
             Shell::Test => Self::Test,
             Shell::Bash => Self::Dumb,
             Shell::Zsh => Self::Zsh,
-            Shell::Fish => Self::DumbTab,
+            Shell::Fish | Shell::Nushell => Self::DumbTab,
         }
     }
 }
@@ -171,6 +172,7 @@ impl std::str::FromStr for Shell {
             "bash" => Ok(Self::Bash),
             "zsh" => Ok(Self::Zsh),
             "fish" => Ok(Self::Fish),
+            "nushell" => Ok(Self::Nushell),
             _ => {
                 let msg = format!("`{s}` is not a shell supported for completion"); // TODO - colors
                 Err(ParseFailure::Stderr(msg.into()))
@@ -205,6 +207,29 @@ end
 complete --command {name} --no-files --arguments '(_bpaf_{name}_dynamic_completion)'
 "#
             ),
+            Shell::Nushell => format!(
+                r#"# Nushell 0.116+
+def "nu-complete {name}" [place: record] {{
+    let reply = (BPAF_COMPLETE_REV=11 ^"{name}" ...($place.command | skip 1) | complete)
+    if $reply.exit_code != 0 {{ return null }}
+    let items = ($reply.stdout | str replace --all "\\\n" " " | lines | each {{|line|
+        let parts = ($line | split row -n 2 (char tab))
+        if $parts.0 != "" {{
+            {{value: $parts.0, description: ($parts.1? | default "")}}
+        }}
+    }})
+    {{
+        completions: $items
+        fallback: ($items | is-empty)
+        options: {{filter: false, sort: false, cache: false}}
+    }}
+}}
+
+@complete "nu-complete {name}"
+export extern "{name}" [...args]
+"#,
+                name = name.replace('\\', "\\\\").replace('"', "\\\""),
+            ),
             Shell::Test => format!("dummy completion for app {name}"),
         }
     }
@@ -215,6 +240,7 @@ complete --command {name} --no-files --arguments '(_bpaf_{name}_dynamic_completi
             8 => Ok(Self::Bash),
             9 => Ok(Self::Fish),
             10 => Ok(Self::Bash),
+            11 => Ok(Self::Nushell),
             _ => {
                 let msg = format!(
                     "Unsupported complete revision ({rev}), \
