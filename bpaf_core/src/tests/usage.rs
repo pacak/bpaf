@@ -632,6 +632,16 @@ fn empty_global_group_in_product() {
 }
 
 #[test]
+fn commands_nested_in_sum_retained() {
+    let c1 = pure(1).to_options().command("c1");
+    let c2 = pure(2).to_options().command("c2");
+    let c3 = pure(3).to_options().command("c3");
+    let parser = construct!(c1, c2, c3).or_else(pure((4, 4, 4))).to_options();
+    // this is a product of commands in a sum
+    assert_eq!(usage(&parser), "COMMAND ... COMMAND ... COMMAND ...");
+}
+
+#[test]
 fn literal_can_be_long() {
     let a = literal("alpha").switch();
     let parser = a.to_options();

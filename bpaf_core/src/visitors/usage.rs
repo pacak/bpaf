@@ -298,15 +298,23 @@ impl<'a> Visitor<'a> for Usage<'a> {
             && group.group == VisitGroup::Sum
         {
             let mut commands = 0;
+            let mut depth = 0usize;
             let removed = self
                 .events
-                .extract_if(open + 1.., |e| {
-                    if matches!(e, Event::Put(Put::Command)) {
-                        commands += 1;
-                        commands > 1
-                    } else {
+                .extract_if(open + 1.., |e| match e {
+                    Event::Group(_) => {
+                        depth += 1;
                         false
                     }
+                    Event::Pop => {
+                        depth -= 1;
+                        false
+                    }
+                    Event::Put(Put::Command) if depth == 0 => {
+                        commands += 1;
+                        commands > 1
+                    }
+                    _ => false,
                 })
                 .count();
             if removed > 0 {
