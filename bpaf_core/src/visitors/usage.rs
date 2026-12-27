@@ -328,6 +328,18 @@ impl<'a> Visitor<'a> for Usage<'a> {
                     parent.optional |= child.optional;
                     false
                 }
+                (VG::Global, VG::Prod | VG::Sum | VG::Many) => {
+                    // Global is transparent in usage: replace it with its child group
+                    // so the child's grouping semantics are preserved. Flattening these
+                    // groups would lose separators/alternation or violate the single-child
+                    // invariant of a parent Many/Optional group.
+                    let child = *child;
+                    parent.group = child.group;
+                    parent.children = child.children;
+                    parent.visible = child.visible;
+                    parent.optional = child.optional;
+                    false
+                }
                 (VG::Global, _) => {
                     // parent is Global, child's items should propagate up
                     parent.children += child.children - 1;

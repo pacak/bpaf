@@ -93,6 +93,15 @@ fn parse_optional_temp() {
 }
 
 #[test]
+fn many_of_global_product_renders_usage() {
+    let a = short('a').switch();
+    let b = short('b').switch();
+    let parser = (a, b).global().last().to_options();
+    let r = parser.run_inner("--help").unwrap_err().unwrap_stdout();
+    assert!(r.contains("Usage: app"));
+}
+
+#[test]
 fn many_works() {
     let parser = short('a').req_flag(()).many().to_options();
     let r = parser.run_inner("-a -a -a").unwrap();
