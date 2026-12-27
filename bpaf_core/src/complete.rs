@@ -212,22 +212,19 @@ complete --command {name} --no-files --arguments '(_bpaf_{name}_dynamic_completi
 def "nu-complete {name}" [place: record] {{
     let reply = (BPAF_COMPLETE_REV=11 ^"{name}" ...($place.command | skip 1) | complete)
     if $reply.exit_code != 0 {{ return null }}
-    let items = ($reply.stdout | str replace --all "\\\n" " " | lines | each {{|line|
-        let parts = ($line | split row -n 2 (char tab))
-        if $parts.0 != "" {{
-            {{value: $parts.0, description: ($parts.1? | default "")}}
-        }}
-    }})
-    {{
-        completions: $items
-        fallback: ($items | is-empty)
-        options: {{filter: false, sort: false, cache: false}}
-    }}
+    let items = $reply.stdout
+        | str replace --all "\\\n" " "
+        | lines
+        | split column -n 2 (char tab) value description
+        | where value != ""
+    if ($items | is-empty) {{ return null }}
+    {{completions: $items, options: {{sort: false, cache: false}}}}
 }}
 
 @complete "nu-complete {name}"
 export extern "{name}" [...args]
 "#,
+                // The executable filename goes in double-quoted Nu strings.
                 name = name.replace('\\', "\\\\").replace('"', "\\\""),
             ),
             Shell::Test => format!("dummy completion for app {name}"),
