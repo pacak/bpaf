@@ -1212,10 +1212,9 @@ impl Mixer {
                 if let Some((adj, value)) = value
                     && let Some(po) = flags
                     && let Some(id) = po.first()
-                    && let Name::Short(n) = name
                 {
                     let problem = Problem::ExpectedFlag {
-                        name: Name::Short(*n),
+                        name: name.clone().into_owned(),
                         adj: *adj,
                         value: value.to_string_lossy().to_string(),
                     };

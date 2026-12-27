@@ -289,6 +289,16 @@ fn should_not_split_adjacent_ambig_options() {
 }
 
 #[test]
+fn switch_with_long_attached_value() {
+    let parser = long("foo").switch().to_options();
+    let r = parser.run_inner("--foo=1").unwrap_err().unwrap_stderr();
+    assert_eq!(
+        r,
+        "the app can accept '--foo' as a flag, but got '--foo=1'\n"
+    );
+}
+
+#[test]
 fn adjacent_option_complains_to() {
     let parser = short('a').argument::<usize>("A").to_options();
 
