@@ -5,6 +5,7 @@ use crate::{
     args::Args,
     complete::handle_subparser_complete,
     error::MissingItem,
+    ids::RepeatIds,
     info::*,
     macros::{derive_ref, example_cd},
     traits::{BoxParser, Leaf, VisitGroup},
@@ -49,18 +50,12 @@ pub(crate) enum Optionality<T> {
 pub(crate) async fn optional<'p, T: 'static>(
     ctx: crate::Ctx<'p>,
     parser: &'p impl Parser<Output = T>,
-    restore_to: &mut Option<u32>,
+    repeat: Option<&RepeatIds>,
 ) -> Optionality<T> {
     let before = ctx.shared.current_task.borrow().consumed;
     let (handle, scope) = ctx.scoped_spawn(parser);
-    if let Some(restore) = restore_to {
-        let after = ctx.shared.next_free.get();
-        assert!(
-            after <= *restore,
-            "scoped_spawn allocated IDs {after} past restore target {}",
-            *restore
-        );
-        ctx.shared.next_free.set(*restore);
+    if let Some(repeat) = repeat {
+        repeat.after_spawn(&ctx.shared.ids);
     }
     ctx.early_exit.borrow_mut().insert(scope);
     ctx.wait_for_children().await;
@@ -93,8 +88,7 @@ pub struct Optional<P> {
 impl<P: Parser> Parser for Optional<P> {
     type Output = Option<P::Output>;
     async fn eval<'p>(&'p self, ctx: crate::Ctx<'p>) -> Result<Option<P::Output>, Error> {
-        let mut none = None;
-        match optional(ctx.clone(), &self.inner, &mut none).await {
+        match optional(ctx.clone(), &self.inner, None).await {
             Optionality::Parsed(v) | Optionality::Summoned(v) => Ok(Some(v)),
             Optionality::Missing(_) => Ok(None),
             Optionality::Failed(e) if self.catch => {
@@ -195,7 +189,7 @@ impl<T: 'static> OptionParser<T> {
     }
 
     fn run_in_ctx<'p>(&'p self, lazy: bool, ctx: crate::Ctx<'p>) -> Result<T, Error> {
-        let scope_start = ctx.shared.next_free.get();
+        let scope_start = ctx.shared.ids.cursor();
         let no_input = ctx.shared.args.len() == ctx.cursor().get();
         let result = ctx.run_inner_executor(lazy, &self.inner, true, scope_start);
         if self.info.fallback_to_usage && no_input && matches!(&result, Err(Error::Missing(_))) {
@@ -820,9 +814,8 @@ impl<P: Parser> Parser for AnchorStart<P> {
 
     async fn eval<'p>(&'p self, ctx: crate::Ctx<'p>) -> Result<P::Output, Error> {
         let inner = ctx.fork(None, &self.inner);
-        let scope_start = inner.shared.next_free.get();
+        let scope_start = inner.shared.ids.cursor();
         let saved = ctx.cursor().get();
-
         let r = inner.run_inner_executor(true, &self.inner, false, scope_start);
         if r.is_err() {
             ctx.cursor().set(saved);

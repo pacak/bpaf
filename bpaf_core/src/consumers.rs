@@ -276,7 +276,7 @@ impl<T: 'static> Parser for Nested<T> {
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
         self.outer.eval(ctx.clone()).await?;
         let inner = ctx.fork(None, &self.inner);
-        let scope_start = inner.shared.next_free.get();
+        let scope_start = inner.shared.ids.cursor();
         // cursor is now shared; save, advance past trigger, run inner, then restore
         let saved = ctx.cursor().get();
         ctx.cursor().set(saved + 1);
@@ -570,7 +570,7 @@ where
         let found = ctx.parse_literal(&self.trigger.named).await?;
         if found {
             let inner = ctx.fork(None, &self.value);
-            let scope_start = inner.shared.next_free.get();
+            let scope_start = inner.shared.ids.cursor();
             ctx.cursor().set(saved + 1);
             let res = inner.run_inner_executor(true, &self.value, false, scope_start);
             let end = ctx.cursor().get();

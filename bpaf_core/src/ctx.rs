@@ -12,7 +12,7 @@ use std::{
 
 use crate::{
     Conflict, Id, KillReason, Lit, Name, PeckingOrder, Reason, TaskInfo, Visited, args::Args,
-    help::Help, tasks::Tasks, traits::BoxParser, utils::FxBuildHasher,
+    help::Help, ids::TaskIds, tasks::Tasks, traits::BoxParser, utils::FxBuildHasher,
 };
 
 type DynamicOsStrCheck = Rc<dyn Fn(&OsStr) -> bool>;
@@ -47,10 +47,8 @@ pub(crate) struct SharedCtx<'p> {
     /// Global task pool shared across contexts from fork
     pub(crate) tasks: RefCell<Tasks<'p>>,
 
-    /// Next free Id
-    ///
-    /// Tasks can use it to allocate `Id`s for children tasks including overriding it temporary
-    pub(crate) next_free: Cell<u32>,
+    /// Task ID allocator
+    pub(crate) ids: TaskIds,
 
     /// When task is woken up this contains a reason for it
     pub(crate) wakeup_reason: RefCell<Reason<'p>>,

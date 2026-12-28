@@ -108,6 +108,15 @@ fn stacked_short_flag_with_argument_value() {
 }
 
 #[test]
+fn anchor_start_many() {
+    let a = positional::<i32>("P").fallback(0).anchor_start();
+    let b = long("foo").switch();
+    let parser = construct!(a, b).many().to_options();
+    let r = parser.run_inner("--foo -1").unwrap_err().unwrap_stderr();
+    assert_eq!(r, "'-1' is not expected in this context\n");
+}
+
+#[test]
 fn many_of_global_product_renders_usage() {
     let a = short('a').switch();
     let b = short('b').switch();
@@ -651,7 +660,7 @@ fn some_env() {
 #[test]
 fn id_gap_from_immediate_parsers() {
     // Regression: a parser that completes immediately (e.g. fail) inside a
-    // subcommand consumed a next_free ID but was never stored in the tasks
+    // subcommand consumed a task ID but was never stored in the tasks
     // vector. The sub-executor then tried to assert_no_tasks_past_end at a
     // scope_start beyond the vector's actual length, causing a panic.
     let inner = fail::<()>("bad").to_options();

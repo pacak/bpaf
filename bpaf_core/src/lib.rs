@@ -20,6 +20,7 @@ mod error;
 pub mod help;
 mod help_cmd;
 mod helpers;
+mod ids;
 mod info;
 mod macros;
 mod miniansi;
@@ -118,6 +119,7 @@ use crate::{
     ctx::{Ctx, KillScope, RawCtx, Scope, SharedCtx, Triggers},
     error::{Error, ParseFailure, Problem},
     help::Help,
+    ids::TaskIds,
     os_str::OsStrExt,
     pecking::{Mixer, PeckingOrder},
     tasks::{ExitHandle, Id, JoinHandle, Kind, Parent, Task, TaskInfo, TaskState, Tasks},
@@ -383,9 +385,9 @@ impl<'p> RawCtx<'p> {
         self: &Ctx<'p>,
         parser: &'p impl Parser<Output = T>,
     ) -> (JoinHandle<T>, Scope) {
-        let start = Id(self.shared.next_free.get());
+        let start = self.shared.ids.cursor();
         let h = self.spawn(Kind::Sum, parser);
-        let end = Id(self.shared.next_free.get());
+        let end = self.shared.ids.cursor();
         (h, Scope { start, end })
     }
 
@@ -398,12 +400,15 @@ impl<'p> RawCtx<'p> {
         lazy: bool,
         parser: &'p impl Parser<Output = T>,
         full_parser: bool,
-        scope_start: u32,
+        scope_start: Id,
     ) -> Result<T, Error> {
+        let nested = self.shared.ids.nested(scope_start);
+        let safe_start = nested.start();
         let saved_current = self.shared.current_task.replace(TaskInfo::default());
         let handle = self.spawn(Kind::Prod, parser);
-        let executor_res = self.execute_scope(lazy, full_parser, scope_start);
+        let executor_res = self.execute_scope(lazy, full_parser, safe_start);
         self.shared.current_task.replace(saved_current);
+        drop(nested);
         match (handle.take(), executor_res) {
             (Ok(value), Ok(())) => Ok(value),
             (Ok(_), Err(e)) | (Err(e), Ok(_)) => Err(e),
@@ -415,10 +420,9 @@ impl<'p> RawCtx<'p> {
     fn make_child_info(&self, kind: Kind) -> TaskInfo {
         let mut cur = self.shared.current_task.borrow_mut();
         cur.pending += 1;
-        let id = self.shared.next_free.get();
-        self.shared.next_free.set(id + 1);
+        let id = self.shared.ids.allocate();
         TaskInfo {
-            id: Id(id),
+            id,
             consumed: 0,
             parent_kind: kind,
             parent_id: Parent(cur.id.0),
@@ -436,7 +440,7 @@ impl<'p> RawCtx<'p> {
             cur.pending -= 1;
             // Task finished immediately without spawning children. Reclaim its Id so tasks
             // can stay a dense vector
-            self.shared.next_free.set(task.info.id.0);
+            self.shared.ids.reclaim(task.info.id);
         } else {
             self.task_set(task);
         }
@@ -548,7 +552,7 @@ impl<'p> Executor<'p> {
     fn current_scope(&self) -> Scope {
         Scope {
             start: self.scope_start,
-            end: Id(self.ctx.shared.next_free.get()),
+            end: self.ctx.shared.ids.cursor(),
         }
     }
 
@@ -779,8 +783,8 @@ impl<'p> Executor<'p> {
             .borrow_mut()
             .retain(|c| !scope.contains(c.id));
 
-        // reset next_free to reclaim the ID range for this executor
-        self.ctx.shared.next_free.set(self.scope_start.0);
+        // reset the allocation cursor to reclaim the ID range for this executor
+        self.ctx.shared.ids.reset_cursor(self.scope_start);
     }
 
     fn complain_about(&self, unexpected: &OsStr) -> Problem {
@@ -1104,7 +1108,7 @@ impl<'p> RawCtx<'p> {
             args,
             help,
             tasks: RefCell::new(Tasks::new()),
-            next_free: Cell::new(1),
+            ids: TaskIds::new(),
             wakeup_reason: RefCell::new(Reason::Pass),
             cursor: Cell::new(0),
             global_triggers: Rc::new(RefCell::new(Triggers::default())),
@@ -1143,7 +1147,7 @@ impl<'p> RawCtx<'p> {
         self: &Ctx<'p>,
         lazy: bool,
         full_parser: bool,
-        scope_start: u32,
+        scope_start: Id,
     ) -> Result<(), Error> {
         let help_handle = full_parser.then(|| self.spawn(Kind::Prod, self.shared.help));
         self.shared.parsers.borrow_mut().push(self.visited);
@@ -1151,7 +1155,7 @@ impl<'p> RawCtx<'p> {
         // Save wakeup_reason so that nested executor runs don't leak
         // their modifications back to the parent.
         let saved_reason = self.shared.wakeup_reason.replace(Reason::Pass);
-        let mut r = Executor::new(self.clone(), Id(scope_start), full_parser).execute();
+        let mut r = Executor::new(self.clone(), scope_start, full_parser).execute();
         self.shared.wakeup_reason.replace(saved_reason);
 
         self.shared.parsers.borrow_mut().pop();
