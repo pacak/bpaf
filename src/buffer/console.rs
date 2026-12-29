@@ -198,6 +198,14 @@ impl Doc {
 
         let mut adjacent_skip: std::ops::Range<usize> = 0..0;
 
+        // Start of the current run of chunks with no spaces between them,
+        // as (byte index in `res`, char_pos there). A run is a single
+        // usage item like `[--flag]`, split into chunks at style changes.
+        // Wrapping must not break inside a run if the whole run fits on
+        // the next line, so remember where it started to move it there.
+        let mut word_start: Option<(usize, usize)> = None;
+        let mut at_word_start = true;
+
         for (ix, token) in self.tokens.iter().copied().enumerate() {
             if adjacent_skip.contains(&ix) {
                 continue;
@@ -221,16 +229,58 @@ impl Doc {
                                     {
                                         char_pos = 0;
                                         res.push('\n');
+                                        word_start = None;
+                                        at_word_start = true;
                                     }
                                     if pending_blank_line && !res.ends_with("\n\n") {
                                         res.push('\n');
+                                        word_start = None;
+                                        at_word_start = true;
                                     }
-                                    if char_pos + s.len() > max_width {
-                                        char_pos = 0;
-                                        res.truncate(res.trim_end().len());
-                                        res.push('\n');
-                                        if s == " " {
-                                            continue;
+                                    // `w` counts chars, `s.len()` counts bytes;
+                                    // code chunks carry a sentinel width.
+                                    let width = if w >= Chunk::CODE {
+                                        s.chars().count()
+                                    } else {
+                                        w
+                                    };
+                                    if char_pos + width > max_width {
+                                        // Don't break inside a run of chunks
+                                        // with no spaces between them (for
+                                        // example `[`, `--flag`, `]`) if the
+                                        // whole run fits on the next line:
+                                        // move the part already emitted.
+                                        let moved = match word_start {
+                                            Some((byte, start_pos))
+                                                if s != " "
+                                                    && start_pos > margin
+                                                    && margin + (char_pos - start_pos) + width
+                                                        <= max_width =>
+                                            {
+                                                let word = res[byte..].to_owned();
+                                                let word_width = char_pos - start_pos;
+                                                res.truncate(byte);
+                                                res.truncate(res.trim_end().len());
+                                                res.push('\n');
+                                                for _ in 0..margin {
+                                                    res.push(' ');
+                                                }
+                                                word_start = Some((res.len(), margin));
+                                                res.push_str(&word);
+                                                char_pos = margin + word_width;
+                                                true
+                                            }
+                                            _ => false,
+                                        };
+                                        if !moved {
+                                            char_pos = 0;
+                                            res.truncate(res.trim_end().len());
+                                            res.push('\n');
+                                            word_start = None;
+                                            at_word_start = true;
+                                            if s == " " {
+                                                continue;
+                                            }
                                         }
                                     }
                                 }
@@ -251,6 +301,14 @@ impl Doc {
                                 pending_blank_line = false;
                                 pending_margin = false;
 
+                                if s == " " {
+                                    word_start = None;
+                                    at_word_start = true;
+                                } else if at_word_start {
+                                    word_start = Some((res.len(), char_pos));
+                                    at_word_start = false;
+                                }
+
                                 #[cfg(feature = "color")]
                                 {
                                     color.push_str(style, &mut res, s);
@@ -266,6 +324,8 @@ impl Doc {
                             Chunk::Paragraph => {
                                 res.push('\n');
                                 char_pos = 0;
+                                word_start = None;
+                                at_word_start = true;
                                 if !full {
                                     skip.enable();
                                     break;
@@ -274,6 +334,8 @@ impl Doc {
                             Chunk::LineBreak => {
                                 res.push('\n');
                                 char_pos = 0;
+                                word_start = None;
+                                at_word_start = true;
                             }
                         }
                     }
@@ -318,6 +380,10 @@ impl Doc {
                         Block::DefinitionList | Block::Meta | Block::Mono => {}
                         Block::TermRef => {
                             if color == Color::Monochrome {
+                                if at_word_start {
+                                    word_start = Some((res.len(), char_pos));
+                                    at_word_start = false;
+                                }
                                 res.push('`');
                                 char_pos += 1;
                             }

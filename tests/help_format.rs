@@ -720,3 +720,45 @@ fn fallback_to_usage_and_commands() {
     let expected = "outer\n\nUsage: COMMAND ...\n\nAvailable options:\n    -h, --help  Prints help information\n\nAvailable commands:\n    cmd         inner\n";
     assert_eq!(r, expected);
 }
+
+#[test]
+fn usage_wrap_does_not_split_bracketed_item() {
+    // Regression test for https://github.com/pacak/bpaf/issues/471:
+    // wrapping used to break inside `[--switch-number-004-xyz]`,
+    // leaving a lone `]` (or `[`) on its own line.
+    let a = long("switch-number-0001").switch();
+    let b = long("switch-number-0002").switch();
+    let c = long("switch-number-0003").switch();
+    let d = long("switch-number-004-xyz").switch();
+    let r = construct!(a, b, c, d)
+        .to_options()
+        .run_inner(&["--help"])
+        .unwrap_err()
+        .unwrap_stdout();
+    let expected = "\
+Usage: [--switch-number-0001] [--switch-number-0002] [--switch-number-0003]
+[--switch-number-004-xyz]
+
+Available options:
+        --switch-number-0001
+        --switch-number-0002
+        --switch-number-0003
+        --switch-number-004-xyz
+    -h, --help                Prints help information
+";
+    assert_eq!(r, expected);
+
+    let a = long("switch-number-0001-abcdefg").switch();
+    let b = long("switch-number-0002-abcdefg").switch();
+    let c = long("switch-number-0003-abcdef").switch();
+    let d = long("switch-number-0004").switch();
+    let r = construct!(a, b, c, d)
+        .to_options()
+        .run_inner(&["--help"])
+        .unwrap_err()
+        .unwrap_stdout();
+    assert!(r.starts_with(
+        "Usage: [--switch-number-0001-abcdefg] [--switch-number-0002-abcdefg] \
+         [--switch-number-0003-abcdef]\n[--switch-number-0004]\n"
+    ));
+}
