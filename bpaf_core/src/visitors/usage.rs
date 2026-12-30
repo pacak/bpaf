@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use crate::{
-    Item, Metavar, Named, VKind, VisitGroup, Visited, Visitor,
+    Item, Metavar, VKind, VisitGroup, Visited, Visitor,
     info::Info,
     visitors::{
         ArgItem, FlagItem, LiteralItem, NestedItem, PositionalItem, SectionItem, ShortLong,
@@ -54,10 +54,14 @@ impl Usage<'_> {
                     first = false;
                     match put {
                         Put::Named { name, meta } => {
-                            _ = match name {
-                                ShortOrLong::Short(s) => write!(&mut out, "{L}-{s}{T}"),
-                                ShortOrLong::Long(l) => write!(&mut out, "{L}--{l}{T}"),
-                            };
+                            match name {
+                                ShortLong::Short(s) | ShortLong::Both(s, _) => {
+                                    _ = write!(&mut out, "{L}-{s}{T}");
+                                }
+                                ShortLong::Long(l) => {
+                                    _ = write!(&mut out, "{L}--{l}{T}");
+                                }
+                            }
                             if let Some(meta) = meta {
                                 _ = write!(&mut out, "={M}{meta}{T}");
                             }
@@ -74,8 +78,12 @@ impl Usage<'_> {
                             _ = write!(&mut out, "{M}COMMAND{T} ...");
                         }
                         Put::Literal { name } => match name {
-                            ShortOrLong::Short(s) => _ = write!(&mut out, "{L}{s}{T}"),
-                            ShortOrLong::Long(l) => _ = write!(&mut out, "{L}{l}{T}"),
+                            ShortLong::Short(s) | ShortLong::Both(s, _) => {
+                                _ = write!(&mut out, "{L}{s}{T}");
+                            }
+                            ShortLong::Long(l) => {
+                                _ = write!(&mut out, "{L}{l}{T}");
+                            }
                         },
                         Put::Text { text } => {
                             out.push_str(text);
@@ -181,11 +189,11 @@ impl<'a> Visitor<'a> for Usage<'a> {
             *siblings += 1;
         }
         let put: Put<'a> = match item {
-            Item::Flag(FlagItem { named }) => match ShortOrLong::from_named(named) {
+            Item::Flag(FlagItem { named }) => match ShortLong::from_names(&named.names) {
                 Some(name) => Put::Named { name, meta: None },
                 None => return,
             },
-            Item::Arg(ArgItem { named, meta }) => match ShortOrLong::from_named(named) {
+            Item::Arg(ArgItem { named, meta }) => match ShortLong::from_names(&named.names) {
                 Some(name) => Put::Named {
                     name,
                     meta: Some(meta),
@@ -198,7 +206,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 strict,
             }) => Put::Pos { meta, strict },
             Item::Command(_) => Put::Command,
-            Item::Literal(LiteralItem { names, .. }) => match ShortOrLong::from_lits(names) {
+            Item::Literal(LiteralItem { names, .. }) => match ShortLong::from_lits(names) {
                 Some(name) => Put::Literal { name },
                 None => return,
             },
@@ -430,33 +438,10 @@ impl<'a> Visitor<'a> for Usage<'a> {
     }
 }
 
-#[derive(Debug, Copy, Clone)]
-enum ShortOrLong<'a> {
-    Short(char),
-    Long(&'a str),
-}
-
-impl<'a> ShortOrLong<'a> {
-    fn from_short_long(summary: ShortLong<'a>) -> Option<Self> {
-        match summary {
-            ShortLong::Short(s) | ShortLong::Both(s, _) => Some(ShortOrLong::Short(s)),
-            ShortLong::Long(l) => Some(ShortOrLong::Long(l)),
-        }
-    }
-
-    fn from_named(named: &'a Named) -> Option<Self> {
-        Self::from_short_long(ShortLong::from_names(&named.names)?)
-    }
-
-    fn from_lits(lits: &'a [crate::Lit<'static>]) -> Option<Self> {
-        Self::from_short_long(ShortLong::from_lits(lits)?)
-    }
-}
-
 #[derive(Debug, Clone)]
 enum Put<'a> {
     Named {
-        name: ShortOrLong<'a>,
+        name: ShortLong<'a>,
         meta: Option<Metavar>,
     },
     Pos {
@@ -466,7 +451,7 @@ enum Put<'a> {
 
     Command,
     Literal {
-        name: ShortOrLong<'a>,
+        name: ShortLong<'a>,
     },
     Text {
         text: Cow<'a, str>,
@@ -550,7 +535,7 @@ impl<'a> Visitor<'a> for VisitNest<'_, 'a> {
     fn item(&mut self, item: Item<'a>) {
         let event = match item {
             Item::Flag(FlagItem { named }) => {
-                let Some(name) = ShortOrLong::from_named(named) else {
+                let Some(name) = ShortLong::from_names(&named.names) else {
                     return;
                 };
                 Put::Named { name, meta: None }
@@ -559,7 +544,7 @@ impl<'a> Visitor<'a> for VisitNest<'_, 'a> {
                 unreachable!()
             }
             Item::Command(_) => Put::Command,
-            Item::Literal(LiteralItem { names, .. }) => match ShortOrLong::from_lits(names) {
+            Item::Literal(LiteralItem { names, .. }) => match ShortLong::from_lits(names) {
                 Some(name) => Put::Literal { name },
                 None => return,
             },
