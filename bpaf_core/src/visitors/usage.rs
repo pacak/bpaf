@@ -122,23 +122,17 @@ impl Usage<'_> {
 
                     let g = stack.pop().unwrap();
 
-                    match g.group {
-                        VG::Many => {
-                            if g.children > 1 {
-                                out.push(')');
-                            }
-                            out.push_str("...");
+                    if g.group == VG::Many {
+                        if g.children > 1 {
+                            out.push(')');
                         }
-                        VG::Prod => {
+                        out.push_str("...");
+                    } else {
+                        if g.group == VG::Prod {
                             wrote_strict_this_prod = false;
-                            if let Some(ch) = g.close_char() {
-                                out.push(ch);
-                            }
                         }
-                        _ => {
-                            if let Some(ch) = g.close_char() {
-                                out.push(ch);
-                            }
+                        if let Some(ch) = g.close_char() {
+                            out.push(ch);
                         }
                     }
                     sep = get_sep(&stack);
