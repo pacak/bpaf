@@ -6,6 +6,6 @@ brief version of the help - first paragraph only, `--help` renders the full
 version including every paragraph.
 
 Use other helpers available in [`help`](crate::help) or make your own following
-the guide in [`help_parser`](crate::OptionParser::help_parser).
+the guide in `help_parser`.
 
 See [`help`](crate::help) for information about paragraph splitting.

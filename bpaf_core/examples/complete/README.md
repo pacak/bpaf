@@ -9,7 +9,7 @@ a completer to an argument, positional or `any` parser with one of the
 - [`Anything::complete`](crate::api::primitives::Anything::complete) for parsers
   created with [`any`](crate::any).
 
-A completer implements [`Completer`](crate::complete::Completer). `bpaf`
+A completer implements [`Completer`]. `bpaf`
 provides implementations for commonly used types and closures:
 
 - `&[&str]` and `&[(&str, &str)]` suggest items from a static slice.

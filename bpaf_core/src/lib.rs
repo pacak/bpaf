@@ -1,4 +1,5 @@
 #![warn(clippy::unused_async)]
+#![allow(rustdoc::redundant_explicit_links)]
 mod adapters;
 mod anything;
 mod arg;
