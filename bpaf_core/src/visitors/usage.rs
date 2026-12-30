@@ -156,6 +156,30 @@ impl Usage<'_> {
     }
 }
 
+fn leaf_put<'a>(item: Item<'a>) -> Option<Put<'a>> {
+    Some(match item {
+        Item::Flag(FlagItem { named }) => Put::Named {
+            name: ShortLong::from_names(&named.names)?,
+            meta: None,
+        },
+        Item::Arg(ArgItem { named, meta }) => Put::Named {
+            name: ShortLong::from_names(&named.names)?,
+            meta: Some(meta),
+        },
+        Item::Positional(PositionalItem {
+            meta,
+            help: _,
+            strict,
+        }) => Put::Pos { meta, strict },
+        Item::Command(_) => Put::Command,
+        Item::Literal(LiteralItem { names, .. }) => Put::Literal {
+            name: ShortLong::from_lits(names)?,
+        },
+        Item::Rendered { text } => Put::Text { text },
+        Item::Nested(_) | Item::Section(_) => unreachable!("composite item"),
+    })
+}
+
 fn get_sep(stack: &[Group]) -> &'static str {
     stack
         .iter()
@@ -188,28 +212,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
         if let Some(siblings) = self.siblings_mut() {
             *siblings += 1;
         }
-        let put: Put<'a> = match item {
-            Item::Flag(FlagItem { named }) => match ShortLong::from_names(&named.names) {
-                Some(name) => Put::Named { name, meta: None },
-                None => return,
-            },
-            Item::Arg(ArgItem { named, meta }) => match ShortLong::from_names(&named.names) {
-                Some(name) => Put::Named {
-                    name,
-                    meta: Some(meta),
-                },
-                None => return,
-            },
-            Item::Positional(PositionalItem {
-                meta,
-                help: _,
-                strict,
-            }) => Put::Pos { meta, strict },
-            Item::Command(_) => Put::Command,
-            Item::Literal(LiteralItem { names, .. }) => match ShortLong::from_lits(names) {
-                Some(name) => Put::Literal { name },
-                None => return,
-            },
+        match item {
             Item::Nested(NestedItem { outer, inner }) => {
                 let before = self.events.len();
                 let mut vn = VisitNest {
@@ -242,7 +245,6 @@ impl<'a> Visitor<'a> for Usage<'a> {
                     }));
                     self.events.push(Event::BraceClose);
                 }
-                return;
             }
             Item::Section(SectionItem { inner, .. }) => {
                 // Section (group_help) is transparent for usage, undo the sibling count increment
@@ -250,11 +252,13 @@ impl<'a> Visitor<'a> for Usage<'a> {
                     *siblings -= 1;
                 }
                 inner.visit(self);
-                return;
             }
-            Item::Rendered { text } => Put::Text { text },
-        };
-        self.events.push(Event::Put(put))
+            item => {
+                if let Some(put) = leaf_put(item) {
+                    self.events.push(Event::Put(put));
+                }
+            }
+        }
     }
 
     fn identify(&self) -> crate::VKind {
@@ -533,24 +537,9 @@ impl<'a> Visitor<'a> for VisitNest<'_, 'a> {
     }
 
     fn item(&mut self, item: Item<'a>) {
-        let event = match item {
-            Item::Flag(FlagItem { named }) => {
-                let Some(name) = ShortLong::from_names(&named.names) else {
-                    return;
-                };
-                Put::Named { name, meta: None }
-            }
-            Item::Arg(_) | Item::Positional(_) | Item::Nested(_) | Item::Section(_) => {
-                unreachable!()
-            }
-            Item::Command(_) => Put::Command,
-            Item::Literal(LiteralItem { names, .. }) => match ShortLong::from_lits(names) {
-                Some(name) => Put::Literal { name },
-                None => return,
-            },
-            Item::Rendered { text } => Put::Text { text },
-        };
-        self.events.push(Event::Put(event));
+        if let Some(put) = leaf_put(item) {
+            self.events.push(Event::Put(put));
+        }
     }
 
     fn identify(&self) -> VKind {
