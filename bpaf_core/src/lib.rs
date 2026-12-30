@@ -758,14 +758,14 @@ impl<'p> Executor<'p> {
         self.process_scheduled();
 
         assert!(self.ctx.shared.pending_ops.borrow().is_empty());
-        self.ctx
-            .shared
-            .tasks
-            .borrow_mut()
-            .assert_no_tasks_past_end(self.scope_start.0);
-
         #[cfg(test)]
         {
+            self.ctx
+                .shared
+                .tasks
+                .borrow_mut()
+                .assert_no_tasks_past_end(self.scope_start.0);
+
             let leftover_sum = {
                 let sums = self.ctx.shared.sums.borrow();
                 sums.keys().find(|k| scope.contains(**k)).copied()

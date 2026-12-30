@@ -82,6 +82,7 @@ impl<'a> Tasks<'a> {
     /// Assert that there's no leftover tasks past the end
     ///
     /// And truncate the inner vector to make iterations faster
+    #[cfg(test)]
     pub(crate) fn assert_no_tasks_past_end(&mut self, end: u32) {
         let start = end.saturating_sub(1) as usize;
         assert!(self.0.iter().skip(start).all(|t| t.is_none()));
