@@ -99,8 +99,8 @@ impl Usage<'_> {
                             if !first {
                                 out.push_str(sep);
                             }
-                            if g.visible {
-                                out.push(if g.optional { '[' } else { '(' });
+                            if let Some(ch) = g.open_char() {
+                                out.push(ch);
                             }
                             first = true;
                         }
