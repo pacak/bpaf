@@ -94,6 +94,9 @@ impl<T: 'static> Parser for Sum<T> {
     }
 
     async fn eval<'p>(&'p self, ctx: Ctx<'p>) -> Result<T, Error> {
+        if self.items.is_empty() {
+            return Err(Error::Silent("Empty Sum?"));
+        }
         let id = ctx.shared.current_task.borrow().id;
         let mut scopes = Vec::with_capacity(self.items.len());
         let mut handles = Vec::with_capacity(self.items.len());
