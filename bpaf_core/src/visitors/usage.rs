@@ -147,11 +147,14 @@ impl Usage<'_> {
         }
     }
 
-    fn siblings_mut(&mut self) -> Option<&mut usize> {
-        let offset = *self.group_start.last()?;
-        match self.events.get_mut(offset)? {
-            Event::Group(g) => Some(&mut g.children),
-            _ => None,
+    fn current_group_mut(&mut self) -> Option<&mut Group> {
+        let start = *self.group_start.last()?;
+        self.events.get_mut(start)?.as_group()
+    }
+
+    fn add_child(&mut self) {
+        if let Some(group) = self.current_group_mut() {
+            group.children += 1;
         }
     }
 }
@@ -202,18 +205,14 @@ pub(crate) fn render_usage(visited: &dyn Visited) -> String {
 
 impl<'a> Visitor<'a> for Usage<'a> {
     fn option_parser(&mut self, _: &'a Info, inner: &'a dyn Visited) {
-        if let Some(siblings) = self.siblings_mut() {
-            *siblings += 1;
-        }
+        self.add_child();
         inner.visit(self);
     }
 
     fn item(&mut self, item: Item<'a>) {
-        if let Some(siblings) = self.siblings_mut() {
-            *siblings += 1;
-        }
         match item {
             Item::Nested(NestedItem { outer, inner }) => {
+                self.add_child();
                 let before = self.events.len();
                 let mut vn = VisitNest {
                     events: &mut self.events,
@@ -247,13 +246,11 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 }
             }
             Item::Section(SectionItem { inner, .. }) => {
-                // Section (group_help) is transparent for usage, undo the sibling count increment
-                if let Some(siblings) = self.siblings_mut() {
-                    *siblings -= 1;
-                }
+                // Section (group_help) is transparent for usage
                 inner.visit(self);
             }
             item => {
+                self.add_child();
                 if let Some(put) = leaf_put(item) {
                     self.events.push(Event::Put(put));
                 }
@@ -266,9 +263,7 @@ impl<'a> Visitor<'a> for Usage<'a> {
     }
 
     fn push_group(&mut self, group: VisitGroup) {
-        if let Some(siblings) = self.siblings_mut() {
-            *siblings += 1;
-        }
+        self.add_child();
         self.group_start.push(self.events.len());
         let mut g = Group {
             group,
