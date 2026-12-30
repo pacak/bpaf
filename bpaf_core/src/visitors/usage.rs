@@ -347,83 +347,67 @@ impl<'a> Visitor<'a> for Usage<'a> {
                 parent.children -= 1;
                 false
             }
+            // Global is transparent - its children belong to the parent
             (_, VG::Global) => {
-                // Global is transparent - its children belong to the parent
                 parent.children += child.children - 1;
                 parent.optional |= child.optional;
                 false
             }
+            // Replace Global with its child group so the child's grouping
+            // semantics are preserved.
             (VG::Global, VG::Prod | VG::Sum | VG::Many) => {
-                // Global is transparent in usage: replace it with its child group
-                // so the child's grouping semantics are preserved. Flattening these
-                // groups would lose separators/alternation or violate the single-child
-                // invariant of a parent Many/Optional group.
-                parent.group = child.group;
-                parent.children = child.children;
-                parent.visible = child.visible;
-                parent.optional = child.optional;
+                *parent = child;
                 false
             }
-            (VG::Global, _) => {
-                // parent is Global, child's items should propagate up
+            (VG::Global, VG::Optional) => {
                 parent.children += child.children - 1;
                 parent.optional = child.optional;
                 false
             }
+            // rule 1: Optional is dropped from children of Sum and placed on Sum itself
             (VG::Sum, VG::Optional) => {
-                // rule 1
                 parent.optional = true;
                 false
             }
+            // rule 4: flatten identical nested Prod/Sum groups
             (VG::Prod, VG::Prod) | (VG::Sum, VG::Sum) => {
                 parent.children += child.children - 1;
                 parent.optional |= child.optional;
                 false
             }
-            // Many keeps everything visible - each layer carries distinct
-            // semantics that should be rendered independently.
-            (VG::Many, VG::Many) => true, // nested repetitions: each renders its own `...`
-            (VG::Many, VG::Optional) => true, // `.many()` internal `[xxx]...` pattern
-            (VG::Many, VG::Prod | VG::Sum) => {
-                // When Many wraps Sum/Prod and Many itself carries the optional
-                // flag propagate it to the inner group
-                // so [(xxx)...] renders as [xxx]...
-                child.optional |= parent.optional;
-                // repeated group: `(xxx)...` or `[xxx]...`
-                // repeated alternatives: `(xxx | yyy)...`
-                true
-            }
-            (VG::Optional, VG::Many) => {
-                // `.optional().many()` - outer Optional later
-                //   collapses with Many's internal Optional
-                parent.optional = true;
-                true
-            }
+            // rule 7: collapse nested Optionals into a single layer
             (VG::Optional, VG::Optional) => {
-                // rule 7: collapsed nested optionals render as a single layer
-                // retain childn's optionality in parent
                 parent.optional |= child.optional;
                 false
             }
-            // rule 6: Optional + Prod/Sum -> Prod/Sum renders `[...]` instead of `(...)`,
+            // rule 6: Optional + Prod/Sum renders `[...]` on the child instead of `(...)`
             (VG::Optional, VG::Prod | VG::Sum) => {
                 child.optional = true;
                 parent.optional = true; // suppress Optional's own bracket
                 true
             }
-            // Prod keeps everything visible - each is a distinct element inside the product.
-            (VG::Prod, VG::Many) => true, // repetition inside product: `(xxx)...`
-            (VG::Prod, VG::Optional) => true, // optional item inside product: `[xxx]`
-            // Keep Sum visible for genuine alternation; collapse when command
-            // dedup has left only one alternative - no brackets needed.
-            (VG::Prod, VG::Sum) => !child.collapsable_single(),
-            // Sum keeps everything visible except Prod, whose brackets are redundant
-            // inside the sum's alternation.
-            (VG::Sum, VG::Many) => true, // repetition inside alternatives: `(xxx | yyy)...`
+            // Prod inside Sum relies on Sum's brackets
             (VG::Sum, VG::Prod) => {
-                child.visible = false; // hide Prod brackets, Sum already wraps in `(xxx | yyy)`
+                child.visible = false;
                 true
             }
+            // Keep Sum visible for alternation; collapse when it has a single alternative
+            (VG::Prod, VG::Sum) => !child.collapsable_single(),
+            // Propagate Many's optionality to the inner group
+            (VG::Many, VG::Prod | VG::Sum) => {
+                child.optional |= parent.optional;
+                true
+            }
+            // `.optional().many()` - optionality lives on the Optional wrapper
+            (VG::Optional, VG::Many) => {
+                parent.optional = true;
+                true
+            }
+            // Many, Optional and Prod keep nested repetitions/options visible -
+            // each layer carries distinct semantics.
+            (VG::Many, VG::Many | VG::Optional)
+            | (VG::Prod, VG::Many | VG::Optional)
+            | (VG::Sum, VG::Many) => true,
         };
 
         if keep {
