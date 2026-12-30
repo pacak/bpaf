@@ -93,6 +93,13 @@ fn parse_optional_temp() {
 }
 
 #[test]
+fn anchor_start_with_immediate_failure_cleans_up_scope() {
+    let parser = fail::<i32>("nope").anchor_start().to_options();
+    let r = parser.run_inner("-- --foo").unwrap_err().unwrap_stderr();
+    assert_eq!(r, "nope\n");
+}
+
+#[test]
 fn stacked_short_flag_with_argument_value() {
     let a = short('a').switch();
     let b = short('b').argument::<i32>("B");

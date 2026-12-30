@@ -84,7 +84,7 @@ impl<'a> Tasks<'a> {
     /// And truncate the inner vector to make iterations faster
     pub(crate) fn assert_no_tasks_past_end(&mut self, end: u32) {
         let start = end.saturating_sub(1) as usize;
-        assert!(self.0[start..].iter().all(|t| t.is_none()));
+        assert!(self.0.iter().skip(start).all(|t| t.is_none()));
         self.0.truncate(start);
     }
 }
