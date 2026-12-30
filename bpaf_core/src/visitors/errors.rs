@@ -333,6 +333,17 @@ impl<'a> BestMatch<'a> {
     }
 
     fn observe(&mut self, candidate: &'a str) {
+        let max_len = self.target.len().max(candidate.len());
+
+        // skip long inputs - users ain't typing 100+ chars.
+        // distance is at least length difference, estimate best possible and skip if too big
+        let denom = max_len + self.prefix_len;
+        if max_len > 100
+            || (self.target.len().abs_diff(candidate.len()) as f32 / (denom as f32) + 1e-50)
+                > Self::MAX_DISTANCE.min(self.distance)
+        {
+            return;
+        }
         let distance = damerau_levenshtein(self.target, candidate, self.prefix_len);
         if distance < self.distance {
             self.distance = distance;

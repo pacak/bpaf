@@ -128,36 +128,29 @@ pub(crate) fn damerau_levenshtein(a: &str, b: &str, extra_len: usize) -> f32 {
     let (a, b) = (a.as_bytes(), b.as_bytes());
     let (a_len, b_len) = (a.len(), b.len());
 
-    let stride = a_len + 1;
-    let mut d = vec![0; stride * (b_len + 1)];
-
-    let ix = |ib, ia| ia * stride + ib;
-
-    for i in 0..=a_len {
-        d[ix(i, 0)] = i;
+    let stride = b_len + 1;
+    let mut rows = vec![0usize; stride * 3];
+    let (mut prev2, mut prev, mut curr) = (0, stride, stride * 2);
+    for (j, cell) in rows[prev..prev + stride].iter_mut().enumerate() {
+        *cell = j;
     }
 
-    for j in 0..=b_len {
-        d[ix(0, j)] = j;
-    }
-
-    let mut pa = 0;
-    let mut pb = 0;
-    for (i, ca) in a.iter().copied().enumerate() {
-        for (j, cb) in b.iter().copied().enumerate() {
+    for (i, &ca) in a.iter().enumerate() {
+        rows[curr] = i + 1;
+        for (j, &cb) in b.iter().enumerate() {
             let cost = usize::from(ca != cb);
-            d[ix(i + 1, j + 1)] = (d[ix(i, j + 1)] + 1)
-                .min(d[ix(i + 1, j)] + 1)
-                .min(d[ix(i, j + 1 - 1)] + cost);
-            if i > 0 && j > 0 && ca == pb && cb == pa {
-                d[ix(i + 1, j + 1)] = d[ix(i + 1, j + 1)].min(d[ix(i - 1, j - 1)] + 1);
+            let mut value = (rows[prev + j + 1] + 1)
+                .min(rows[curr + j] + 1)
+                .min(rows[prev + j] + cost);
+            if i > 0 && j > 0 && ca == b[j - 1] && cb == a[i - 1] {
+                value = value.min(rows[prev2 + j - 1] + 1);
             }
-            pb = cb;
+            rows[curr + j + 1] = value;
         }
-        pa = ca;
+        (curr, prev, prev2) = (prev2, curr, prev);
     }
 
-    d[ix(a_len, b_len)] as f32 / (a_len.max(b_len) + extra_len) as f32
+    rows[prev + b_len] as f32 / (a_len.max(b_len) + extra_len) as f32
 }
 
 #[cfg(test)]
