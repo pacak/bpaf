@@ -27,6 +27,9 @@ bpaf_derive = { workspace = true, optional = true }
 [dev-dependencies]
 bpaf = { path = ".",  features = ["derive", "extradocs"] }
 
+[[example]]
+name = "complete_tests"
+path = "../examples/complete_tests/main.rs"
 
 [package.metadata.docs.rs]
 features = ["unstable-docs"]
