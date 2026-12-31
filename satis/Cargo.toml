@@ -10,7 +10,6 @@ cargo_metadata = { workspace = true }
 diff = { workspace = true }
 libc = { workspace = true }
 mio = { workspace = true, features = ["os-ext", "os-poll"] }
-pretty_assertions = { workspace = true }
 ptyprocess = { workspace = true }
 rayon = { workspace = true }
 tempdir = { workspace = true }
