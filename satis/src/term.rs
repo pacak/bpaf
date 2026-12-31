@@ -26,14 +26,28 @@ impl CsiReplies {
 impl vt100::Callbacks for CsiReplies {
     fn unhandled_csi(
         &mut self,
-        _: &mut vt100::Screen,
-        _i1: Option<u8>,
-        _i2: Option<u8>,
-        _params: &[&[u16]],
-        _c: char,
+        screen: &mut vt100::Screen,
+        i1: Option<u8>,
+        i2: Option<u8>,
+        params: &[&[u16]],
+        c: char,
     ) {
-        self.0.extend(Self::REJECT);
+        if (i1, i2, c) == (None, None, 'n') && params == [&[6][..]] {
+            // CSI 6n - Device Status Report
+            // Reports the cursor position (CPR) by transmitting `ESC[n;mR`, where n is the row and m is the column.
+            let (row, col) = screen.cursor_position();
+            write!(self.0, "\x1b[{};{}R", row + 1, col + 1).unwrap();
+        } else {
+            self.0.extend_from_slice(Self::REJECT);
+        }
     }
+}
+
+#[test]
+fn cursor_position_report() {
+    let mut term = Parser::new_with_callbacks(HEIGHT, WIDTH, SCROLLBACK, CsiReplies::default());
+    term.process(b"\x1b[6n\x1b[3;5H\x1b[6n");
+    assert_eq!(term.callbacks().0, b"\x1b[1;1R\x1b[3;5R");
 }
 
 pub struct Terminal {
