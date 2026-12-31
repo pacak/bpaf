@@ -18,14 +18,12 @@ pub(crate) const HEIGHT: NonZero<u16> = NonZero::new(60).unwrap();
 pub(crate) const SCROLLBACK: usize = 60;
 
 #[derive(Default)]
-struct RejectUnknown {
-    cnt: usize,
-}
+struct CsiReplies(Vec<u8>);
 
-impl RejectUnknown {
-    const MSG: &[u8] = b"\x1b[?1;0c";
+impl CsiReplies {
+    const REJECT: &[u8] = b"\x1b[?1;0c";
 }
-impl vt100::Callbacks for RejectUnknown {
+impl vt100::Callbacks for CsiReplies {
     fn unhandled_csi(
         &mut self,
         _: &mut vt100::Screen,
@@ -34,7 +32,7 @@ impl vt100::Callbacks for RejectUnknown {
         _params: &[&[u16]],
         _c: char,
     ) {
-        self.cnt += 1;
+        self.0.extend(Self::REJECT);
     }
 }
 
@@ -42,7 +40,7 @@ pub struct Terminal {
     #[allow(dead_code)]
     process: PtyProcess,
     stream: File,
-    term: Parser<RejectUnknown>,
+    term: Parser<CsiReplies>,
     poll: Poll,
     events: Events,
     #[allow(dead_code)]
@@ -87,7 +85,7 @@ impl Terminal {
         let mut process = PtyProcess::spawn(cmd)?;
         process.set_window_size(WIDTH.get(), HEIGHT.get())?;
         process.set_echo(true, None)?;
-        let term = Parser::new_with_callbacks(HEIGHT, WIDTH, SCROLLBACK, RejectUnknown::default());
+        let term = Parser::new_with_callbacks(HEIGHT, WIDTH, SCROLLBACK, CsiReplies::default());
 
         let stream = process.get_raw_handle()?;
         let poll = mio::Poll::new()?;
@@ -130,11 +128,11 @@ impl Terminal {
             self.output.extend_from_slice(&buf[..len]);
             self.term.process(&buf[..len]);
             let cb = self.term.callbacks_mut();
-            while cb.cnt > 0 {
+            if !cb.0.is_empty() {
                 self.stream
-                    .write_all(RejectUnknown::MSG)
-                    .context("Rejecting unknown sequence")?;
-                cb.cnt -= 1;
+                    .write_all(&cb.0)
+                    .context("Replying to terminal queries")?;
+                cb.0.clear();
             }
         }
     }
