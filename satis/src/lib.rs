@@ -255,6 +255,10 @@ impl EnvSetup {
             Shell::Zsh => {
                 run_shell.env("PS1", "zsh%% ");
             }
+            Shell::Nushell => {
+                run_shell.arg("--no-history");
+                run_shell.env("XDG_CONFIG_HOME", self.tempdir.as_ref());
+            }
             Shell::Fish => {
                 run_shell.env("XDG_CONFIG_HOME", self.tempdir.as_ref());
             }
@@ -335,6 +339,22 @@ impl Shell {
                 )?;
                 comp.write_all(&script)?;
             }
+            Shell::Nushell => {
+                use std::io::Write;
+                let dir = home.join("nushell");
+                std::fs::create_dir(&dir)?;
+                std::fs::write(dir.join("env.nu"), "")?;
+                let mut cfg = std::fs::File::create(dir.join("config.nu"))?;
+                cfg.write_all(
+                    br#"$env.config.show_banner = false
+$env.config.status_line.enable = false
+$env.PROMPT_COMMAND = "nu"
+$env.PROMPT_COMMAND_RIGHT = ""
+$env.PROMPT_INDICATOR = "> "
+"#,
+                )?;
+                cfg.write_all(&script)?;
+            }
             Shell::Fish => {
                 use std::io::Write;
                 let fish_conf = home.join("fish");
@@ -366,6 +386,7 @@ impl AsRef<OsStr> for Shell {
             Shell::Bash => "bash",
             Shell::Zsh => "zsh",
             Shell::Fish => "fish",
+            Shell::Nushell => "nu",
         })
     }
 }
@@ -459,6 +480,7 @@ impl std::fmt::Display for Shell {
             Shell::Bash => "bash$",
             Shell::Zsh => "zsh%",
             Shell::Fish => "fish>",
+            Shell::Nushell => "nu>",
         })
     }
 }
@@ -539,7 +561,8 @@ impl Shell {
             "bash" => Shell::Bash,
             "fish" => Shell::Fish,
             "zsh" => Shell::Zsh,
-            _ => anyhow::bail!("Only bash, fish and zsh are supported"),
+            "nu" => Shell::Nushell,
+            _ => anyhow::bail!("Only bash, fish, nu and zsh are supported"),
         };
         let rest = rest.trim_start();
         let (envs, command) = parse_envs(rest);
@@ -701,6 +724,14 @@ mod tests {
     }
 
     #[test]
+    fn shell_nushell() {
+        let (sh, envs, ac) = Shell::parse("nu> ls -<TAB>").unwrap();
+        assert_eq!(sh, Shell::Nushell);
+        assert!(envs.is_empty());
+        assert_eq!(ac, "ls -<TAB>");
+    }
+
+    #[test]
     fn shell_zsh() {
         let (sh, envs, ac) = Shell::parse("zsh% ls -<TAB>").unwrap();
         assert_eq!(sh, Shell::Zsh);
@@ -744,6 +775,7 @@ impl Shell {
             Shell::Bash => "bash$ ",
             Shell::Zsh => "zsh% ",
             Shell::Fish => "fish> ",
+            Shell::Nushell => "nu> ",
         }
     }
 
@@ -752,6 +784,7 @@ impl Shell {
             Shell::Bash => 10,
             Shell::Zsh => 7,
             Shell::Fish => 9,
+            Shell::Nushell => 11,
         }
     }
 }
