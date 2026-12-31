@@ -318,7 +318,7 @@ fn comp_names_works() {
     let r = parser.run_inner(args).unwrap_err().unwrap_stdout();
     assert_eq!(
         r,
-        "compadd -l -d '(Alice\\ \\ --\\ Sends\\ a\\ message)' -- Alice\n"
+        "compadd -V bpaf -l -d '(Alice\\ \\ --\\ Sends\\ a\\ message)' -- Alice\n"
     );
 }
 
@@ -350,7 +350,7 @@ fn comp_names_with_prefix_works() {
     let r = parser.run_inner(args).unwrap_err().unwrap_stdout();
     assert_eq!(
         r,
-        "compadd -l -d '(Alice\\ \\ --\\ Sends\\ a\\ message)' -- Alice\n"
+        "compadd -V bpaf -l -d '(Alice\\ \\ --\\ Sends\\ a\\ message)' -- Alice\n"
     );
 }
 

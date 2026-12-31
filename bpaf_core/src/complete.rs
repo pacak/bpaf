@@ -101,11 +101,15 @@ impl CompItem<'_> {
         _ = match self.help {
             Some(help) => writeln!(
                 buf,
-                "compadd -l -d '({val}\\ \\ --\\ {help})' -- {val}",
+                "compadd -V bpaf -l -d '({val}\\ \\ --\\ {help})' -- {val}",
                 help = Esc("", help),
                 val = Esc(prefix, self.value)
             ),
-            None => writeln!(buf, "compadd -- {val}", val = Esc(prefix, self.value)),
+            None => writeln!(
+                buf,
+                "compadd -V bpaf -- {val}",
+                val = Esc(prefix, self.value)
+            ),
         }
     }
 }
