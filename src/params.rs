@@ -487,6 +487,7 @@ impl<T> Parser<T> for ParseCommand<T> {
             args.push_command(self.longs[0], self.shorts.first().copied(), &self.help);
 
             let missing = MissingItem {
+                required_by: None,
                 item: self.item(),
                 position: args.scope().start,
                 scope: args.scope(),
@@ -548,6 +549,7 @@ impl<T: Clone + 'static> Parser<T> for ParseFlag<T> {
                 None => {
                     if let Some(item) = self.named.flag_item() {
                         let missing = MissingItem {
+                            required_by: None,
                             item,
                             position: args.scope().start,
                             scope: args.scope(),
@@ -673,6 +675,7 @@ impl<T> ParseArgument<T> {
 
                 if let Some(item) = self.item() {
                     let missing = MissingItem {
+                        required_by: None,
                         item,
                         position: args.scope().start,
                         scope: args.scope(),
@@ -944,6 +947,7 @@ impl<T> Parser<T> for ParseAny<T> {
             }
         }
         let missing_item = MissingItem {
+            required_by: None,
             item: self.item(),
             position: args.scope().start,
             scope: args.scope(),

@@ -39,6 +39,9 @@ pub(crate) enum Message {
     /// Used internally to generate better error messages
     Missing(Vec<MissingItem>),
 
+    /// An optional group consumed a flag but its required flag is absent.
+    Requires(usize, Item),
+
     // those cannot be caught-------------------------------------------------------------
     /// Parsing failed and this is the final output
     ParseFailure(ParseFailure),
@@ -106,6 +109,7 @@ impl Message {
             | Message::Conflict(_, _)
             | Message::ParseFailure(_)
             | Message::Expected(_, _)
+            | Message::Requires(_, _)
             | Message::OnlyOnce(_, _)
             | Message::NoArgument(_, _) => false,
         }
@@ -127,6 +131,8 @@ impl Message {
 /// Missing item in a context
 #[derive(Debug, Clone)]
 pub struct MissingItem {
+    /// A flag consumed by the innermost partially matched optional group.
+    pub(crate) required_by: Option<usize>,
     /// Item that is missing
     pub(crate) item: Item,
     /// Position it is missing from - exact for positionals, earliest possible for flags
@@ -320,6 +326,16 @@ impl Message {
             // this case is handled above
             Message::Missing(_) => {
                 // this one is unreachable
+            }
+
+            Message::Requires(ix, required) => {
+                doc.token(Token::BlockStart(Block::TermRef));
+                doc.write(&args.items[ix], Style::Literal);
+                doc.token(Token::BlockEnd(Block::TermRef));
+                doc.text(" requires ");
+                doc.token(Token::BlockStart(Block::TermRef));
+                doc.write_item(&required);
+                doc.token(Token::BlockEnd(Block::TermRef));
             }
 
             // Error: --foo is not expected in this context
@@ -665,6 +681,15 @@ impl Message {
 
 /// go over all the missing items, pick the left most scope
 pub(crate) fn summarize_missing(items: &[MissingItem], inner: &Meta, args: &State) -> Message {
+    if let [MissingItem {
+        required_by: Some(ix),
+        item,
+        ..
+    }] = items
+    {
+        return Message::Requires(*ix, item.clone());
+    }
+
     // missing items can belong to different scopes, pick the best scope to work with
     let best_item = match items
         .iter()

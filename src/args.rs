@@ -715,6 +715,7 @@ impl State {
             None => {
                 let scope = self.scope();
                 let missing = MissingItem {
+                    required_by: None,
                     item: Item::Positional {
                         help: None,
                         metavar,

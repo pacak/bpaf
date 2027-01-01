@@ -3,6 +3,7 @@ use crate::{
     args::State,
     buffer::MetaInfo,
     error::{Message, MissingItem},
+    item::Item,
     Doc, Error, Meta, Parser,
 };
 use std::marker::PhantomData;
@@ -837,6 +838,23 @@ where
                 }
                 Ok(None)
             } else {
+                let mut err = err;
+                if let Message::Missing(items) = &mut err {
+                    if let [missing] = items.as_mut_slice() {
+                        if matches!(missing.item, Item::Flag { .. })
+                            && missing.required_by.is_none()
+                        {
+                            // Only consider flags consumed by this group, not earlier siblings.
+                            missing.required_by = orig_args.items_iter().find_map(|(ix, arg)| {
+                                (matches!(
+                                    arg,
+                                    crate::args::Arg::Short(..) | crate::args::Arg::Long(..)
+                                ) && args.present(ix) == Some(false))
+                                .then_some(ix)
+                            });
+                        }
+                    }
+                }
                 Err(Error(err))
             }
         }
@@ -1145,6 +1163,7 @@ where
         let mut best_error = if let Some(item) = Meta::first_item(&inner_meta) {
             first_item = item;
             let missing_item = MissingItem {
+                required_by: None,
                 item: item.clone(),
                 position: original_scope.start,
                 scope: original_scope.clone(),

@@ -361,3 +361,36 @@ fn empty_input_fromstr_pos() {
         r#"couldn't parse `""`: cannot parse integer from empty string"#
     );
 }
+
+#[test]
+fn missing_required_flag_in_optional_group() {
+    let describe = long("describe").req_flag(());
+    let detailed = long("detailed").switch();
+    let parser = construct!(describe, detailed).optional().to_options();
+
+    assert_eq!(parser.run_inner(&[]).unwrap(), None);
+    assert_eq!(
+        parser.run_inner(&["--describe"]).unwrap(),
+        Some(((), false))
+    );
+    assert_eq!(
+        parser.run_inner(&["--detailed", "--describe"]).unwrap(),
+        Some(((), true))
+    );
+    let err = parser
+        .run_inner(&["--detailed"])
+        .unwrap_err()
+        .unwrap_stderr();
+    assert_eq!(err, "`--detailed` requires `--describe`");
+}
+
+#[test]
+fn missing_required_flag_ignores_arguments_outside_the_group() {
+    let verbose = short('v').switch();
+    let describe = long("describe").req_flag(());
+    let detailed = short('d').switch();
+    let group = construct!(describe, detailed).optional().optional();
+    let parser = construct!(verbose, group).to_options();
+    let err = parser.run_inner(&["-v", "-d"]).unwrap_err().unwrap_stderr();
+    assert_eq!(err, "`-d` requires `--describe`");
+}
